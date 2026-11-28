@@ -105,6 +105,9 @@ body {
   background: linear-gradient(180deg, var(--campo-1), var(--campo-2)); border: 1px solid var(--linha-forte);
 }
 #programa:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* a lista que abre: fundo e letra do tema (no escuro, abria branca com a letra clara e sumia) */
+#programa { background-color: var(--pop-1); }
+#programa option { background-color: var(--pop-1); color: var(--texto-forte); }
 
 .seletor footer {
   display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-top: 1px solid var(--linha);

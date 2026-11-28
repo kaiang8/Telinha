@@ -1974,3 +1974,7 @@ body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, i
    denso (a janela em si já é quase opaca, então ela não muda). */
 .modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris) { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--veu) 45%, var(--pop-2) 55%); }
 .modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris) .modal-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* a lista que abre dos menus (<select>): fundo e letra do tema, para nunca abrir branca com a letra
+   clara do tema escuro */
+select option, select optgroup { background-color: var(--pop-1); color: var(--texto-forte); }

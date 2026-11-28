@@ -8304,6 +8304,9 @@
   // ================= Botões fixos =================
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
+    { v: '1.4.10', data: '28/11', nome: 'Ajustes', itens: [
+      { t: 'Tema escuro: a lista de programas do som (na hora de escolher o que compartilhar) abria branca com a letra apagada. Agora ela segue as cores do tema.' },
+    ] },
     { v: '1.4.9', data: '28/11', nome: 'DJ da sala', itens: [
       { t: 'DJ: numa sala de voz, digite .play e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, .skip, .pause, .resume, .queue, .remove, .shuffle e .stop.' },
       { t: 'O cartão do DJ mostra o vídeo, a fila e o volume só seu; dá para arrastar para qualquer canto. Desligar o som da sala também desliga o DJ.' },
