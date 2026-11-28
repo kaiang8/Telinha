@@ -2128,6 +2128,60 @@ const NOTICIAS_FONTES = (() => {
   };
 })();
 const NOTICIAS = { ts: 0, itens: null, carregando: null };
+// Voz das notícias pelo ElevenLabs (plano grátis: uns 10 mil caracteres por mês, sem cartão): o áudio
+// é gerado uma vez por edição e todo mundo ouve o mesmo arquivo. Sem chave (ou sem créditos), cada
+// pessoa ouve a voz do próprio computador.
+const EL_KEY = limparEnv(process.env.ELEVENLABS_API_KEY);
+const EL_API = limparEnv(process.env.ELEVENLABS_API_BASE) || 'https://api.elevenlabs.io';
+const EL_MODELO = limparEnv(process.env.ELEVENLABS_MODEL) || 'eleven_multilingual_v2';
+const EL_LIMITE = Number(process.env.ELEVENLABS_LIMITE_MES) || 9500;
+const VOZ_EL = { voz: limparEnv(process.env.ELEVENLABS_VOICE_ID), mes: '', usados: 0, pausaAte: 0 };
+const AUDIOS_NEWS = new Map(); // id -> { buf, hash, ts, dur }
+async function escolherVozDoElevenLabs() {
+  if (VOZ_EL.voz) return VOZ_EL.voz;
+  // sem voz escolhida: a primeira em português da conta (ou a primeira da lista)
+  const r = await fetch(`${EL_API}/v1/voices`, { headers: { 'xi-api-key': EL_KEY }, signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`voices ${r.status}`);
+  const lista = (await r.json())?.voices || [];
+  const pt = lista.find((v) => /portug|brazil|brasil/i.test(JSON.stringify(v.labels || {}) + JSON.stringify(v.verified_languages || [])));
+  VOZ_EL.voz = (pt || lista[0])?.voice_id || '';
+  if (!VOZ_EL.voz) throw new Error('a conta não tem vozes');
+  return VOZ_EL.voz;
+}
+async function vozDasNoticias(texto) {
+  if (!EL_KEY || Date.now() < VOZ_EL.pausaAte) return null;
+  const hash = crypto.createHash('sha1').update(`${VOZ_EL.voz}|${EL_MODELO}|${texto}`).digest('hex');
+  for (const [id, a] of AUDIOS_NEWS) if (a.hash === hash && Date.now() - a.ts < 60 * 60e3) return { id, dur: a.dur }; // a mesma edição: não gasta de novo
+  const mes = new Date().toISOString().slice(0, 7);
+  if (VOZ_EL.mes !== mes) { VOZ_EL.mes = mes; VOZ_EL.usados = 0; }
+  if (VOZ_EL.usados + texto.length > EL_LIMITE) { console.warn('ElevenLabs: os caracteres do mês acabaram; usando a voz do computador'); return null; }
+  try {
+    const voz = await escolherVozDoElevenLabs();
+    const r = await fetch(`${EL_API}/v1/text-to-speech/${encodeURIComponent(voz)}?output_format=mp3_44100_128`, {
+      method: 'POST',
+      headers: { 'xi-api-key': EL_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({ text: texto, model_id: EL_MODELO, voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.2, use_speaker_boost: true } }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!r.ok) {
+      const det = (await r.text().catch(() => '')).slice(0, 200).replace(/\s+/g, ' ');
+      console.warn(`ElevenLabs recusou (${r.status}): ${det}`);
+      if ([401, 402, 403, 429].includes(r.status)) VOZ_EL.pausaAte = Date.now() + 6 * 3600e3; // chave, créditos ou bloqueio: tenta de novo mais tarde
+      if (r.status === 404 || r.status === 400) VOZ_EL.voz = limparEnv(process.env.ELEVENLABS_VOICE_ID) ? VOZ_EL.voz : '';
+      return null;
+    }
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 2000 || buf.length > 12_000_000) return null;
+    VOZ_EL.usados += texto.length;
+    const id = crypto.randomBytes(8).toString('hex');
+    AUDIOS_NEWS.set(id, { buf, hash, ts: Date.now(), dur: buf.length / 16000 }); // 128 kbit/s
+    while (AUDIOS_NEWS.size > 3) AUDIOS_NEWS.delete(AUDIOS_NEWS.keys().next().value);
+    return { id, dur: buf.length / 16000 };
+  } catch (e) {
+    console.warn(`ElevenLabs falhou: ${e.message}`);
+    return null;
+  }
+}
 
 async function pedirFora(url, opcoes = {}, limite = 1_500_000) {
   const r = await fetch(url, { ...opcoes, redirect: 'follow', signal: AbortSignal.timeout(9000), headers: { 'User-Agent': 'CarasETelas/1.0 (+bot de musica entre amigos)', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.5', ...(opcoes.headers || {}) } });
@@ -2305,7 +2359,7 @@ function estadoDoBot(sala) {
     type: 'bot', sala, v: b ? b.v : 0, agora: Date.now(),
     atual: b ? itemParaEnviar(b.atual) : null, inicio: b?.inicio || 0, pausado: b?.pausado ?? null,
     fila: b ? b.fila.slice(0, 25).map(itemParaEnviar) : [], total: b ? b.fila.length : 0,
-    news: b?.news ? { id: b.news.id, roteiro: b.news.roteiro, inicio: b.news.inicio } : null,
+    news: b?.news ? { id: b.news.id, roteiro: b.news.roteiro, inicio: b.news.inicio, ...(b.news.audio ? { audio: b.news.audio, dur: b.news.dur } : {}) } : null,
   };
 }
 function avisarBot(sala) {
@@ -2496,15 +2550,16 @@ async function comecarNoticias(u, sala) {
   b.ultimaNews = Date.now();
   let n;
   try { n = await montarNoticias(); } catch (e) { b.ultimaNews = 0; throw e; }
+  const voz = await vozDasNoticias(n.roteiro.join('\n\n'));
   if (BOT.get(sala) !== b) return;
   // a música pausa enquanto o DJ fala e volta depois
   if (b.atual && b.pausado == null) { b.pausado = Math.max(0, Date.now() - b.inicio); b.retomar = true; clearTimeout(b.timer); }
   const VINHETA = 9000;
-  const fala = n.roteiro.reduce((s, x) => s + x.length / 13 + 0.7, 0) * 1000;
-  b.news = { id: crypto.randomBytes(6).toString('hex'), roteiro: n.roteiro, inicio: Date.now() + 1200, ate: Date.now() + 1200 + VINHETA + fala + 15000 };
+  const fala = voz ? voz.dur * 1000 : n.roteiro.reduce((s, x) => s + x.length / 13 + 0.7, 0) * 1000;
+  b.news = { id: crypto.randomBytes(6).toString('hex'), roteiro: n.roteiro, inicio: Date.now() + 1200, ate: Date.now() + 1200 + VINHETA + fala + 15000, ...(voz ? { audio: `/dj-noticias/${voz.id}.mp3`, dur: voz.dur } : {}) };
   b.newsTimer = setTimeout(() => terminarNoticias(sala, b.news?.id), b.news.ate - Date.now());
   avisarBot(sala);
-  falaDoBot(sala, `📰 ${u.name} pediu as notícias de ${n.dia}:\n${n.linhas.join('\n')}`);
+  falaDoBot(sala, `📰 ${u.name} pediu as notícias de ${n.dia}:\n${n.linhas.join('\n')}${voz ? '\n🔊 Voz gerada pelo ElevenLabs.' : ''}`);
 }
 function terminarNoticias(sala, id) {
   const b = BOT.get(sala);
@@ -4452,6 +4507,25 @@ const server = http.createServer((req, res) => {
       res.end(req.method === 'HEAD' ? undefined : s.buf);
     }).catch(() => { if (!res.headersSent) { res.writeHead(500); res.end(); } });
     return;
+  }
+  const newsPedido = /^\/dj-noticias\/([0-9a-f]{16})\.mp3$/.exec(url.pathname);
+  if (newsPedido && (req.method === 'GET' || req.method === 'HEAD')) {
+    const a = AUDIOS_NEWS.get(newsPedido[1]);
+    if (!a) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
+    const total = a.buf.length;
+    const faixa = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    let ini = 0;
+    let fim = total - 1;
+    if (faixa && (faixa[1] || faixa[2])) {
+      if (faixa[1]) { ini = Number(faixa[1]); if (faixa[2]) fim = Math.min(Number(faixa[2]), total - 1); } else ini = Math.max(0, total - Number(faixa[2]));
+      if (ini > fim || ini >= total) { res.writeHead(416, { 'Content-Range': `bytes */${total}` }); return res.end(); }
+    }
+    const parcial = !!faixa && (ini > 0 || fim < total - 1);
+    res.writeHead(parcial ? 206 : 200, {
+      'Content-Type': 'audio/mpeg', 'Content-Length': fim - ini + 1, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=3600',
+      ...(parcial ? { 'Content-Range': `bytes ${ini}-${fim}/${total}` } : {}),
+    });
+    return res.end(req.method === 'HEAD' ? undefined : a.buf.subarray(ini, fim + 1));
   }
   const somPedido = /^\/som-entrada\/([A-Za-z0-9_-]{4,64})$/.exec(url.pathname);
   if (somPedido && (req.method === 'GET' || req.method === 'HEAD')) {

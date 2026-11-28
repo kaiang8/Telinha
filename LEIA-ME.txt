@@ -817,9 +817,24 @@ DICAS
     no YouTube). Para álbuns e playlists do Spotify, crie um app em
     developer.spotify.com/dashboard (Web API) e ponha no Render
     SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET.
-    /news: busca as manchetes da Agência Brasil e do g1 e cada pessoa
-    ouve na voz do próprio computador (no Windows, a voz em português
-    vem com o idioma instalado). A vinheta é public/sons/dj-noticias.mp3.
+    /news: busca as manchetes da Agência Brasil e do g1. Com a chave
+    do ElevenLabs, o servidor gera um áudio com voz natural por edição
+    (o mesmo para todo mundo, e a mesma edição pedida de novo não gasta
+    de novo). Sem a chave, ou quando os caracteres do mês acabam, cada
+    pessoa ouve a voz do próprio computador. Para ligar:
+      1. Crie a conta grátis em elevenlabs.io (sem cartão).
+      2. No canto de baixo, em "Developers" > "API Keys", crie uma
+         chave (pode limitar só a "Text to Speech" e "Voices").
+      3. No Render, em Environment, crie ELEVENLABS_API_KEY.
+      4. Opcional: escolha uma voz brasileira na "Voice Library",
+         adicione às suas vozes, copie o "Voice ID" e crie
+         ELEVENLABS_VOICE_ID. Sem isso, o servidor usa a primeira voz
+         em português da conta (ou a primeira da lista).
+    O plano grátis dá uns 10 mil caracteres por mês (umas 4 edições);
+    o servidor para em 9.500 (ELEVENLABS_LIMITE_MES muda o limite).
+    Vinheta: public/sons/dj-noticias.mp3. Para trocar, mande o arquivo
+    novo para o Claude (ele corta uns 10 segundos com final suave) ou
+    substitua esse arquivo no GitHub com o mesmo nome.
     O programa para Windows precisa ser 1.4.9 ou mais novo (o antigo
     bloqueia o player do YouTube).
   - Jogador 2 (sala Jogatina): quem assiste uma transmissão na sala

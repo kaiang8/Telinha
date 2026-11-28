@@ -1933,3 +1933,13 @@ body.leve #coopBtn.pedindo { animation: none; box-shadow: 0 0 0 3px rgba(61, 179
 .dj-fila li .icon-btn { width: 28px; height: 28px; vertical-align: middle; }
 .bot-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: #8b5cf6; vertical-align: 2px; }
 @media (max-width: 520px) { .dj-card { right: 8px; left: 8px; width: auto; bottom: 80px; } }
+/* DJ minimizado: o vídeo no mínimo que o YouTube aceita (200 x 200), título e botões principais */
+.dj-card.mini { width: 216px; }
+.dj-card.mini .dj-player { aspect-ratio: auto; height: 200px; min-height: 200px; }
+.dj-card.mini .dj-estado, .dj-card.mini .dj-sub, .dj-card.mini .dj-tempo, .dj-card.mini .dj-vol, .dj-card.mini [data-dj="fila"] { display: none; }
+.dj-card.mini .dj-topo b { flex: 1; }
+.dj-card.mini .dj-info { padding: 6px 8px 8px; gap: 2px; }
+.dj-card.mini .dj-titulo { font-size: 12px; -webkit-line-clamp: 1; }
+.dj-card.mini .dj-ctrl { justify-content: center; }
+.dj-mini-btn svg.i { width: 16px; height: 16px; }
+@media (max-width: 520px) { .dj-card.mini { left: auto; width: 216px; } }

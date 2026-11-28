@@ -3127,7 +3127,7 @@
   const DJ = {
     est: null, desvio: 0, player: null, pronto: false, apiP: null, prontoP: null, item: null,
     tPlay: 0, tSync: 0, bloqueado: false, erro: '', duracaoContada: false, newsId: null, falando: false,
-    frase: '', jingle: null, filaAberta: false, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
+    frase: '', jingle: null, filaAberta: false, mini: salvo.djMini === true, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
   };
   const djAtivo = () => !!(DJ.est && (DJ.est.atual || DJ.est.news));
   function carregarApiDoYoutube() {
@@ -3148,7 +3148,8 @@
     if (c) return c;
     document.body.insertAdjacentHTML('beforeend', `<section class="dj-card" id="djCard" aria-label="DJ da sala" hidden>
       <div class="dj-topo" title="Arraste para mudar o DJ de lugar"><span class="dj-av">${icon('musica')}</span><b>DJ Caras</b><span class="dj-estado" id="djEstado"></span>
-        <button type="button" class="icon-btn" data-dj="fila" title="Ver a fila">${icon('fila')}<span id="djN"></span></button></div>
+        <button type="button" class="icon-btn" data-dj="fila" title="Ver a fila">${icon('fila')}<span id="djN"></span></button>
+        <button type="button" class="icon-btn dj-mini-btn" data-dj="mini" id="djMiniBtn"></button></div>
       <div class="dj-player" id="djPlayer"><div class="dj-capa" id="djCapa" hidden></div><button type="button" class="dj-ouvir" data-dj="ouvir" hidden>${icon('tocar')} Clique para ouvir</button></div>
       <div class="dj-info"><div class="dj-titulo" id="djTitulo"></div><div class="dj-sub" id="djSub"></div>
         <div class="dj-tempo"><span id="djPos">0:00</span><i><b id="djBarra"></b></i><span id="djDur"></span></div>
@@ -3169,6 +3170,16 @@
       const a = b.dataset.dj;
       try {
         if (a === 'fila') { DJ.filaAberta = !DJ.filaAberta; desenharDJ(); return caberNaTela(); }
+        if (a === 'mini') {
+          // minimizado: o vídeo fica no tamanho mínimo que o YouTube permite (200 x 200) e o resto some
+          const r = c.getBoundingClientRect();
+          DJ.mini = !DJ.mini;
+          salvar({ djMini: DJ.mini });
+          desenharDJ();
+          posicionarDJ(r.right - c.offsetWidth, r.top); // encolhe para o lado direito, onde estava
+          salvar({ djPos: { x: Math.round(c.getBoundingClientRect().left), y: Math.round(c.getBoundingClientRect().top) } });
+          return caberNaTela();
+        }
         if (a === 'ouvir') { DJ.bloqueado = false; DJ.player?.playVideo?.(); sincronizarDJ(); return desenharDJ(); }
         if (a === 'pausar') return await api('bot', { acao: DJ.est?.pausado != null ? 'continuar' : 'pausar' });
         if (a === 'pular') return await api('bot', { acao: 'pular' });
@@ -3294,6 +3305,7 @@
     p.setVolume(Math.round(DJ.vol * 100 * (DJ.falando ? 0.2 : 1)));
     if (VOZ.surdo) p.mute(); else p.unMute();
     if (DJ.jingle) DJ.jingle.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
+    if (DJ.vozAudio) DJ.vozAudio.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.4);
   }
   function aoEstadoDoBot(m) {
     if (m.sala !== S.sala) return;
@@ -3343,7 +3355,7 @@
     $('#djEstado').textContent = e.news ? 'notícias' : e.pausado != null ? 'pausado' : it ? 'tocando' : '';
     $('#djN').textContent = e.total ? ` ${e.total}` : '';
     $('#djTitulo').textContent = e.news && DJ.frase ? DJ.frase : e.news ? 'Notícias do dia' : it ? it.t : '';
-    $('#djSub').textContent = e.news ? 'O DJ está lendo as notícias' : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
+    $('#djSub').textContent = e.news ? (e.news.audio ? 'O DJ está lendo as notícias (voz do ElevenLabs)' : 'O DJ está lendo as notícias') : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
     if (DJ.erro) $('#djSub').textContent = DJ.erro;
     $('#djPos').textContent = minSeg(Math.min(pos, dur || pos));
     $('#djDur').textContent = dur ? minSeg(dur) : '';
@@ -3356,8 +3368,13 @@
     const capa = $('#djCapa');
     capa.hidden = !e.news;
     if (e.news) capa.innerHTML = `${icon('jornal')}<span>Notícias do dia</span>`;
+    c.classList.toggle('mini', DJ.mini);
+    const mb = $('#djMiniBtn');
+    mb.innerHTML = icon(DJ.mini ? 'full' : 'unfocus');
+    mb.title = DJ.mini ? 'Mostrar o DJ inteiro' : 'Minimizar o DJ';
+    mb.setAttribute('aria-label', mb.title);
     const fila = $('#djFila');
-    fila.hidden = !DJ.filaAberta;
+    fila.hidden = !DJ.filaAberta || DJ.mini;
     if (DJ.filaAberta) {
       fila.innerHTML = e.fila.length
         ? `<ol>${e.fila.map((x, i) => `<li><span><b>${esc(x.t)}</b><small>${x.a ? `${esc(x.a)} · ` : ''}${esc(x.por)}${x.d ? ` · ${minSeg(x.d)}` : ''}</small></span><button type="button" class="icon-btn" data-dj="remover" data-n="${i + 1}" title="Tirar da fila">${icon('close')}</button></li>`).join('')}</ol>${e.total > e.fila.length ? `<p class="muted small">e mais ${e.total - e.fila.length}…</p>` : ''}`
@@ -3376,12 +3393,42 @@
   function pararNoticiasLocais() {
     try { window.speechSynthesis?.cancel(); } catch { /* sem voz */ }
     if (DJ.jingle) { DJ.jingle.pause(); DJ.jingle = null; }
+    if (DJ.vozAudio) { DJ.vozAudio.pause(); DJ.vozAudio = null; }
     DJ.falando = false;
     DJ.frase = '';
+  }
+  const VINHETA_MS = 7200;
+  // voz do ElevenLabs: um arquivo só para a sala toda (quem entra no meio pula para o ponto certo)
+  function tocarVozGravada(n, desde) {
+    const a = new Audio(n.audio);
+    DJ.vozAudio = a;
+    DJ.falando = true;
+    DJ.frase = '';
+    a.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.4);
+    definirSaida(a);
+    const fim = () => {
+      if (DJ.vozAudio !== a) return;
+      DJ.vozAudio = null;
+      DJ.falando = false;
+      aplicarVolumeDJ();
+      desenharDJ();
+      api('bot', { acao: 'news-fim', id: n.id }).catch(() => {});
+    };
+    a.addEventListener('ended', fim);
+    a.addEventListener('error', () => { if (DJ.vozAudio === a) { DJ.vozAudio = null; lerNoticias(n); } }); // não carregou: lê com a voz do computador
+    if (desde > 0) a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(desde / 1000, (a.duration || 1e9) - 0.5); } catch { /* segue do começo */ } }, { once: true });
+    a.play().catch(() => {});
+    aplicarVolumeDJ();
+    desenharDJ();
   }
   async function noticiasNaSala(n) {
     pararNoticiasLocais();
     const espera = n.inicio - (Date.now() + DJ.desvio);
+    if (n.audio && espera < -VINHETA_MS) {
+      // chegou no meio: a vinheta já passou, a voz começa do ponto em que a sala está
+      if (-espera - VINHETA_MS < (n.dur || 0) * 1000 - 1500) tocarVozGravada(n, -espera - VINHETA_MS);
+      return;
+    }
     if (espera < -15000) return; // chegou no meio: só mostra o texto no chat
     await new Promise((r) => setTimeout(r, Math.max(0, espera)));
     if (DJ.newsId !== n.id || DJ.est?.sala !== S.sala) return;
@@ -3390,8 +3437,14 @@
     j.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
     definirSaida(j);
     let comecou = false;
-    const ler = () => { if (comecou) return; comecou = true; if (DJ.newsId === n.id && DJ.est?.sala === S.sala) lerNoticias(n); };
-    j.play().catch(() => { if (DJ.jingle === j) DJ.jingle = null; ler(); }); // sem a vinheta, o DJ já começa a falar
+    const ler = () => {
+      if (comecou) return;
+      comecou = true;
+      if (DJ.newsId !== n.id || DJ.est?.sala !== S.sala) return;
+      if (n.audio) tocarVozGravada(n, 0); else lerNoticias(n);
+    };
+    // sem a vinheta, a voz começa na hora (com a gravada, no tempo da sala, para ficar junto)
+    j.play().catch(() => { if (DJ.jingle === j) DJ.jingle = null; if (!n.audio) ler(); });
     // a vinheta toca uns segundos e vai sumindo enquanto o DJ começa a falar
     setTimeout(() => {
       const t0 = performance.now();
@@ -3404,7 +3457,7 @@
       };
       requestAnimationFrame(passo);
     }, 6500);
-    setTimeout(ler, 7200);
+    setTimeout(ler, VINHETA_MS);
   }
   function lerNoticias(n) {
     const ss = window.speechSynthesis;
@@ -7979,7 +8032,8 @@
     { v: '1.4.9', data: '28/11', nome: 'DJ da sala', itens: [
       { t: 'DJ: numa sala de voz, digite /play e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, /skip, /pause, /resume, /queue, /remove, /shuffle e /stop.' },
       { t: 'O cartão do DJ mostra o vídeo, a fila e o volume só seu; dá para arrastar para qualquer canto. Desligar o som da sala também desliga o DJ.' },
-      { t: '/news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes) com a voz do seu computador. As manchetes ficam no chat com os links.' },
+      { t: '/news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes). Com o ElevenLabs ligado no servidor, a voz é natural e igual para todo mundo; sem ele, é a voz do seu computador. As manchetes ficam no chat com os links.' },
+      { t: 'Comandos mais rápidos: digite só o começo (/new, /sk) e aperte Enter. E o cartão do DJ tem um botão para minimizar.' },
     ] },
     { v: '1.4.8', data: '27/11', nome: 'Jogador 2', itens: [
       { t: 'Jogue junto: na sala Jogatina, quem assiste clica no controle da transmissão e pede para ser o jogador 2. Dá para jogar com controle, teclado e mouse, direto entre os dois computadores.' },
@@ -8746,7 +8800,22 @@
     // os nomes em português também funcionam (sem aparecer na lista)
     const APELIDOS = { p: 'play', tocar: 'play', pular: 'skip', next: 'skip', pausar: 'pause', continuar: 'resume', fila: 'queue', q: 'queue', remover: 'remove', embaralhar: 'shuffle', desligar: 'stop', noticias: 'news', 'notícias': 'news' };
     if (APELIDOS[nome]) return executarComando(`/${APELIDOS[nome]} ${resto}`);
-    const cmd = COMANDOS.find((c) => c.nome === nome);
+    let cmd = COMANDOS.find((c) => c.nome === nome);
+    if (!cmd && nome) {
+      // pedaço do nome ("/new"): vale o primeiro da lista que aparece na tela
+      const achado = comandosVisiveis().find((c) => c.nome.startsWith(nome));
+      if (achado) {
+        if (achado.args && !resto && !/^\[/.test(achado.args)) {
+          // o comando precisa de mais alguma coisa: completa e espera a pessoa digitar
+          const input = $('#msgInput');
+          input.value = `/${achado.nome} `;
+          input.focus();
+          renderSugestoes();
+          return;
+        }
+        return executarComando(`/${achado.nome} ${resto}`);
+      }
+    }
     if (!cmd) throw new Error(`Comando desconhecido: /${nome}. Digite /ajuda para ver a lista.`);
     if (!cmd.todos && !S.isAdmin) throw new Error('Só admins podem usar esse comando. Entre no modo admin com /admin <senha>.');
     const comAlvo = (fn) => {
