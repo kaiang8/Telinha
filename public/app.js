@@ -3129,7 +3129,7 @@
     tPlay: 0, tSync: 0, bloqueado: false, erro: '', duracaoContada: false, newsId: null, falando: false,
     frase: '', jingle: null, filaAberta: false, mini: salvo.djMini === true, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
   };
-  const djAtivo = () => !!(DJ.est && (DJ.est.atual || DJ.est.news));
+  const djAtivo = () => !!(DJ.est && (DJ.est.atual || DJ.est.news)) || !!DJ.radio; // a rádio daqui ainda tocando também conta
   function carregarApiDoYoutube() {
     if (window.YT?.Player) return Promise.resolve();
     if (DJ.apiP) return DJ.apiP;
@@ -3182,6 +3182,8 @@
         }
         if (a === 'ouvir') { DJ.bloqueado = false; DJ.player?.playVideo?.(); sincronizarDJ(); return desenharDJ(); }
         if (a === 'pausar') return await api('bot', { acao: DJ.est?.pausado != null ? 'continuar' : 'pausar' });
+        // a rádio só daqui (o servidor já acabou as notícias): para aqui mesmo
+        if ((a === 'pular' || a === 'desligar') && DJ.radio && !DJ.est?.news && !DJ.est?.atual) { pararNoticiasLocais(); return aplicarDJ(); }
         if (a === 'pular') return await api('bot', { acao: 'pular' });
         if (a === 'desligar') return await api('bot', { acao: 'parar' });
         if (a === 'remover') return await api('bot', { acao: 'remover', n: Number(b.dataset.n) });
@@ -3312,6 +3314,7 @@
     if (m.sala !== S.sala) return;
     DJ.desvio = m.agora - Date.now();
     DJ.est = m;
+    if (m.cortou && DJ.radio?.id === m.cortou) pararNoticiasLocais(); // alguém parou ou pulou as notícias
     if (m.news && m.news.id !== DJ.newsId) { DJ.newsId = m.news.id; noticiasNaSala(m.news); }
     aplicarDJ();
   }
@@ -3351,12 +3354,13 @@
     const e = DJ.est;
     if (!c || c.hidden || !e) return;
     const it = e.atual;
+    const nw = e.news || DJ.radio; // notícias passando (no servidor ou ainda aqui)
     const pos = posicaoDJ();
     const dur = it?.d || DJ.player?.getDuration?.() || 0;
-    $('#djEstado').textContent = e.news ? 'notícias' : e.pausado != null ? 'pausado' : it ? 'tocando' : '';
+    $('#djEstado').textContent = nw ? 'notícias' : e.pausado != null ? 'pausado' : it ? 'tocando' : '';
     $('#djN').textContent = e.total ? ` ${e.total}` : '';
-    $('#djTitulo').textContent = e.news && DJ.frase ? DJ.frase : e.news ? 'Notícias do dia' : it ? it.t : '';
-    $('#djSub').textContent = e.news ? (e.news.plano ? 'O DJ está lendo as notícias (voz do ElevenLabs)' : 'O DJ está lendo as notícias') : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
+    $('#djTitulo').textContent = nw && DJ.frase ? DJ.frase : nw ? 'Notícias do dia' : it ? it.t : '';
+    $('#djSub').textContent = nw ? (e.news?.plano ? 'O DJ está lendo as notícias (voz do ElevenLabs)' : 'O DJ está lendo as notícias') : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
     if (DJ.erro) $('#djSub').textContent = DJ.erro;
     $('#djPos').textContent = minSeg(Math.min(pos, dur || pos));
     $('#djDur').textContent = dur ? minSeg(dur) : '';
@@ -3365,10 +3369,11 @@
     pb.innerHTML = icon(e.pausado != null ? 'tocar' : 'pausar');
     pb.title = e.pausado != null ? 'Continuar (/resume)' : 'Pausar (/pause)';
     pb.disabled = !it || !!e.news;
+    c.querySelector('[data-dj="pular"]').title = e.news || DJ.radio ? 'Pular as notícias (/skip)' : 'Pular (/skip)';
     c.querySelector('[data-dj="ouvir"]').hidden = !DJ.bloqueado || !!e.news;
     const capa = $('#djCapa');
-    capa.hidden = !e.news;
-    if (e.news) capa.innerHTML = `${icon('jornal')}<span>Notícias do dia</span>`;
+    capa.hidden = !nw;
+    if (nw) capa.innerHTML = `${icon('jornal')}<span>Notícias do dia</span>`;
     c.classList.toggle('mini', DJ.mini);
     const mb = $('#djMiniBtn');
     mb.innerHTML = icon(DJ.mini ? 'full' : 'unfocus');
@@ -3417,6 +3422,7 @@
     }
     DJ.falando = false;
     DJ.frase = '';
+    if (R) setTimeout(() => { if (!DJ.radio) aplicarDJ(); }, 0); // some o cartão se não sobrou nada tocando
   }
   const volumeDaFalaDJ = () => (VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.3));
   const volumeDoFundo = () => (VOZ.surdo ? 0 : Math.min(1, DJ.vol));
@@ -3486,7 +3492,7 @@
       if (DJ.radio !== R) return;
       pararNoticiasLocais();
       aplicarVolumeDJ();
-      desenharDJ();
+      aplicarDJ();
       if (avisar) api('bot', { acao: 'news-fim', id: n.id }).catch(() => {});
     };
     if (n.plano) {

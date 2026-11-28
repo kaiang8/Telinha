@@ -2396,10 +2396,10 @@ function estadoDoBot(sala) {
     news: b?.news ? { id: b.news.id, roteiro: b.news.roteiro, inicio: b.news.inicio, ...(b.news.plano ? { plano: b.news.plano, fim: b.news.fim } : {}) } : null,
   };
 }
-function avisarBot(sala) {
+function avisarBot(sala, extra = {}) {
   const b = BOT.get(sala);
   if (b) b.v++;
-  const est = estadoDoBot(sala);
+  const est = { ...estadoDoBot(sala), ...extra }; // cortou: as notícias foram paradas (a página para a rádio na hora)
   for (const x of users.values()) if (x.sala === sala) enviar(x, est);
 }
 function falaDoBot(sala, texto) {
@@ -2455,8 +2455,9 @@ function encerrarBot(sala) {
   if (!b) return;
   clearTimeout(b.timer);
   clearTimeout(b.newsTimer);
+  const cortou = b.news?.id;
   BOT.delete(sala);
-  avisarBot(sala);
+  avisarBot(sala, cortou ? { cortou } : {});
 }
 // a sala esvaziou: o DJ vai embora e a fila acaba
 function conferirSalasDoBot() {
@@ -2600,7 +2601,7 @@ async function comecarNoticias(u, sala) {
   avisarBot(sala);
   falaDoBot(sala, `📰 ${u.name} pediu as notícias de ${n.dia}:\n${n.linhas.join('\n')}${voz ? '\n🔊 Voz gerada pelo ElevenLabs.' : ''}`);
 }
-function terminarNoticias(sala, id) {
+function terminarNoticias(sala, id, cortar = false) {
   const b = BOT.get(sala);
   if (!b || !b.news || b.news.id !== id) return;
   clearTimeout(b.newsTimer);
@@ -2608,7 +2609,7 @@ function terminarNoticias(sala, id) {
   if (b.retomar && b.atual && b.pausado != null) { b.inicio = Date.now() + 800 - b.pausado; b.pausado = null; }
   b.retomar = false;
   marcarFim(sala);
-  avisarBot(sala);
+  avisarBot(sala, cortar ? { cortou: id } : {});
 }
 
 async function comandoDoBot(u, body) {
@@ -2653,6 +2654,12 @@ async function comandoDoBot(u, body) {
       return { ok: true, n };
     }
     case 'pular':
+      if (b?.news) {
+        // pular durante as notícias: acaba com elas e a música volta
+        falaDoBot(sala, `${u.name} pulou as notícias.`);
+        terminarNoticias(sala, b.news.id, true);
+        return { ok: true };
+      }
       if (!b?.atual) return { status: 400, erro: 'Não tem música tocando.' };
       falaDoBot(sala, `${u.name} pulou "${b.atual.t}".`);
       await avancar(sala);
