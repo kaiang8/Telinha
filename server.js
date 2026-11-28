@@ -1967,6 +1967,7 @@ function visaoAdmin() {
     aparelhos: (limparLembretes(), data.lembretes.map((r) => ({ id: r.id, nome: r.nome, aparelho: r.aparelho, criado: r.criado, usado: r.usado }))),
     trafego: trafegoParaAdmin(),
     espaco: espacoParaAdmin(),
+    voz: vozParaAdmin(),
     settings: {
       ...configPublica(),
       adminFromEnv: !!ADMIN_ENV_HASH,
@@ -2129,6 +2130,7 @@ const NOTICIAS_FONTES = (() => {
 })();
 const NOTICIAS = { ts: 0, itens: null, carregando: null };
 // tempos do "rádio" (em ms desde o começo): a vinheta toca sozinha até a voz entrar
+const NOTICIAS_POR_CATEGORIA = Math.min(3, Math.max(1, Number(process.env.NOTICIAS_POR_CATEGORIA) || 1)); // 1 por categoria: a edição gasta metade da voz
 const NEWS_VOZ_COMECA = 5800;
 const NEWS_PAUSA = 3500;
 const NEWS_FINAL = 6500; // depois do agradecimento: a música sobe e some
@@ -2141,6 +2143,40 @@ const EL_MODELO = limparEnv(process.env.ELEVENLABS_MODEL) || 'eleven_multilingua
 const EL_LIMITE = Number(process.env.ELEVENLABS_LIMITE_MES) || 9500;
 const VOZ_EL = { voz: limparEnv(process.env.ELEVENLABS_VOICE_ID), mes: '', usados: 0, pausaAte: 0 };
 const AUDIOS_NEWS = new Map(); // id -> { buf, hash, ts, dur }
+// saldo da conta (para o painel de admin): o próprio ElevenLabs diz quanto já foi usado no mês
+const SALDO_EL = { ts: 0, dados: null, erro: '', carregando: null };
+function saldoDoElevenLabs(forcar = false) {
+  if (!EL_KEY) return Promise.resolve();
+  if (!forcar && Date.now() - SALDO_EL.ts < 5 * 60e3) return Promise.resolve();
+  SALDO_EL.carregando ||= (async () => {
+    try {
+      const r = await fetch(`${EL_API}/v1/user/subscription`, { headers: { 'xi-api-key': EL_KEY }, signal: AbortSignal.timeout(10000) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok) {
+        const st = String(j?.detail?.status || '');
+        SALDO_EL.erro = st === 'missing_permissions' || r.status === 403 || r.status === 401 && /permission/i.test(JSON.stringify(j || {}))
+          ? 'a chave não tem permissão para ver o saldo (no ElevenLabs, edite a chave e ligue "User: Read")'
+          : `o ElevenLabs respondeu ${r.status}`;
+      } else {
+        SALDO_EL.dados = { usados: Number(j.character_count) || 0, limite: Number(j.character_limit) || 0, renova: (Number(j.next_character_count_reset_unix) || 0) * 1000, plano: String(j.tier || '') };
+        SALDO_EL.erro = '';
+      }
+    } catch (e) {
+      SALDO_EL.erro = `não consegui falar com o ElevenLabs (${e.message})`;
+    }
+    SALDO_EL.ts = Date.now();
+  })().finally(() => { SALDO_EL.carregando = null; });
+  return SALDO_EL.carregando;
+}
+function vozParaAdmin() {
+  saldoDoElevenLabs().catch(() => {}); // atualiza em segundo plano (o painel mostra o último)
+  const mes = new Date().toISOString().slice(0, 7);
+  return {
+    ligado: !!EL_KEY, modelo: EL_MODELO, vozEscolhida: !!limparEnv(process.env.ELEVENLABS_VOICE_ID), porCategoria: NOTICIAS_POR_CATEGORIA,
+    usadosAqui: VOZ_EL.mes === mes ? VOZ_EL.usados : 0, limiteServidor: EL_LIMITE, ultimaEdicao: VOZ_EL.ultimaEdicao || 0,
+    pausado: Date.now() < VOZ_EL.pausaAte, conta: SALDO_EL.dados, erro: SALDO_EL.erro, ts: SALDO_EL.ts,
+  };
+}
 let escolhendoVoz = null;
 function escolherVozDoElevenLabs() {
   if (VOZ_EL.voz) return Promise.resolve(VOZ_EL.voz);
@@ -2174,6 +2210,8 @@ async function vozDosBlocos(blocos) {
     saida.push(...parte);
   }
   EDICOES_VOZ.set(hash, saida);
+  VOZ_EL.ultimaEdicao = total;
+  saldoDoElevenLabs(true).catch(() => {}); // o saldo mudou
   while (EDICOES_VOZ.size > 3) EDICOES_VOZ.delete(EDICOES_VOZ.keys().next().value);
   return saida;
 }
@@ -2562,7 +2600,7 @@ async function montarNoticias() {
   for (const [cat, f] of Object.entries(NOTICIAS_FONTES)) {
     const itens = (todas[cat] || []).filter((x) => !x.quando || agora - x.quando < 48 * 3600e3)
       .filter((x) => { const k = x.titulo.toLowerCase().slice(0, 50); if (vistos.has(k)) return false; vistos.add(k); return true; })
-      .slice(0, 2);
+      .slice(0, NOTICIAS_POR_CATEGORIA);
     if (!itens.length) continue;
     fontes.add(f.fonte);
     itens.forEach((x, i) => {
@@ -3076,6 +3114,9 @@ async function acaoAdmin(u, body, res, req) {
       console.log(`! ${u.name} baixou um backup`);
       return json(res, 200, b);
     }
+    case 'voz-saldo':
+      await saldoDoElevenLabs(true);
+      return json(res, 200, { ok: true, voz: vozParaAdmin() });
     case 'medir-espaco': {
       if (!USA_UPSTASH) return json(res, 400, { error: 'Só dá para medir com o Upstash.' });
       await medirEspaco(true);

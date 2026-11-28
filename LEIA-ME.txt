@@ -830,8 +830,13 @@ DICAS
          adicione às suas vozes, copie o "Voice ID" e crie
          ELEVENLABS_VOICE_ID. Sem isso, o servidor usa a primeira voz
          em português da conta (ou a primeira da lista).
-    O plano grátis dá uns 10 mil caracteres por mês (umas 4 edições);
-    o servidor para em 9.500 (ELEVENLABS_LIMITE_MES muda o limite).
+    Cada edição lê 1 notícia por categoria (uns 1.200 a 1.500
+    caracteres; NOTICIAS_POR_CATEGORIA=2 no Render volta a ler duas).
+    O plano grátis dá 10 mil caracteres por mês: umas 7 edições. O
+    saldo aparece no painel de admin, aba Servidor ("Voz das
+    notícias"); para isso a chave do ElevenLabs precisa da permissão
+    "User: Read". Quando acaba, o /news usa a voz do computador até
+    o mês virar. Não existe cobrança (plano grátis, sem cartão).
     Como soa: a música (public/sons/dj-noticias.mp3) toca uns 6 s
     sozinha, desce para o fundo, o DJ lê uma notícia, a música sobe um
     pouco por 3,5 s, a próxima notícia... no fim ele agradece, a música

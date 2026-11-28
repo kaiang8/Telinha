@@ -6816,6 +6816,30 @@
 
 
   // Espaço guardado no Upstash (não zera no mês) e o arquivo das mensagens antigas no GitHub
+  // Voz das notícias (ElevenLabs): quanto já foi usado no mês e quantas edições ainda cabem
+  function secaoVoz(v) {
+    if (!v) return '';
+    if (!v.ligado) return `<div class="ap-section"><h4>Voz das notícias</h4><p>O /news está usando a voz do computador de cada um. Para a voz natural do ElevenLabs, ponha ELEVENLABS_API_KEY no Render (passo a passo no LEIA-ME).</p></div>`;
+    const n = (x) => Math.round(x).toLocaleString('pt-BR');
+    const c = v.conta;
+    const edicao = v.ultimaEdicao || 1400 * v.porCategoria;
+    let corpo = '';
+    if (c && c.limite) {
+      const resta = Math.max(0, c.limite - c.usados);
+      const pct = Math.min(100, (c.usados / c.limite) * 100);
+      const nivel = pct >= 90 ? 'perigo' : pct >= 70 ? 'alerta' : '';
+      corpo = `<p>Usado no mês: <b>${n(c.usados)}</b> de ${n(c.limite)} caracteres${c.plano ? ` (plano ${esc(c.plano)})` : ''}. Restam <b>${n(resta)}</b>: dá para umas <b>${Math.floor(resta / edicao)}</b> edições do /news${v.ultimaEdicao ? ` (a última usou ${n(v.ultimaEdicao)})` : ' (cada uma usa uns 1.200 a 1.500)'}.</p>
+        <div class="trafego-barra ${nivel}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Voz usada no mês"><div style="width:${pct.toFixed(1)}%"></div></div>
+        ${c.renova ? `<p class="muted small">Os créditos voltam em ${esc(new Date(c.renova).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }))}.</p>` : ''}`;
+    } else {
+      corpo = `<p>${v.erro ? `Não deu para ver o saldo da conta: ${esc(v.erro)}.` : 'Buscando o saldo da conta…'} Desde que o servidor ligou, este mês: ${n(v.usadosAqui)} caracteres (o servidor para em ${n(v.limiteServidor)}).</p>`;
+    }
+    return `<div class="ap-section"><h4>Voz das notícias (ElevenLabs)${v.pausado ? ' <span class="ap-tag gold">pausada</span>' : ''}</h4>
+      ${corpo}
+      ${v.pausado ? '<p class="ap-falha">O ElevenLabs recusou a última vez (chave, créditos ou bloqueio). Por umas horas o /news usa a voz do computador.</p>' : ''}
+      <p class="muted small">${v.porCategoria === 1 ? 'Uma notícia por categoria' : `${v.porCategoria} notícias por categoria`} · modelo ${esc(v.modelo)} · voz ${v.vozEscolhida ? 'escolhida no Render' : 'automática (a primeira em português da conta)'}. Quando acaba, o /news continua com a voz do computador; não existe cobrança.</p>
+      <button class="btn sm" data-act="voz-saldo">Atualizar saldo</button></div>`;
+  }
   function secaoEspaco(e) {
     if (!e || !e.upstash) return '';
     const mb = (b) => `${(b / 1048576).toFixed(b >= 100 * 1048576 ? 0 : 1).replace('.', ',')} MB`;
@@ -9282,7 +9306,7 @@
   function abaServidor(d) {
     const st = d.settings;
     const canais = S.channels.map((c) => `<option value="${esc(c.id)}"${c.id === S.view ? ' selected' : ''}>${esc(nomeCanal(c.id))}</option>`).join('');
-    return `${secaoTrafego(d.trafego)}${secaoEspaco(d.espaco)}
+    return `${secaoTrafego(d.trafego)}${secaoEspaco(d.espaco)}${secaoVoz(d.voz)}
       <div class="ap-section"><h4>Nome do servidor</h4>
         <div class="ap-row"><input id="apNome" data-keep maxlength="40" value="${esc(st.serverName)}"><button class="btn sm primary" data-act="salvar-nome">Salvar</button></div></div>
       <div class="ap-section"><h4>Senha de entrada ${st.needsPassword ? '<span class="ap-tag gold">ativa</span>' : '<span class="ap-tag">sem senha</span>'}</h4>
@@ -9634,6 +9658,7 @@
           });
         case 'salvar-nome': await adm('settings', { serverName: val('apNome') }); return feito('Nome do servidor salvo.');
         case 'medir-espaco': b.disabled = true; b.textContent = 'Medindo…'; await adm('medir-espaco'); return feito('Espaço medido.');
+        case 'voz-saldo': b.disabled = true; b.textContent = 'Buscando…'; await adm('voz-saldo'); return feito('Saldo do ElevenLabs atualizado.');
         case 'arquivar-agora': {
           b.disabled = true;
           b.textContent = 'Arquivando…';
