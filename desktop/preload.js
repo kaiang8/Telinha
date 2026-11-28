@@ -93,6 +93,13 @@ contextBridge.exposeInMainWorld('carasETelas', {
   abrirPastaDosLances: () => ipcRenderer.invoke('abrir-pasta-dos-lances'),
   escolherPastaDosLances: () => ipcRenderer.invoke('escolher-pasta-dos-lances'),
   pastaDosLances: () => ipcRenderer.invoke('pasta-dos-lances'),
+  // a partir da 1.4.11: iniciar com o Windows e, ao fechar no X, continuar aberto perto do relógio
+  opcoes: () => ipcRenderer.invoke('opcoes-do-programa'),
+  mudarOpcoes: (o) => {
+    const d = {};
+    for (const k of ['iniciarComWindows', 'comecarEscondido', 'bandeja']) if (typeof o?.[k] === 'boolean') d[k] = o[k];
+    return ipcRenderer.invoke('mudar-opcoes-do-programa', d);
+  },
   aparencia: (dados) => ipcRenderer.invoke('aparencia', {
     escuro: dados?.escuro === true,
     vars: dados?.vars && typeof dados.vars === 'object' ? Object.fromEntries(Object.entries(dados.vars).slice(0, 60).map(([k, v]) => [String(k), String(v)])) : {},

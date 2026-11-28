@@ -40,6 +40,7 @@
     caneta: '<path d="M4 20l4.2-1 10.3-10.3a2.2 2.2 0 0 0-3.2-3.2L5 15.8 4 20z"/><path d="M13.8 7l3.2 3.2"/>',
     paleta: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h2.1A5.3 5.3 0 0 0 22 9.7C21.6 5.9 17.4 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
     retry: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    janelas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>',
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
     crown: '<path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z" fill="currentColor" stroke-width="1.5"/>',
     roleta: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
@@ -7964,6 +7965,8 @@
     ['aparencia', 'Aparência', 'tema'],
     ['avisos', 'Avisos e privacidade', 'shield'],
     ['conta', 'Conta e aparelhos', 'link'],
+    // só dentro do programa para Windows
+    ...(PROGRAMA ? [['programa', 'Programa', 'janelas']] : []),
   ];
   const CFG = { aba: 'perfil', emprestados: [] };
   const tituloCfg = (id) => `<h3 class="cfg-titulo">${esc(CFG_ABAS.find(([x]) => x === id)?.[1] || '')}</h3>`;
@@ -8028,6 +8031,7 @@
     aparencia: (p) => montarAparencia(p),
     avisos: (p) => montarAbaAvisos(p),
     conta: (p) => montarAbaConta(p),
+    programa: (p) => montarAbaPrograma(p),
   };
   function mostrarAbaCfg(id) {
     if (!CFG_ABAS.some(([x]) => x === id)) id = 'perfil';
@@ -8091,6 +8095,49 @@
     p.innerHTML = tituloCfg('avisos') + secaoAvisos() + secaoPrivacidade();
     ligarAvisos();
     ligarPrivacidade();
+  }
+  // ----- Programa (1.4.11+): iniciar com o Windows e, ao fechar no X, continuar perto do relógio -----
+  function montarAbaPrograma(p) {
+    if (typeof PROGRAMA?.opcoes !== 'function') {
+      p.innerHTML = tituloCfg('programa') + '<p class="cfg-dica">Feche e abra o programa para atualizar: a versão nova pode iniciar junto com o Windows e continuar aberta perto do relógio quando você fecha a janela.</p>';
+      return;
+    }
+    p.innerHTML = tituloCfg('programa') + `<div class="pf-secao" id="pgInicio"><b>Iniciar com o Windows</b>
+        <label class="av-op"><input type="checkbox" id="pgComWindows"> Abrir o Caras E Telas quando o computador ligar</label>
+        <label class="av-op pg-sub"><input type="checkbox" id="pgEscondido"> Começar escondido, só com o ícone perto do relógio</label>
+        <p class="muted small" id="pgInicioDica">Vem desligado. Se ligar, também dá para desligar depois no Gerenciador de Tarefas do Windows, na parte de inicialização.</p></div>
+      <div class="pf-secao" id="pgFechar"><b>Ao fechar a janela</b>
+        <label class="av-op"><input type="checkbox" id="pgBandeja"> Continuar aberto perto do relógio (como no Discord)</label>
+        <p class="muted small" id="pgFecharDica"></p></div>`;
+    const marcar = (o) => {
+      if (!o || !$('#pgComWindows')) return;
+      $('#pgComWindows').checked = o.iniciarComWindows === true;
+      $('#pgComWindows').disabled = o.podeIniciarComWindows !== true;
+      $('#pgEscondido').checked = o.comecarEscondido === true;
+      $('#pgEscondido').disabled = o.iniciarComWindows !== true || o.temBandeja !== true;
+      $('#pgBandeja').checked = o.bandeja === true;
+      $('#pgBandeja').disabled = o.temBandeja !== true;
+      if (o.podeIniciarComWindows !== true) $('#pgInicioDica').textContent = 'Só funciona no programa instalado.';
+      $('#pgFecharDica').textContent = o.temBandeja !== true
+        ? 'Este computador não deixou o programa pôr o ícone perto do relógio: o X fecha o programa.'
+        : o.bandeja
+          ? 'O X só esconde a janela: você continua na sala e na transmissão, e os avisos continuam chegando. Para abrir de novo, clique no ícone do Caras E Telas perto do relógio (se não estiver à vista, clique na setinha ^ do lado). Para sair de vez: botão direito no ícone → Sair do Caras E Telas.'
+          : 'O X fecha o programa e você sai da sala, como antes.';
+    };
+    const mudar = async (d, aviso) => {
+      let o = null;
+      try { o = await PROGRAMA.mudarOpcoes(d); } catch { o = null; }
+      if (!o) { toast('Não consegui mudar essa opção. Feche e abra o programa e tente de novo.'); PROGRAMA.opcoes().then(marcar).catch(() => {}); return; }
+      marcar(o);
+      if (aviso) toast(aviso(o));
+    };
+    PROGRAMA.opcoes().then(marcar).catch(() => {});
+    $('#pgComWindows').addEventListener('change', (e) => mudar({ iniciarComWindows: e.target.checked },
+      (o) => (o.iniciarComWindows ? 'Pronto: o Caras E Telas abre quando o computador ligar.' : 'O Caras E Telas não abre mais quando o computador liga.')));
+    $('#pgEscondido').addEventListener('change', (e) => mudar({ comecarEscondido: e.target.checked },
+      (o) => (o.comecarEscondido ? 'Ao ligar o computador, ele começa escondido perto do relógio.' : 'Ao ligar o computador, a janela já abre.')));
+    $('#pgBandeja').addEventListener('change', (e) => mudar({ bandeja: e.target.checked },
+      (o) => (o.bandeja ? 'Fechar no X agora deixa o programa aberto perto do relógio.' : 'Fechar no X agora fecha o programa.')));
   }
   function montarAbaConta(p) {
     p.innerHTML = tituloCfg('conta') + `<div class="pf-secao"><b>Entrar em outro aparelho</b>
@@ -8304,6 +8351,10 @@
   // ================= Botões fixos =================
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
+    { v: '1.4.11', data: '28/11', nome: 'Programa perto do relógio', itens: [
+      { t: 'Fechar no X não fecha mais o programa: ele continua aberto perto do relógio, como o Discord. Você continua na sala e na transmissão. Para sair de vez: botão direito no ícone → Sair. Dá para voltar ao jeito antigo em Configurações → Programa.', p: true },
+      { t: 'Iniciar com o Windows: em Configurações → Programa. Vem desligado; dá para começar escondido, só com o ícone perto do relógio.', p: true },
+    ] },
     { v: '1.4.10', data: '28/11', nome: 'Ajustes', itens: [
       { t: 'Tema escuro: a lista de programas do som (na hora de escolher o que compartilhar) abria branca com a letra apagada. Agora ela segue as cores do tema.' },
     ] },

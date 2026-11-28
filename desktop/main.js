@@ -4,7 +4,7 @@
 // servidor, e a página não tem acesso a arquivos nem ao sistema (sandbox).
 
 const {
-  app, BrowserWindow, session, desktopCapturer, globalShortcut, ipcMain, shell, dialog, Menu, webContents, screen,
+  app, BrowserWindow, session, desktopCapturer, globalShortcut, ipcMain, shell, dialog, Menu, webContents, screen, Tray,
 } = require('electron');
 const path = require('node:path');
 const os = require('node:os');
@@ -38,6 +38,8 @@ let escolhaDeTeste = null; // só no teste do GitHub: qual fonte o "seletor" esc
 let saindoDeVez = false; // atualização, desligar o Windows: fecha sem perguntar
 let fechandoJanela = 0; // quando a pessoa clicou no X (para a pergunta dizer "fechar" e não "recarregar")
 let perguntasAoSair = 0; // quantas vezes a página pediu para confirmar (para o teste)
+let fecharDeVez = false; // "Sair" no ícone perto do relógio: o X da janela fecha mesmo, em vez de esconder
+let bandeja = null; // o ícone perto do relógio (área de notificação)
 
 // Preferências do seletor (de onde vem o som), guardadas só neste computador
 const ARQ_PREFS = () => path.join(app.getPath('userData'), 'preferencias.json');
@@ -47,6 +49,101 @@ function lerPrefs() {
 function guardarPrefs(p) {
   try { fs.writeFileSync(ARQ_PREFS(), JSON.stringify(p)); } catch { /* ok */ }
 }
+
+// ---------- Iniciar com o Windows e ficar perto do relógio ao fechar ----------
+// Iniciar com o Windows vem desligado: só liga quem marcar em Configurações → Programa. O Windows
+// abre o programa com o argumento abaixo, e aí ele pode começar escondido, perto do relógio.
+// Fechar no X (ligado de fábrica, como no Discord) só esconde a janela: a página continua
+// rodando e a pessoa continua na sala. Sair de vez: botão direito no ícone → Sair.
+const ARG_LOGIN = '--com-o-windows';
+const ABRIU_COM_O_WINDOWS = process.argv.includes(ARG_LOGIN);
+const itemDeLogin = () => ({ path: process.execPath, args: [ARG_LOGIN] });
+// só o programa instalado entra na inicialização (rodando pelo código, seria o Electron puro)
+const PODE_INICIAR_COM_WINDOWS = process.platform === 'win32' && app.isPackaged;
+const opcoesGuardadas = () => lerPrefs().programa || {};
+const usarBandeja = () => !!bandeja && opcoesGuardadas().bandeja !== false;
+function opcoesDoPrograma() {
+  const p = opcoesGuardadas();
+  let comWindows = false;
+  if (PODE_INICIAR_COM_WINDOWS) {
+    try {
+      const l = app.getLoginItemSettings(itemDeLogin());
+      // desligado no Gerenciador de Tarefas também conta como desligado (marcar de novo religa)
+      comWindows = l.openAtLogin === true && l.executableWillLaunchAtLogin !== false;
+    } catch { comWindows = false; }
+  }
+  return {
+    iniciarComWindows: comWindows,
+    comecarEscondido: p.comecarEscondido === true,
+    bandeja: p.bandeja !== false,
+    podeIniciarComWindows: PODE_INICIAR_COM_WINDOWS,
+    temBandeja: !!bandeja,
+  };
+}
+function mudarOpcoesDoPrograma(o) {
+  const prefs = lerPrefs();
+  const p = { ...(prefs.programa || {}) };
+  if (typeof o.comecarEscondido === 'boolean') p.comecarEscondido = o.comecarEscondido;
+  if (typeof o.bandeja === 'boolean') p.bandeja = o.bandeja;
+  prefs.programa = p;
+  guardarPrefs(prefs);
+  if (typeof o.iniciarComWindows === 'boolean' && PODE_INICIAR_COM_WINDOWS) {
+    try { app.setLoginItemSettings({ openAtLogin: o.iniciarComWindows, ...itemDeLogin() }); } catch (e) { console.warn('Inicialização:', e?.message); }
+  }
+  return opcoesDoPrograma();
+}
+function mostrarJanela() {
+  if (!janela || janela.isDestroyed()) return;
+  if (janela.isMinimized()) janela.restore();
+  janela.show();
+  janela.focus();
+}
+function esconderNaBandeja() {
+  if (!janela || janela.isDestroyed()) return;
+  janela.hide();
+  const p = opcoesGuardadas();
+  if (p.avisouBandeja || TESTE_RAPIDO || !bandeja) return;
+  // só na primeira vez: explica onde o programa foi parar
+  try {
+    bandeja.displayBalloon({
+      iconType: 'info',
+      title: 'O Caras E Telas continua aberto',
+      content: 'Você continua na sala. Para abrir, clique no ícone dele aqui perto do relógio. Para sair de vez: botão direito no ícone → Sair.',
+    });
+  } catch { /* sem balão, tudo bem */ }
+  const prefs = lerPrefs();
+  prefs.programa = { ...(prefs.programa || {}), avisouBandeja: true };
+  guardarPrefs(prefs);
+}
+function sairDeVez() {
+  if (!janela || janela.isDestroyed()) { app.quit(); return; }
+  fecharDeVez = true;
+  mostrarJanela(); // se estiver transmitindo, a pergunta "fechar mesmo assim?" aparece com a janela na frente
+  janela.close();
+}
+function criarBandeja() {
+  if (bandeja) return;
+  try {
+    bandeja = new Tray(tela(process.platform === 'win32' ? 'icone.ico' : 'icone.png'));
+  } catch (e) {
+    console.warn('Ícone perto do relógio:', e?.message);
+    bandeja = null;
+    return;
+  }
+  bandeja.setToolTip('Caras E Telas');
+  bandeja.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir o Caras E Telas', click: mostrarJanela },
+    { type: 'separator' },
+    { label: 'Sair do Caras E Telas', click: sairDeVez },
+  ]));
+  bandeja.on('click', mostrarJanela);
+  bandeja.on('double-click', mostrarJanela);
+}
+ipcMain.handle('opcoes-do-programa', (e) => (pedidoConfiavel(e) ? opcoesDoPrograma() : null));
+ipcMain.handle('mudar-opcoes-do-programa', (e, o) => {
+  if (!pedidoConfiavel(e) || !o || typeof o !== 'object') return null;
+  return mudarOpcoesDoPrograma(o);
+});
 
 const corDeFundo = () => (lerPrefs().aparencia?.escuro ? '#0b1626' : '#cfeafb');
 
@@ -804,8 +901,21 @@ function criarJanela() {
       devTools: EM_TESTE,
     },
   });
-  janela.once('ready-to-show', () => { if (!TESTE_RAPIDO) janela.show(); });
-  janela.on('close', () => { fechandoJanela = Date.now(); });
+  janela.once('ready-to-show', () => {
+    if (TESTE_RAPIDO) return;
+    // aberto pelo Windows ao ligar, com "começar escondido": fica só o ícone perto do relógio
+    if (ABRIU_COM_O_WINDOWS && bandeja && opcoesGuardadas().comecarEscondido === true) return;
+    janela.show();
+  });
+  janela.on('close', (e) => {
+    // o X (ou Alt+F4) só esconde: a página continua e a pessoa continua na sala
+    if (!saindoDeVez && !fecharDeVez && usarBandeja()) {
+      e.preventDefault();
+      esconderNaBandeja();
+      return;
+    }
+    fechandoJanela = Date.now();
+  });
   janela.on('query-session-end', () => { saindoDeVez = true; }); // Windows desligando: não segura
   janela.on('session-end', () => { saindoDeVez = true; });
   janela.on('focus', () => { if (janela && !janela.isDestroyed()) janela.flashFrame(false); });
@@ -816,6 +926,8 @@ function criarJanela() {
     fecharTinta();
     fecharAviso();
     clearInterval(JOGO.timer); JOGO.timer = null; JOGO.ligado = false;
+    // sem a janela, não tem como voltar: o programa sai (o ícone perto do relógio some junto)
+    if (!TESTE_RAPIDO) app.quit();
   });
 
   const wc = janela.webContents;
@@ -853,6 +965,7 @@ function criarJanela() {
     });
     fechandoJanela = 0;
     if (r === 0) e.preventDefault(); // deixa sair
+    else fecharDeVez = false; // continuou transmitindo: o próximo X volta a só esconder
   });
 
   // Atalhos do próprio programa (sem menu): recarregar, zoom e tela cheia
@@ -905,6 +1018,9 @@ function configurarAtualizacao() {
     const versao = String(info?.version || '');
     if (avisou === versao || !janela || janela.isDestroyed()) return;
     avisou = versao; // avisa de novo se chegar outra versão mais nova depois
+    // escondido perto do relógio: pergunta quando a pessoa abrir a janela
+    if (!janela.isVisible()) await new Promise((ok) => janela.once('show', () => setTimeout(ok, 800)));
+    if (!janela || janela.isDestroyed()) return;
     const { response } = await dialog.showMessageBox(janela, {
       type: 'info',
       buttons: ['Reiniciar agora', 'Depois'],
@@ -912,7 +1028,9 @@ function configurarAtualizacao() {
       cancelId: 1,
       title: 'Caras E Telas',
       message: `A versão ${info?.version || 'nova'} do Caras E Telas está pronta.`,
-      detail: 'Reinicie para atualizar. Se escolher "Depois", ela é instalada quando você fechar o programa.',
+      detail: usarBandeja()
+        ? 'Reinicie para atualizar. Se escolher "Depois", ela é instalada quando você sair do programa (botão direito no ícone perto do relógio → Sair).'
+        : 'Reinicie para atualizar. Se escolher "Depois", ela é instalada quando você fechar o programa.',
     });
     if (response === 0) setImmediate(() => { saindoDeVez = true; autoUpdater.quitAndInstall(true, true); });
   });
@@ -1187,6 +1305,21 @@ async function testeRapido() {
       r.ajudanteCaptura = c.ok ? 'ok' : c.erro;
       ajudante.parar();
     }
+    // 1.4.11: iniciar com o Windows (liga e desliga de verdade no Windows) e o X que só esconde
+    r.opcoes = await js('window.carasETelas.opcoes()');
+    r.opcoesLigadas = await js('window.carasETelas.mudarOpcoes({ iniciarComWindows: true, comecarEscondido: true, bandeja: true })');
+    r.naInicializacao = app.getLoginItemSettings(itemDeLogin()).openAtLogin === true;
+    r.opcoesDesligadas = await js('window.carasETelas.mudarOpcoes({ iniciarComWindows: false, comecarEscondido: false })');
+    r.foraDaInicializacao = app.getLoginItemSettings(itemDeLogin()).openAtLogin === false;
+    r.opcaoRuim = await js("window.carasETelas.mudarOpcoes({ bandeja: 'sim' }).then((o) => o.bandeja)");
+    marcar('fechar no X');
+    janela.show();
+    await espera(500);
+    janela.close();
+    await espera(1000);
+    r.fecharNoX = !janela || janela.isDestroyed() ? 'fechou' : (janela.isVisible() ? 'continuou na tela' : 'escondeu');
+    r.paginaDepoisDoX = r.fecharNoX === 'escondeu' ? await js('1 + 1') : null;
+    r.bandeja = !!bandeja;
     // a página pede confirmação antes de recarregar no meio da transmissão: o programa recebe o pedido
     await js("window.addEventListener('beforeunload', (e) => { e.preventDefault(); e.returnValue = ''; }); 'ok'", true);
     const perguntasAntes = perguntasAoSair;
@@ -1202,6 +1335,10 @@ async function testeRapido() {
       && r.microfone === 'ok: audio' && r.camera === 'ok: video' && r.pttRuim?.ok === false
       && r.aviso?.mostrado === true && r.avisoRuim?.ok === false && r.jogos?.ok === true
       && r.lance?.ok === true && r.lanceNoDisco === 64 && r.lanceRuim?.ok === false
+      && r.bandeja === true && r.fecharNoX === 'escondeu' && r.paginaDepoisDoX === 2
+      && r.opcoes?.iniciarComWindows === false && r.opcoes?.bandeja === true && r.opcoes?.podeIniciarComWindows === true
+      && r.opcoesLigadas?.iniciarComWindows === true && r.opcoesLigadas?.comecarEscondido === true && r.naInicializacao === true
+      && r.opcoesDesligadas?.iniciarComWindows === false && r.foraDaInicializacao === true && r.opcaoRuim === true
       && (r.coop?.ok === true || typeof r.coop?.motivo === 'string')
       // a caneta nunca pode entrar na transmissão (se o teste enxerga a tela, a camada tem que estar fora)
       // a caneta tem que aparecer no monitor e nunca entrar na transmissão
@@ -1221,21 +1358,19 @@ async function testeRapido() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (!janela) return;
-    if (janela.isMinimized()) janela.restore();
-    janela.show();
-    janela.focus();
-  });
+  // abriu o atalho de novo com o programa escondido perto do relógio: mostra a janela
+  app.on('second-instance', () => mostrarJanela());
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     configurarSessaoFechada(session.defaultSession, false);
     configurarSessaoFechada(session.fromPartition('caras-seletor'), true);
+    criarBandeja();
     criarJanela();
     configurarAtualizacao();
     if (TESTE_RAPIDO) testeRapido();
   });
   app.on('will-quit', () => {
+    if (bandeja) { bandeja.destroy(); bandeja = null; }
     globalShortcut.unregisterAll();
     ajudante.parar();
     ajudante.soltarTecla();

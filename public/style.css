@@ -1455,6 +1455,8 @@ img.tl-rosa { animation-name: tlPuloRosa; animation-duration: 2.6s; animation-de
 /* avisos */
 .av-op { display: flex; gap: 8px; align-items: center; margin: 6px 0; color: var(--texto); }
 .av-op input { width: 17px; height: 17px; accent-color: var(--p2); }
+.av-op:has(input:disabled) { opacity: .55; }
+.av-op.pg-sub { margin-left: 25px; }
 /* câmeras */
 .cam-faixa { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 4px 12px 8px; flex: none; }
 .cam-tile { position: relative; width: 192px; aspect-ratio: 16 / 9; padding: 0; border: 1px solid var(--borda-vidro); border-radius: 12px; overflow: hidden; background: #0b1622; cursor: zoom-in; box-shadow: var(--sombra); }

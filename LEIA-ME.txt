@@ -324,6 +324,25 @@ JOGO EM TELA CHEIA
 
 Quem preferir pode continuar usando só o navegador, como sempre.
 
+FECHAR NO X E INICIAR COM O WINDOWS (1.4.11 ou mais novo)
+  Como no Discord, fechar a janela no X não fecha o programa: ele
+  continua aberto, com um ícone perto do relógio (se não estiver à
+  vista, fica na setinha ^). Você continua na sala e na
+  transmissão, e os avisos continuam chegando. Para abrir de novo,
+  clique no ícone. Para sair de vez: botão direito no ícone → Sair
+  do Caras E Telas.
+
+  Em Configurações → Programa (aba que só aparece no programa):
+    Iniciar com o Windows   abre o programa quando o computador
+                            liga. Vem desligado; cada um liga se
+                            quiser. Dá para começar escondido, só
+                            com o ícone perto do relógio.
+    Ao fechar a janela      desmarque para o X voltar a fechar o
+                            programa de vez.
+
+  A atualização baixada é instalada quando você sai de vez (ou
+  quando clica em "Reiniciar agora").
+
 COMO BAIXAR
   Mande para os amigos este link (com o endereço do seu site):
 
