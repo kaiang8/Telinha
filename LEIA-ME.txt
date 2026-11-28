@@ -792,12 +792,13 @@ DICAS
     cor de quem mandou (vêm do perfil na hora de mostrar). Ocupam mais
     ou menos metade do espaço de antes. As antigas foram convertidas
     sozinhas na primeira vez que o servidor ligou com esta versão.
-  - DJ (bot de música): numa sala de voz, /tocar <nome ou link>.
+  - DJ (bot de música): numa sala de voz, /play <nome ou link>.
     Cada pessoa toca o vídeo direto do YouTube, no player oficial que
     aparece no cartão do DJ, todos no mesmo ponto da música. A música
     não passa pelo Render nem pelo Upstash; o servidor só guarda a
-    fila. Comandos: /tocar, /pular, /pausar, /continuar, /fila,
-    /remover <número>, /embaralhar, /desligar e /news. Quando todo
+    fila. Comandos: /play, /skip, /pause, /resume, /queue,
+    /remove <número>, /shuffle, /stop e /news (os nomes em português,
+    como /tocar e /pular, também funcionam). Quando todo
     mundo sai da sala, o DJ para e a fila acaba. Para tirar o DJ de
     alguém: painel de admin, aba Nomes, botão "DJ: liberado".
     Links do YouTube funcionam sem nada. Busca pelo nome, playlists do

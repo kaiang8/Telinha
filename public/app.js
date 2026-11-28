@@ -3154,8 +3154,8 @@
         <div class="dj-tempo"><span id="djPos">0:00</span><i><b id="djBarra"></b></i><span id="djDur"></span></div>
         <div class="dj-ctrl">
           <button type="button" class="icon-btn" data-dj="pausar" id="djPausar"></button>
-          <button type="button" class="icon-btn" data-dj="pular" title="Pular (/pular)">${icon('pular')}</button>
-          <button type="button" class="icon-btn" data-dj="desligar" title="Desligar o DJ e limpar a fila (/desligar)">${icon('close')}</button>
+          <button type="button" class="icon-btn" data-dj="pular" title="Pular (/skip)">${icon('pular')}</button>
+          <button type="button" class="icon-btn" data-dj="desligar" title="Desligar o DJ e limpar a fila (/stop)">${icon('close')}</button>
           <label class="dj-vol" title="Volume do DJ só para você">${icon('vol')}<input type="range" id="djVol" min="0" max="1" step="0.02"></label>
         </div></div>
       <div class="dj-fila" id="djFila" hidden></div>
@@ -3350,7 +3350,7 @@
     $('#djBarra').style.width = dur ? `${Math.min(100, Math.max(0, (pos / dur) * 100))}%` : '0%';
     const pb = $('#djPausar');
     pb.innerHTML = icon(e.pausado != null ? 'tocar' : 'pausar');
-    pb.title = e.pausado != null ? 'Continuar (/continuar)' : 'Pausar (/pausar)';
+    pb.title = e.pausado != null ? 'Continuar (/resume)' : 'Pausar (/pause)';
     pb.disabled = !it || !!e.news;
     c.querySelector('[data-dj="ouvir"]').hidden = !DJ.bloqueado || !!e.news;
     const capa = $('#djCapa');
@@ -3361,7 +3361,7 @@
     if (DJ.filaAberta) {
       fila.innerHTML = e.fila.length
         ? `<ol>${e.fila.map((x, i) => `<li><span><b>${esc(x.t)}</b><small>${x.a ? `${esc(x.a)} · ` : ''}${esc(x.por)}${x.d ? ` · ${minSeg(x.d)}` : ''}</small></span><button type="button" class="icon-btn" data-dj="remover" data-n="${i + 1}" title="Tirar da fila">${icon('close')}</button></li>`).join('')}</ol>${e.total > e.fila.length ? `<p class="muted small">e mais ${e.total - e.fila.length}…</p>` : ''}`
-        : '<p class="muted small">A fila está vazia. Use /tocar para pôr mais músicas.</p>';
+        : '<p class="muted small">A fila está vazia. Use /play para pôr mais músicas.</p>';
     }
   }
 
@@ -7977,7 +7977,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.9', data: '28/11', nome: 'DJ da sala', itens: [
-      { t: 'DJ: numa sala de voz, digite /tocar e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, /pular, /pausar, /continuar, /fila, /remover, /embaralhar e /desligar.' },
+      { t: 'DJ: numa sala de voz, digite /play e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, /skip, /pause, /resume, /queue, /remove, /shuffle e /stop.' },
       { t: 'O cartão do DJ mostra o vídeo, a fila e o volume só seu; dá para arrastar para qualquer canto. Desligar o som da sala também desliga o DJ.' },
       { t: '/news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes) com a voz do seu computador. As manchetes ficam no chat com os links.' },
     ] },
@@ -8691,14 +8691,14 @@
   const COMANDOS = [
     { nome: 'admin', args: '<senha>', desc: 'Entrar no modo admin', todos: true },
     { nome: 'ajuda', args: '', desc: 'Ver todos os comandos', todos: true },
-    { nome: 'tocar', args: '<nome, link do YouTube ou do Spotify>', desc: 'DJ: tocar uma música na sua sala (ou pôr na fila)', todos: true },
-    { nome: 'pular', args: '', desc: 'DJ: pular a música que está tocando', todos: true },
-    { nome: 'pausar', args: '', desc: 'DJ: pausar a música', todos: true },
-    { nome: 'continuar', args: '', desc: 'DJ: continuar a música pausada', todos: true },
-    { nome: 'fila', args: '', desc: 'DJ: ver a fila de músicas', todos: true },
-    { nome: 'remover', args: '<número>', desc: 'DJ: tirar uma música da fila', todos: true },
-    { nome: 'embaralhar', args: '', desc: 'DJ: embaralhar a fila', todos: true },
-    { nome: 'desligar', args: '', desc: 'DJ: parar a música e limpar a fila', todos: true },
+    { nome: 'play', args: '<nome, link do YouTube ou do Spotify>', desc: 'DJ: tocar uma música na sua sala (ou pôr na fila)', todos: true },
+    { nome: 'skip', args: '', desc: 'DJ: pular a música que está tocando', todos: true },
+    { nome: 'pause', args: '', desc: 'DJ: pausar a música', todos: true },
+    { nome: 'resume', args: '', desc: 'DJ: continuar a música pausada', todos: true },
+    { nome: 'queue', args: '', desc: 'DJ: ver a fila de músicas', todos: true },
+    { nome: 'remove', args: '<número>', desc: 'DJ: tirar uma música da fila', todos: true },
+    { nome: 'shuffle', args: '', desc: 'DJ: embaralhar a fila', todos: true },
+    { nome: 'stop', args: '', desc: 'DJ: parar a música e limpar a fila', todos: true },
     { nome: 'news', args: '', desc: 'DJ: ler as notícias do dia na sala', todos: true },
     { nome: 'painel', args: '', desc: 'Abrir o painel de admin' },
     { nome: 'kick', args: '<nome> [motivo]', desc: 'Expulsar (a pessoa pode voltar)' },
@@ -8743,7 +8743,8 @@
     const m = texto.match(/^\/(\S+)\s*([\s\S]*)$/);
     const nome = (m ? m[1] : '').toLowerCase();
     const resto = m ? m[2].trim() : '';
-    const APELIDOS = { play: 'tocar', p: 'tocar', skip: 'pular', pause: 'pausar', resume: 'continuar', queue: 'fila', stop: 'desligar', shuffle: 'embaralhar', noticias: 'news', 'notícias': 'news' };
+    // os nomes em português também funcionam (sem aparecer na lista)
+    const APELIDOS = { p: 'play', tocar: 'play', pular: 'skip', next: 'skip', pausar: 'pause', continuar: 'resume', fila: 'queue', q: 'queue', remover: 'remove', embaralhar: 'shuffle', desligar: 'stop', noticias: 'news', 'notícias': 'news' };
     if (APELIDOS[nome]) return executarComando(`/${APELIDOS[nome]} ${resto}`);
     const cmd = COMANDOS.find((c) => c.nome === nome);
     if (!cmd) throw new Error(`Comando desconhecido: /${nome}. Digite /ajuda para ver a lista.`);
@@ -8758,23 +8759,23 @@
       return api('bot', { acao, ...extra });
     };
     switch (nome) {
-      case 'tocar':
-        if (!resto) throw new Error('Use: /tocar <nome da música, link do YouTube ou do Spotify>');
+      case 'play':
+        if (!resto) throw new Error('Use: /play <nome da música, link do YouTube ou do Spotify>');
         toast('Procurando…', 2500);
         {
           const r = await dj('tocar', { texto: resto });
           if (r.n > 1) toast(`${r.n} músicas na fila.`);
         }
         return;
-      case 'pular': return dj('pular');
-      case 'pausar': return dj('pausar');
-      case 'continuar': return dj('continuar');
-      case 'desligar': return dj('parar');
-      case 'embaralhar': return dj('embaralhar');
-      case 'remover': return dj('remover', { texto: resto });
+      case 'skip': return dj('pular');
+      case 'pause': return dj('pausar');
+      case 'resume': return dj('continuar');
+      case 'stop': return dj('parar');
+      case 'shuffle': return dj('embaralhar');
+      case 'remove': return dj('remover', { texto: resto });
       case 'news': toast('Buscando as notícias…', 3000); return dj('news');
-      case 'fila':
-        if (!djAtivo()) throw new Error('O DJ não está tocando nada na sua sala. Use /tocar.');
+      case 'queue':
+        if (!djAtivo()) throw new Error('O DJ não está tocando nada na sua sala. Use /play.');
         DJ.filaAberta = true;
         desenharDJ();
         return caberNaTela();
