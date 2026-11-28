@@ -792,6 +792,13 @@ DICAS
     cor de quem mandou (vêm do perfil na hora de mostrar). Ocupam mais
     ou menos metade do espaço de antes. As antigas foram convertidas
     sozinhas na primeira vez que o servidor ligou com esta versão.
+  - Desempenho: o vidro da barra lateral e da área principal usa uma
+    imagem do céu já desfocada (feita no navegador de cada um, refeita
+    quando muda o tema ou o tamanho da janela), em vez de desfocar ao
+    vivo a cada quadro: era o que mais pesava fora do modo leve. Com a
+    janela sem foco (minimizada, atrás de um jogo), os enfeites
+    animados param; com uma janela aberta, param os que ficam atrás do
+    véu. Se um dia o vidro ficar estranho, o modo leve continua lá.
   - DJ (bot de música): numa sala de voz, .play <nome ou link>.
     Cada pessoa toca o vídeo direto do YouTube, no player oficial que
     aparece no cartão do DJ, todos no mesmo ponto da música. A música
@@ -801,6 +808,8 @@ DICAS
     como .tocar e .pular, também funcionam). Quando todo
     mundo sai da sala, o DJ para e a fila acaba. Para tirar o DJ de
     alguém: painel de admin, aba Nomes, botão "DJ: liberado".
+    O DJ lembra as buscas já feitas (até 3.000, por 60 dias): pedir de
+    novo a mesma música não gasta busca do YouTube.
     Links do YouTube funcionam sem nada. Busca pelo nome, playlists do
     YouTube e links do Spotify precisam de uma chave grátis do YouTube
     (sem cartão; dá umas 100 buscas por dia):

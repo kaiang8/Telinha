@@ -4838,6 +4838,7 @@
   let MODO_LEVE = salvo.modoLeve === true;
   function aplicarModoLeve() {
     document.body.classList.toggle('leve', MODO_LEVE);
+    setTimeout(atualizarVidro, 0); // o vidro pronto não é usado no modo leve
     if (MODO_LEVE) for (const el of document.querySelectorAll('.emote-voa')) el.remove();
   }
   aplicarModoLeve();
@@ -7371,6 +7372,141 @@
     temaParaOPrograma(TEMA.gerar(TEMA.atual()));
   }
 
+  // ================= Vidro com fundo pronto (desempenho) =================
+  // O desfoque ao vivo (backdrop-filter) da barra lateral e da área principal era refeito a cada
+  // quadro em que qualquer coisa mexia na tela (logo, adesivo, nome animado, moldura...): era isso
+  // que fazia o modo normal pesar. O céu atrás deles não muda, então ele é desenhado e desfocado
+  // UMA vez numa imagem, que os painéis mostram no lugar certo. Refaz quando muda o tema, a cor
+  // ou o tamanho da janela. Menus e janelas por cima do conteúdo continuam com o desfoque ao vivo.
+  const VIDRO = { url: '', timer: 0, prova: null };
+  function corDoTema(nome) {
+    if (!VIDRO.prova) { VIDRO.prova = document.createElement('i'); VIDRO.prova.hidden = true; document.body.appendChild(VIDRO.prova); }
+    VIDRO.prova.style.color = `var(${nome})`;
+    return getComputedStyle(VIDRO.prova).color || 'rgba(0, 0, 0, 0)';
+  }
+  const semAlfa = (cor) => cor.replace(/rgba?\(([^,]+),([^,]+),([^,)]+)(?:,[^)]+)?\)/, 'rgba($1,$2,$3,0)'); // a mesma cor, transparente
+  function desenharFundoDesfocado() {
+    const k = 0.5; // metade da resolução: depois do desfoque não faz diferença, e gasta 4x menos memória
+    const W = innerWidth;
+    const H = innerHeight;
+    if (!W || !H) return null;
+    const m = Math.ceil(48 * k); // margem: o desfoque não escurece as bordas
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(W * k) + 2 * m;
+    c.height = Math.ceil(H * k) + 2 * m;
+    const x = c.getContext('2d');
+    const base = () => x.setTransform(k, 0, 0, k, m, m); // coordenadas da janela, em px de CSS
+    base();
+    const fora = m / k;
+    // céu
+    const ceu = x.createLinearGradient(0, 0, 0, H);
+    ceu.addColorStop(0, corDoTema('--ceu-alto'));
+    ceu.addColorStop(0.46, corDoTema('--ceu'));
+    ceu.addColorStop(1, corDoTema('--ceu-fundo'));
+    x.fillStyle = ceu;
+    x.fillRect(-fora, -fora, W + 2 * fora, H + 2 * fora);
+    // luz no canto de cima (elipse de 1100 x 560 px a 6% / -14%)
+    const luz = corDoTema('--ceu-luz');
+    x.save();
+    x.translate(W * 0.06, H * -0.14);
+    x.scale(1100 / 560, 1);
+    const gl = x.createRadialGradient(0, 0, 0, 0, 0, 560);
+    gl.addColorStop(0, luz);
+    gl.addColorStop(0.62, semAlfa(luz));
+    x.fillStyle = gl;
+    x.fillRect(-1400, -1400, 2800, 2800);
+    x.restore();
+    // bolhas (bolinha e anel)
+    const bolha = corDoTema('--bolha');
+    x.fillStyle = bolha;
+    x.strokeStyle = bolha;
+    for (const [px, py, r, a1, a2] of [[0.88, 0.16, 9.5, 31, 32.5], [0.74, 0.30, 4.5, 16, 17], [0.12, 0.74, 7.5, 25, 26.5], [0.24, 0.88, 3.5, 11, 12]]) {
+      x.beginPath(); x.arc(W * px, H * py, r, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.lineWidth = a2 - a1 + 1; x.arc(W * px, H * py, (a1 + a2) / 2, 0, Math.PI * 2); x.stroke();
+    }
+    // onda (cor de destaque) e fitas de luz: as mesmas formas do fundo da página
+    const y0 = H * 0.54;
+    const sx = W / 1440;
+    const sy = (H * 0.46) / 420;
+    const onda = corDoTema('--onda');
+    x.save();
+    x.translate(0, y0); x.scale(sx, sy);
+    x.clip(new Path2D('M0 300C260 210 560 360 860 280S1300 150 1440 190V420H0Z'));
+    base();
+    const go = x.createLinearGradient(0, 0, W, 0);
+    go.addColorStop(0, semAlfa(onda)); go.addColorStop(0.55, onda); go.addColorStop(1, corDoTema('--onda-forte'));
+    x.fillStyle = go;
+    x.fillRect(-fora, y0 - 2, W + 2 * fora, H - y0 + fora + 2);
+    x.restore();
+    const f = document.createElement('canvas');
+    f.width = c.width; f.height = c.height;
+    const fx = f.getContext('2d');
+    fx.setTransform(k, 0, 0, k, m, m);
+    fx.translate(0, y0); fx.scale(sx, sy);
+    fx.lineCap = 'butt';
+    fx.lineWidth = 26; fx.stroke(new Path2D('M0 250C300 170 600 320 900 240S1310 120 1440 150'));
+    fx.lineWidth = 10; fx.stroke(new Path2D('M0 330C340 250 640 400 960 320S1340 220 1440 250'));
+    fx.setTransform(k, 0, 0, k, m, m);
+    fx.globalCompositeOperation = 'source-in';
+    const fita = corDoTema('--fita');
+    const gf = fx.createLinearGradient(0, 0, W, 0);
+    gf.addColorStop(0, semAlfa(fita)); gf.addColorStop(0.45, fita); gf.addColorStop(1, semAlfa(fita));
+    fx.fillStyle = gf;
+    fx.fillRect(-fora, -fora, W + 2 * fora, H + 2 * fora);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.drawImage(f, 0, 0);
+    // o mesmo desfoque do vidro (18 px e saturação 1,4), uma vez só
+    const d = document.createElement('canvas');
+    d.width = c.width; d.height = c.height;
+    const dx = d.getContext('2d');
+    dx.filter = `blur(${18 * k}px) saturate(1.4)`;
+    dx.drawImage(c, 0, 0);
+    const out = document.createElement('canvas');
+    out.width = c.width - 2 * m; out.height = c.height - 2 * m;
+    out.getContext('2d').drawImage(d, m, m, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
+  function atualizarVidro() {
+    clearTimeout(VIDRO.timer);
+    VIDRO.timer = setTimeout(() => {
+      const raiz = document.documentElement;
+      if (MODO_LEVE) { raiz.classList.remove('vidro-pronto'); return; } // o modo leve já não usa desfoque
+      let cv = null;
+      try { cv = desenharFundoDesfocado(); } catch { cv = null; }
+      if (!cv) { raiz.classList.remove('vidro-pronto'); return; } // sem canvas: fica o desfoque ao vivo
+      cv.toBlob((b) => {
+        if (!b) return;
+        const antigo = VIDRO.url;
+        VIDRO.url = URL.createObjectURL(b);
+        raiz.style.setProperty('--vidro-img', `url("${VIDRO.url}")`);
+        raiz.classList.add('vidro-pronto');
+        if (antigo) setTimeout(() => URL.revokeObjectURL(antigo), 2000);
+      }, 'image/png');
+    }, 120);
+  }
+  window.addEventListener('resize', atualizarVidro);
+  if (TEMA) TEMA.aoMudar(() => setTimeout(atualizarVidro, 30));
+  new MutationObserver(atualizarVidro).observe(document.documentElement, { attributes: true, attributeFilter: ['data-tema'] });
+  atualizarVidro();
+
+  // Janela sem foco (minimizada, atrás de um jogo, em outra aba): os enfeites que só servem para
+  // enfeitar (logo, adesivos, nomes e molduras animados) param; voltam quando a janela volta.
+  let tPausa = 0;
+  function conferirFoco() {
+    clearTimeout(tPausa);
+    const ativa = !document.hidden && document.hasFocus();
+    if (ativa) document.body.classList.remove('sem-foco');
+    else tPausa = setTimeout(() => { if (document.hidden || !document.hasFocus()) document.body.classList.add('sem-foco'); }, 800);
+  }
+  window.addEventListener('blur', () => setTimeout(conferirFoco, 0)); // o foco pode ter ido para o player do DJ (continua "na janela")
+  window.addEventListener('focus', conferirFoco);
+  document.addEventListener('visibilitychange', conferirFoco);
+  document.addEventListener('pointerdown', conferirFoco, true);
+  // com uma janela aberta (Configurações, avisos...), o que fica atrás do véu desfocado para de
+  // animar: ninguém vê, e cada quadro animado lá atrás obrigava a refazer o desfoque da tela inteira
+  const modalEl = document.getElementById('modal');
+  if (modalEl) new MutationObserver(() => document.body.classList.toggle('com-modal', !modalEl.hidden)).observe(modalEl, { attributes: true, attributeFilter: ['hidden'] });
+
   function abrirAparencia() { abrirConfig('aparencia'); }
   function montarAparencia(painel) {
     if (!TEMA) { painel.innerHTML = tituloCfg('aparencia') + '<p class="cfg-dica">Não consegui carregar os temas. Recarregue a página.</p>'; return; }
@@ -8174,6 +8310,7 @@
       { t: '.news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes). Com o ElevenLabs ligado no servidor, a voz é natural e igual para todo mundo; sem ele, é a voz do seu computador. As manchetes ficam no chat com os links.' },
       { t: 'Comandos mais rápidos: digite só o começo (.new, .sk) e aperte Enter. E o cartão do DJ tem um botão para minimizar.' },
       { t: 'As notícias agora são como rádio: vinheta de bossa nova, a música continua baixinha por baixo de cada notícia, uma pausa entre elas, e no fim o DJ agradece.' },
+      { t: 'Bem mais leve sem perder nada: o vidro dos painéis não é mais refeito a cada quadro, os enfeites param quando a janela está minimizada ou atrás de um jogo, e o DJ lembra as músicas já procuradas (não gasta busca de novo).' },
     ] },
     { v: '1.4.8', data: '27/11', nome: 'Jogador 2', itens: [
       { t: 'Jogue junto: na sala Jogatina, quem assiste clica no controle da transmissão e pede para ser o jogador 2. Dá para jogar com controle, teclado e mouse, direto entre os dois computadores.' },

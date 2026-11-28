@@ -2115,6 +2115,28 @@ const BOT_MAX_FILA = 100;
 const BOT_MAX_LISTA = 30; // músicas de uma playlist ou álbum de uma vez
 const BOT = new Map(); // sala -> { fila, atual, inicio, pausado, v, timer, news, newsTimer, ultimaNews }
 const COTA_YT = { dia: '', usada: 0 }; // a API do YouTube dá 10.000 "unidades" por dia (busca = 100)
+// buscas já feitas: a mesma música pedida de novo não gasta busca (guardado no Upstash, até 3.000, por 60 dias)
+const BUSCAS_YT = guardadoSeparado('buscas-yt', () => ({ itens: {} }));
+const chaveDeBusca = (q) => String(q).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 120);
+function buscaGuardada(q) {
+  const x = BUSCAS_YT.dados.itens[chaveDeBusca(q)];
+  if (!x || Date.now() - x.ts > 60 * 864e5) return null;
+  return { v: x.v, t: x.t, a: x.a, d: x.d };
+}
+function guardarBusca(q, v) {
+  const itens = BUSCAS_YT.dados.itens;
+  itens[chaveDeBusca(q)] = { v: v.v, t: v.t, a: v.a, d: v.d, ts: Date.now() };
+  const chaves = Object.keys(itens);
+  if (chaves.length > 3000) for (const k of chaves.sort((a, b) => itens[a].ts - itens[b].ts).slice(0, chaves.length - 3000)) delete itens[k];
+  BUSCAS_YT.salvar(2 * 60e3, false);
+}
+// o vídeo deixou de tocar (apagado, bloqueado): esquece as buscas que davam nele
+function esquecerVideo(id) {
+  const itens = BUSCAS_YT.dados.itens;
+  let mudou = false;
+  for (const k of Object.keys(itens)) if (itens[k].v === id) { delete itens[k]; mudou = true; }
+  if (mudou) BUSCAS_YT.salvar(2 * 60e3, false);
+}
 
 const NOTICIAS_FONTES = (() => {
   try {
@@ -2350,6 +2372,8 @@ async function listaDoYoutube(lista) {
   return ids.map((id) => vs.get(id)).filter((v) => v && v.embed && !v.aoVivo);
 }
 async function buscarNoYoutube(q) {
+  const ja = buscaGuardada(q);
+  if (ja) return ja; // já foi procurada: não gasta busca
   if (!YT_KEY) throw new Error('Para pesquisar pelo nome, o dono do servidor precisa pôr a chave do YouTube (veja o LEIA-ME). Links do YouTube funcionam sem ela.');
   if (!gastarCota(100)) throw new Error('O limite de buscas do YouTube de hoje acabou. Links diretos do YouTube continuam funcionando.');
   const r = await pedirJson(`${YT_API}/search?part=snippet&type=video&videoEmbeddable=true&maxResults=5&regionCode=BR&relevanceLanguage=pt&q=${encodeURIComponent(q)}&key=${encodeURIComponent(YT_KEY)}`);
@@ -2359,6 +2383,7 @@ async function buscarNoYoutube(q) {
   const vs = await videosDoYoutube(ids);
   const v = ids.map((id) => vs.get(id)).find((x) => x && x.embed && !x.aoVivo && x.d > 0 && x.d < 3 * 3600);
   if (!v) throw new Error(`Não achei uma versão de "${q}" que possa tocar fora do YouTube.`);
+  guardarBusca(q, v);
   return v;
 }
 
@@ -2674,6 +2699,7 @@ async function comandoDoBot(u, body) {
       const cod = Number(body.codigo);
       if ([2, 5, 100, 101, 150].includes(cod) && !b.atual.falhou) {
         b.atual.falhou = true;
+        if (b.atual.v) esquecerVideo(b.atual.v);
         falaDoBot(sala, `Não deu para tocar "${b.atual.t}": ${cod === 100 ? 'o vídeo não existe mais' : cod === 101 || cod === 150 ? 'o dono do vídeo não deixa tocar fora do YouTube' : 'o YouTube deu erro nesse vídeo'}. Pulando.`);
         await avancar(sala);
       }
@@ -4682,6 +4708,7 @@ async function iniciar() {
   await carregarRegistro();
   await TRAFEGO.carregar();
   await JOGOS_MES.carregar();
+  await BUSCAS_YT.carregar();
   contarJogos(); // se o servidor estava desligado na virada do mês, anuncia agora
   setInterval(contarJogos, 60e3);
   await USO_TURN.carregar();
@@ -4722,6 +4749,7 @@ async function desligar() {
     ERROS.terminar(),
     QUALIDADE.terminar(),
     TRAFEGO.terminar(),
+    BUSCAS_YT.terminar(),
     JOGOS_MES.terminar(),
     USO_TURN.terminar(),
     // mensagens que ainda não foram para o banco

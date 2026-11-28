@@ -1731,8 +1731,8 @@ body.leve .t-replay::before { animation: none; }
 .nm.ef-contorno { color: var(--c2); text-shadow: -1px -1px 0 var(--c1), 1px -1px 0 var(--c1), -1px 1px 0 var(--c1), 1px 1px 0 var(--c1), 0 1.4px 0 var(--c1), 0 -1.4px 0 var(--c1), 1.4px 0 0 var(--c1), -1.4px 0 0 var(--c1); }
 .nm.ef-3d { color: var(--c1); text-shadow: 1px 1px 0 var(--c2), 2px 2px 0 var(--c2), 3px 3px 2px rgba(0, 0, 0, .25); }
 .nm.ef-bala { background-image: linear-gradient(180deg, color-mix(in srgb, var(--c1) 40%, #fff) 0%, var(--c1) 52%, color-mix(in srgb, var(--c1) 78%, #000) 100%); filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .55)) drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .25)); }
-.nm.ef-brilho { background-image: linear-gradient(100deg, var(--c1) 0%, var(--c1) 38%, var(--c2) 50%, var(--c1) 62%, var(--c1) 100%); background-size: 260% 100%; animation: nmBrilho 2.8s linear infinite; }
-.nm.ef-arcoiris { background-image: linear-gradient(90deg, #ff5f6d, #ffb347, #f7e84b, #5ee08f, #4fb3ff, #a77bff, #ff5f6d); background-size: 200% 100%; animation: nmArco 4s linear infinite; }
+.nm.ef-brilho { background-image: linear-gradient(100deg, var(--c1) 0%, var(--c1) 38%, var(--c2) 50%, var(--c1) 62%, var(--c1) 100%); background-size: 260% 100%; animation: nmBrilho 2.8s steps(84) infinite; }
+.nm.ef-arcoiris { background-image: linear-gradient(90deg, #ff5f6d, #ffb347, #f7e84b, #5ee08f, #4fb3ff, #a77bff, #ff5f6d); background-size: 200% 100%; animation: nmArco 4s steps(120) infinite; }
 @keyframes nmBrilho { from { background-position: 130% 0; } to { background-position: -130% 0; } }
 @keyframes nmArco { from { background-position: 0 0; } to { background-position: 200% 0; } }
 
@@ -1760,8 +1760,12 @@ body.leve .t-replay::before { animation: none; }
 .mf-aura > i { position: absolute; inset: 0; background: var(--mf-cor); -webkit-mask: var(--mf) center / 100% 100% no-repeat; mask: var(--mf) center / 100% 100% no-repeat; }
 .mf-brilho {
   -webkit-mask: var(--mf) center / 100% 100% no-repeat; mask: var(--mf) center / 100% 100% no-repeat;
-  background: linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, .75) 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
-  animation: mfReflexo 4.6s ease-in-out infinite;
+  overflow: hidden;
+}
+.mf-brilho::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 300%;
+  background: linear-gradient(110deg, transparent 42%, rgba(255, 255, 255, .75) 50%, transparent 58%);
+  animation: mfReflexo 4.6s ease-in-out infinite; will-change: transform;
 }
 .mf-estrela { fill: #fff; }
 .mf-pisca { transform-box: fill-box; transform-origin: center; opacity: 0; animation: mfPisca 2.8s ease-in-out infinite; }
@@ -1788,7 +1792,7 @@ body.leve .t-replay::before { animation: none; }
 .mf-rgb { animation: mfRgb 5s linear infinite; }
 .mf-luz { animation: mfLuz 1.8s ease-in-out infinite; }
 @keyframes mfAura { 0%, 100% { opacity: .3; } 50% { opacity: .7; } }
-@keyframes mfReflexo { 0%, 45% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@keyframes mfReflexo { 0%, 45% { transform: translateX(-66.667%); } 100% { transform: translateX(0); } }
 @keyframes mfPisca { 0%, 100% { opacity: 0; transform: scale(.15) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
 @keyframes mfCai { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: .95; } 85% { opacity: .9; } 100% { transform: translate(var(--dx), 112px); opacity: 0; } }
 @keyframes mfSobe { 0% { transform: translate(0, 0) scale(.5); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.05); opacity: 0; } }
@@ -1888,9 +1892,10 @@ body.leve .nm { animation: none !important; }
 .coop-pedido { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--hover); }
 .coop-pedido span { flex: 1; font-weight: 600; }
 .coop-dicas p { margin: 6px 0; }
-#coopBtn.pedindo { animation: coopPede 1.2s ease-in-out infinite; }
-@keyframes coopPede { 50% { box-shadow: 0 0 0 4px rgba(61, 179, 240, .45); } }
-body.leve #coopBtn.pedindo { animation: none; box-shadow: 0 0 0 3px rgba(61, 179, 240, .45); }
+#coopBtn { position: relative; }
+#coopBtn.pedindo::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 4px rgba(61, 179, 240, .45); opacity: 0; pointer-events: none; animation: coopPede 1.2s ease-in-out infinite; }
+@keyframes coopPede { 50% { opacity: 1; } }
+body.leve #coopBtn.pedindo::after { animation: none; opacity: 1; }
 
 /* ---------- DJ da sala (bot de música) ---------- */
 .dj-card {
@@ -1946,3 +1951,26 @@ body.leve #coopBtn.pedindo { animation: none; box-shadow: 0 0 0 3px rgba(61, 179
 .dj-vol .dj-mudo { width: 30px; height: 30px; flex: none; }
 .dj-vol .dj-mudo svg.i { width: 18px; height: 18px; }
 .dj-vol .dj-mudo.ligado { color: var(--gel-vermelho, #e5484d); }
+
+/* ---------- Desempenho: vidro com fundo pronto ---------- */
+/* O céu atrás da barra lateral e da área principal é desenhado e desfocado uma vez numa imagem
+   (--vidro-img, feita pelo app.js); os painéis mostram essa imagem presa à janela, no lugar exato
+   do céu. Fica igual ao desfoque ao vivo, mas sem refazer o desfoque a cada quadro. */
+html.vidro-pronto body:not(.leve) .sidebar {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(180deg, var(--lateral-1), var(--lateral-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
+}
+html.vidro-pronto body:not(.leve) .main {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(180deg, var(--vidro-1), var(--vidro-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
+}
+/* janela sem foco (minimizada, atrás de um jogo): os enfeites param até ela voltar */
+body.sem-foco :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *), body.sem-foco .mf-brilho::before { animation-play-state: paused !important; }
+body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *):not(#modal *) { animation-play-state: paused !important; }
+/* o que muda o tempo todo não força a tela inteira a se refazer */
+.dj-card, .coop-barra { contain: layout paint; }
+/* janela com prévia animada (molduras, efeitos de nome): cada quadro da prévia obrigava a refazer o
+   desfoque da tela inteira atrás do véu. Enquanto ela está aberta, o véu fica sólido e um pouco mais
+   denso (a janela em si já é quase opaca, então ela não muda). */
+.modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris) { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--veu) 45%, var(--pop-2) 55%); }
+.modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris) .modal-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
