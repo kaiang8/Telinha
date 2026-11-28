@@ -792,6 +792,35 @@ DICAS
     cor de quem mandou (vêm do perfil na hora de mostrar). Ocupam mais
     ou menos metade do espaço de antes. As antigas foram convertidas
     sozinhas na primeira vez que o servidor ligou com esta versão.
+  - DJ (bot de música): numa sala de voz, /tocar <nome ou link>.
+    Cada pessoa toca o vídeo direto do YouTube, no player oficial que
+    aparece no cartão do DJ, todos no mesmo ponto da música. A música
+    não passa pelo Render nem pelo Upstash; o servidor só guarda a
+    fila. Comandos: /tocar, /pular, /pausar, /continuar, /fila,
+    /remover <número>, /embaralhar, /desligar e /news. Quando todo
+    mundo sai da sala, o DJ para e a fila acaba. Para tirar o DJ de
+    alguém: painel de admin, aba Nomes, botão "DJ: liberado".
+    Links do YouTube funcionam sem nada. Busca pelo nome, playlists do
+    YouTube e links do Spotify precisam de uma chave grátis do YouTube
+    (sem cartão; dá umas 100 buscas por dia):
+      1. Entre em console.cloud.google.com com uma conta Google e crie
+         um projeto. Se aparecer "teste grátis" pedindo cartão, feche:
+         a chave do YouTube não precisa de cartão.
+      2. Em "APIs e serviços" > "Biblioteca", procure "YouTube Data
+         API v3" e clique em Ativar.
+      3. Em "Credenciais" > "Criar credenciais" > "Chave de API".
+         Depois, em "Restringir chave", deixe só a YouTube Data API v3.
+      4. No Render, em Environment, crie YOUTUBE_API_KEY com a chave.
+         Nunca cole a chave no chat.
+    Spotify: músicas avulsas já funcionam (o DJ procura a mesma música
+    no YouTube). Para álbuns e playlists do Spotify, crie um app em
+    developer.spotify.com/dashboard (Web API) e ponha no Render
+    SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET.
+    /news: busca as manchetes da Agência Brasil e do g1 e cada pessoa
+    ouve na voz do próprio computador (no Windows, a voz em português
+    vem com o idioma instalado). A vinheta é public/sons/dj-noticias.mp3.
+    O programa para Windows precisa ser 1.4.9 ou mais novo (o antigo
+    bloqueia o player do YouTube).
   - Jogador 2 (sala Jogatina): quem assiste uma transmissão na sala
     Jogatina clica no botão do controle, embaixo da tela, e pede para
     jogar. Quem transmite (só pelo programa para Windows 1.4.8 ou mais

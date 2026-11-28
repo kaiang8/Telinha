@@ -48,6 +48,12 @@
     presente: '<path d="M4 10h16v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M3 7h18v3H3zM12 7v13"/><path d="M12 7S9.5 3 7.5 4.3 9 7 12 7zM12 7s2.5-4 4.5-2.7S15 7 12 7z"/>',
     controle: '<path d="M7 8h10a4.5 4.5 0 0 1 4.3 5.8l-1 3.3a2.4 2.4 0 0 1-4.1.9L14.5 16h-5l-1.7 2a2.4 2.4 0 0 1-4.1-.9l-1-3.3A4.5 4.5 0 0 1 7 8z"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.5" cy="13.5" r=".6" fill="currentColor"/>',
     lupa: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+    musica: '<path d="M9 17.5V5.5l11-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M9 9.5l11-2"/>',
+    tocar: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    pausar: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+    pular: '<path d="M5.5 6v12l8.5-6zM18 6v12"/>',
+    fila: '<path d="M4 6.5h11M4 11.5h11M4 16.5h7"/><path d="M16.5 14.5v5l4-2.5z"/>',
+    jornal: '<rect x="3.5" y="4.5" width="14" height="15" rx="1.5"/><path d="M17.5 8.5h3v9a2 2 0 0 1-2 2h-1M7 8.5h7M7 12h7M7 15.5h4"/>',
     enquete: '<path d="M5 20v-8M12 20V4M19 20v-12"/><path d="M3 20.5h18"/>',
     pin: '<path d="M9 3.5h6l-.8 6.2 3.3 3.3H6.5l3.3-3.3z"/><path d="M12 13v7.5"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
@@ -597,6 +603,7 @@
       case 'role': return onRole(m);
       case 'renamed': return onRenamed(m);
       case 'sb': return onSomTocado(m);
+      case 'bot': return aoEstadoDoBot(m);
       case 'tinta': return onTinta(m);
       case 'emote': return onEmote(m);
       case 'recarregar':
@@ -956,7 +963,7 @@
     if (agrupada) {
       return h + `<div class="msg${cls}${fixada ? ' fixada' : ''}" ${attrs}><span class="m-stamp">${hhmm(d)}</span>${editada ? `<div class="m-editada-linha">${editada}</div>` : ''}${texto}${acoes}</div>`;
     }
-    return h + `<div class="msg head${cls}${fixada ? ' fixada' : ''}${m.resp ? ' com-resp' : ''}" ${attrs}>${m.resp ? citacaoHtml(m) : ''}${avatar(autor)}<div class="m-head">${nomeHtml(autor.pid, autor.name, autor.color, 'm-name')}${coroa(m)}<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span>${editada}</div>${texto}${acoes}</div>`;
+    return h + `<div class="msg head${cls}${fixada ? ' fixada' : ''}${m.resp ? ' com-resp' : ''}" ${attrs}>${m.resp ? citacaoHtml(m) : ''}${m.bot ? `<span class="avatar dj-msg-av">${icon('musica')}</span>` : avatar(autor)}<div class="m-head">${nomeHtml(autor.pid, autor.name, autor.color, 'm-name')}${m.bot ? '<span class="bot-tag">bot</span>' : coroa(m)}<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span>${editada}</div>${texto}${acoes}</div>`;
   }
 
   // ---------- Jogo mais jogado do mês (anúncio no #geral, na virada do mês) ----------
@@ -1037,7 +1044,7 @@
         ? 'Você foi silenciado por um admin'
         : `Você foi silenciado por um admin até ${hhmm(ate)}${mesmoDia(ate, Date.now()) ? '' : ' de ' + ate.toLocaleDateString('pt-BR')}`;
     } else {
-      input.placeholder = c.dm ? `Mensagem para ${c.name}` : (c.type === 'sala' ? `Conversar na ${c.name}` : `Conversar em #${c.name}`) + (S.isAdmin ? ' · / para comandos' : '');
+      input.placeholder = c.dm ? `Mensagem para ${c.name}` : (c.type === 'sala' ? `Conversar na ${c.name}` : `Conversar em #${c.name}`) + ' · / para comandos';
     }
   }
   setInterval(() => { if (S.mutedUntil && S.mutedUntil < Date.now()) { S.mutedUntil = 0; atualizarComposer(); } }, 5000);
@@ -2393,6 +2400,7 @@
     const c = chan(S.view);
     if (!c || c.type !== 'sala') return;
     const naSala = S.sala === c.id;
+    conferirSalaDoDJ();
     const pessoas = S.users.filter((u) => u.sala === c.id);
     $('#stagePeople').innerHTML = pessoas.map((u) => `<div class="person-chip"${u.id !== S.myId ? ` data-pessoa="${esc(u.id)}" title="Volume da voz de ${esc(u.name)}"` : ''}>${avatarVoz(u)}<span>${nomeHtml(u.pid, u.name, u.color, '', { semCor: true })}${u.id === S.myId ? ' (você)' : ''}</span>${coroa(u)}${vozIcones(u)}${u.live ? '<span class="live-badge">ao vivo</span>' : ''}</div>`).join('');
 
@@ -3112,6 +3120,312 @@
     if (jogando) atualizarBarraCoop();
     else t.el.querySelector('.coop-barra')?.remove();
   }
+
+  // ================= DJ: bot de música e notícias da sala =================
+  // O servidor só guarda a fila e diz o que tocar e desde quando; cada pessoa toca direto do
+  // YouTube (o player oficial, que fica à vista no cartão do DJ), todos no mesmo ponto da música.
+  const DJ = {
+    est: null, desvio: 0, player: null, pronto: false, apiP: null, prontoP: null, item: null,
+    tPlay: 0, tSync: 0, bloqueado: false, erro: '', duracaoContada: false, newsId: null, falando: false,
+    frase: '', jingle: null, filaAberta: false, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
+  };
+  const djAtivo = () => !!(DJ.est && (DJ.est.atual || DJ.est.news));
+  function carregarApiDoYoutube() {
+    if (window.YT?.Player) return Promise.resolve();
+    if (DJ.apiP) return DJ.apiP;
+    DJ.apiP = new Promise((ok, falha) => {
+      const antes = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { try { antes?.(); } catch { /* segue */ } ok(); };
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.onerror = () => { DJ.apiP = null; falha(new Error('Não consegui carregar o player do YouTube.')); };
+      document.head.appendChild(s);
+    });
+    return DJ.apiP;
+  }
+  function cartaoDoDJ() {
+    let c = $('#djCard');
+    if (c) return c;
+    document.body.insertAdjacentHTML('beforeend', `<section class="dj-card" id="djCard" aria-label="DJ da sala" hidden>
+      <div class="dj-topo" title="Arraste para mudar o DJ de lugar"><span class="dj-av">${icon('musica')}</span><b>DJ Caras</b><span class="dj-estado" id="djEstado"></span>
+        <button type="button" class="icon-btn" data-dj="fila" title="Ver a fila">${icon('fila')}<span id="djN"></span></button></div>
+      <div class="dj-player" id="djPlayer"><div class="dj-capa" id="djCapa" hidden></div><button type="button" class="dj-ouvir" data-dj="ouvir" hidden>${icon('tocar')} Clique para ouvir</button></div>
+      <div class="dj-info"><div class="dj-titulo" id="djTitulo"></div><div class="dj-sub" id="djSub"></div>
+        <div class="dj-tempo"><span id="djPos">0:00</span><i><b id="djBarra"></b></i><span id="djDur"></span></div>
+        <div class="dj-ctrl">
+          <button type="button" class="icon-btn" data-dj="pausar" id="djPausar"></button>
+          <button type="button" class="icon-btn" data-dj="pular" title="Pular (/pular)">${icon('pular')}</button>
+          <button type="button" class="icon-btn" data-dj="desligar" title="Desligar o DJ e limpar a fila (/desligar)">${icon('close')}</button>
+          <label class="dj-vol" title="Volume do DJ só para você">${icon('vol')}<input type="range" id="djVol" min="0" max="1" step="0.02"></label>
+        </div></div>
+      <div class="dj-fila" id="djFila" hidden></div>
+    </section>`);
+    c = $('#djCard');
+    $('#djVol').value = String(DJ.vol);
+    $('#djVol').addEventListener('input', (e) => { DJ.vol = Number(e.target.value); salvar({ djVol: DJ.vol }); aplicarVolumeDJ(); });
+    c.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-dj]');
+      if (!b) return;
+      const a = b.dataset.dj;
+      try {
+        if (a === 'fila') { DJ.filaAberta = !DJ.filaAberta; desenharDJ(); return caberNaTela(); }
+        if (a === 'ouvir') { DJ.bloqueado = false; DJ.player?.playVideo?.(); sincronizarDJ(); return desenharDJ(); }
+        if (a === 'pausar') return await api('bot', { acao: DJ.est?.pausado != null ? 'continuar' : 'pausar' });
+        if (a === 'pular') return await api('bot', { acao: 'pular' });
+        if (a === 'desligar') return await api('bot', { acao: 'parar' });
+        if (a === 'remover') return await api('bot', { acao: 'remover', n: Number(b.dataset.n) });
+      } catch (err) { toast(err.message, 5000); }
+    });
+    // arrastar pelo topo (a posição fica guardada)
+    const topo = c.querySelector('.dj-topo');
+    topo.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      const r = c.getBoundingClientRect();
+      const dx = e.clientX - r.left;
+      const dy = e.clientY - r.top;
+      topo.setPointerCapture(e.pointerId);
+      const mover = (ev) => posicionarDJ(ev.clientX - dx, ev.clientY - dy);
+      const soltar = () => {
+        topo.removeEventListener('pointermove', mover);
+        const q = c.getBoundingClientRect();
+        salvar({ djPos: { x: Math.round(q.left), y: Math.round(q.top) } });
+      };
+      topo.addEventListener('pointermove', mover);
+      topo.addEventListener('pointerup', soltar, { once: true });
+      topo.addEventListener('pointercancel', soltar, { once: true });
+    });
+    window.addEventListener('resize', () => { if (salvo.djPos) posicionarDJ(salvo.djPos.x, salvo.djPos.y); });
+    if (salvo.djPos) requestAnimationFrame(() => posicionarDJ(salvo.djPos.x, salvo.djPos.y));
+    return c;
+  }
+  // a fila abriu (o cartão cresceu): sobe o que passar da tela
+  function caberNaTela() {
+    const c = $('#djCard');
+    const r = c.getBoundingClientRect();
+    if (r.bottom > innerHeight - 4) posicionarDJ(r.left, innerHeight - r.height - 4);
+  }
+  function posicionarDJ(x, y) {
+    const c = $('#djCard');
+    const w = c.offsetWidth || 360;
+    const h = c.offsetHeight || 300;
+    c.style.left = `${Math.max(4, Math.min(innerWidth - w - 4, x))}px`;
+    c.style.top = `${Math.max(4, Math.min(innerHeight - h - 4, y))}px`;
+    c.style.right = 'auto';
+    c.style.bottom = 'auto';
+  }
+  function garantirPlayerDJ(videoId) {
+    if (DJ.prontoP) return DJ.prontoP;
+    DJ.prontoP = carregarApiDoYoutube().then(() => new Promise((ok) => {
+      const f = document.createElement('iframe');
+      f.id = 'djFrame';
+      f.title = 'Player do DJ (YouTube)';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture';
+      f.referrerPolicy = 'strict-origin-when-cross-origin'; // o YouTube exige saber de que site o player está tocando
+      f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?enablejsapi=1&playsinline=1&rel=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
+      $('#djPlayer').prepend(f);
+      DJ.player = new YT.Player(f, {
+        events: {
+          onReady: () => { DJ.pronto = true; aplicarVolumeDJ(); ok(); },
+          onStateChange: (e) => aoMudarPlayerDJ(e.data),
+          onError: (e) => aoErroDoPlayerDJ(e.data),
+        },
+      });
+    })).catch((e) => { DJ.prontoP = null; DJ.erro = e.message; desenharDJ(); throw e; });
+    return DJ.prontoP;
+  }
+  const posicaoDJ = () => {
+    const e = DJ.est;
+    if (!e?.atual) return 0;
+    return (e.pausado != null ? e.pausado : Date.now() + DJ.desvio - e.inicio) / 1000;
+  };
+  function sincronizarDJ() {
+    const e = DJ.est;
+    const p = DJ.player;
+    if (!e?.atual || !DJ.pronto || !p) return;
+    clearTimeout(DJ.tPlay);
+    const pos = posicaoDJ();
+    const parado = e.pausado != null || !!e.news;
+    if (DJ.item !== e.atual.id) {
+      DJ.item = e.atual.id;
+      DJ.duracaoContada = false;
+      DJ.erro = '';
+      if (pos < 0 || parado) p.cueVideoById({ videoId: e.atual.v, startSeconds: Math.max(0, pos) });
+      else p.loadVideoById({ videoId: e.atual.v, startSeconds: pos });
+    }
+    if (parado) {
+      if (p.getPlayerState?.() === 1) p.pauseVideo();
+      if (Math.abs((p.getCurrentTime?.() || 0) - pos) > 1.5) p.seekTo(Math.max(0, pos), true);
+      return;
+    }
+    if (pos < 0) { DJ.tPlay = setTimeout(sincronizarDJ, -pos * 1000); return; }
+    const st = p.getPlayerState?.();
+    if (st !== 1 && st !== 3) {
+      p.playVideo();
+      // o navegador pode não deixar tocar sozinho: aí aparece o "Clique para ouvir"
+      setTimeout(() => {
+        const agora = DJ.player?.getPlayerState?.();
+        if (DJ.est?.atual?.id === e.atual.id && DJ.est.pausado == null && !DJ.est.news && agora !== 1 && agora !== 3) { DJ.bloqueado = true; desenharDJ(); }
+      }, 3000);
+    } else if (st === 1 && Math.abs(p.getCurrentTime() - pos) > 1.2) p.seekTo(pos, true);
+  }
+  function aoMudarPlayerDJ(st) {
+    const e = DJ.est;
+    if (st === 1) {
+      DJ.bloqueado = false;
+      if (e?.atual && !e.atual.d && !DJ.duracaoContada) {
+        const d = DJ.player.getDuration?.();
+        if (d > 0) { DJ.duracaoContada = true; api('bot', { acao: 'duracao', id: e.atual.id, d }).catch(() => {}); }
+      }
+    } else if (st === 0 && e?.atual && DJ.item === e.atual.id) {
+      api('bot', { acao: 'fim', id: e.atual.id }).catch(() => {});
+    }
+    desenharDJ();
+  }
+  function aoErroDoPlayerDJ(cod) {
+    const e = DJ.est;
+    DJ.erro = cod === 153 ? 'O YouTube recusou o player neste aparelho.' : cod === 101 || cod === 150 ? 'O dono do vídeo não deixa tocar fora do YouTube.' : 'O YouTube deu erro neste vídeo.';
+    if (e?.atual) api('bot', { acao: 'erro-player', id: e.atual.id, codigo: cod }).catch(() => {});
+    desenharDJ();
+  }
+  function aplicarVolumeDJ() {
+    const p = DJ.player;
+    if (!DJ.pronto || !p?.setVolume) return;
+    // com as notícias sendo lidas por cima (ou o som da sala desligado), a música fica baixinha
+    p.setVolume(Math.round(DJ.vol * 100 * (DJ.falando ? 0.2 : 1)));
+    if (VOZ.surdo) p.mute(); else p.unMute();
+    if (DJ.jingle) DJ.jingle.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
+  }
+  function aoEstadoDoBot(m) {
+    if (m.sala !== S.sala) return;
+    DJ.desvio = m.agora - Date.now();
+    DJ.est = m;
+    if (m.news && m.news.id !== DJ.newsId) { DJ.newsId = m.news.id; noticiasNaSala(m.news); }
+    aplicarDJ();
+  }
+  function aplicarDJ() {
+    const e = DJ.est;
+    const c = cartaoDoDJ();
+    const antes = c.hidden;
+    c.hidden = !djAtivo();
+    // primeira vez: no canto de baixo do palco, sem cobrir o chat (depois fica onde a pessoa arrastar)
+    if (antes && !c.hidden && !salvo.djPos) {
+      const st = $('#stage');
+      const r = st && !st.hidden ? st.getBoundingClientRect() : null;
+      const barra = $('#stageControls')?.getBoundingClientRect();
+      if (r && r.width > 420) requestAnimationFrame(() => posicionarDJ(r.right - c.offsetWidth - 16, (barra?.top || r.bottom - 84) - c.offsetHeight - 12));
+    }
+    if (e?.atual) {
+      garantirPlayerDJ(e.atual.v).then(sincronizarDJ).catch(() => {});
+      if (!DJ.tSync) DJ.tSync = setInterval(() => { sincronizarDJ(); aplicarVolumeDJ(); desenharDJ(); }, 4000);
+    } else {
+      DJ.item = null;
+      clearTimeout(DJ.tPlay);
+      try { DJ.player?.stopVideo?.(); } catch { /* sem player */ }
+      if (!djAtivo()) { clearInterval(DJ.tSync); DJ.tSync = 0; }
+    }
+    desenharDJ();
+  }
+  // saiu da sala (ou foi para outra): o DJ para aqui
+  function conferirSalaDoDJ() {
+    if (!DJ.est || DJ.est.sala === S.sala) return;
+    DJ.est = null;
+    pararNoticiasLocais();
+    aplicarDJ();
+  }
+  const minSeg = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  function desenharDJ() {
+    const c = $('#djCard');
+    const e = DJ.est;
+    if (!c || c.hidden || !e) return;
+    const it = e.atual;
+    const pos = posicaoDJ();
+    const dur = it?.d || DJ.player?.getDuration?.() || 0;
+    $('#djEstado').textContent = e.news ? 'notícias' : e.pausado != null ? 'pausado' : it ? 'tocando' : '';
+    $('#djN').textContent = e.total ? ` ${e.total}` : '';
+    $('#djTitulo').textContent = e.news && DJ.frase ? DJ.frase : e.news ? 'Notícias do dia' : it ? it.t : '';
+    $('#djSub').textContent = e.news ? 'O DJ está lendo as notícias' : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
+    if (DJ.erro) $('#djSub').textContent = DJ.erro;
+    $('#djPos').textContent = minSeg(Math.min(pos, dur || pos));
+    $('#djDur').textContent = dur ? minSeg(dur) : '';
+    $('#djBarra').style.width = dur ? `${Math.min(100, Math.max(0, (pos / dur) * 100))}%` : '0%';
+    const pb = $('#djPausar');
+    pb.innerHTML = icon(e.pausado != null ? 'tocar' : 'pausar');
+    pb.title = e.pausado != null ? 'Continuar (/continuar)' : 'Pausar (/pausar)';
+    pb.disabled = !it || !!e.news;
+    c.querySelector('[data-dj="ouvir"]').hidden = !DJ.bloqueado || !!e.news;
+    const capa = $('#djCapa');
+    capa.hidden = !e.news;
+    if (e.news) capa.innerHTML = `${icon('jornal')}<span>Notícias do dia</span>`;
+    const fila = $('#djFila');
+    fila.hidden = !DJ.filaAberta;
+    if (DJ.filaAberta) {
+      fila.innerHTML = e.fila.length
+        ? `<ol>${e.fila.map((x, i) => `<li><span><b>${esc(x.t)}</b><small>${x.a ? `${esc(x.a)} · ` : ''}${esc(x.por)}${x.d ? ` · ${minSeg(x.d)}` : ''}</small></span><button type="button" class="icon-btn" data-dj="remover" data-n="${i + 1}" title="Tirar da fila">${icon('close')}</button></li>`).join('')}</ol>${e.total > e.fila.length ? `<p class="muted small">e mais ${e.total - e.fila.length}…</p>` : ''}`
+        : '<p class="muted small">A fila está vazia. Use /tocar para pôr mais músicas.</p>';
+    }
+  }
+
+  // ----- notícias: vinheta de jazz e a voz do computador de cada um -----
+  function vozEmPortugues() {
+    const vozes = window.speechSynthesis?.getVoices?.() || [];
+    const pt = vozes.filter((v) => /^pt[-_]BR/i.test(v.lang));
+    const pref = [/natural|online|neural/i, /google/i, /francisca|antonio|thalita|maria|daniel|luciana|felipe/i];
+    for (const re of pref) { const v = pt.find((x) => re.test(x.name)); if (v) return v; }
+    return pt[0] || vozes.find((v) => /^pt/i.test(v.lang)) || null;
+  }
+  function pararNoticiasLocais() {
+    try { window.speechSynthesis?.cancel(); } catch { /* sem voz */ }
+    if (DJ.jingle) { DJ.jingle.pause(); DJ.jingle = null; }
+    DJ.falando = false;
+    DJ.frase = '';
+  }
+  async function noticiasNaSala(n) {
+    pararNoticiasLocais();
+    const espera = n.inicio - (Date.now() + DJ.desvio);
+    if (espera < -15000) return; // chegou no meio: só mostra o texto no chat
+    await new Promise((r) => setTimeout(r, Math.max(0, espera)));
+    if (DJ.newsId !== n.id || DJ.est?.sala !== S.sala) return;
+    const j = new Audio('/sons/dj-noticias.mp3');
+    DJ.jingle = j;
+    j.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
+    definirSaida(j);
+    let comecou = false;
+    const ler = () => { if (comecou) return; comecou = true; if (DJ.newsId === n.id && DJ.est?.sala === S.sala) lerNoticias(n); };
+    j.play().catch(() => { if (DJ.jingle === j) DJ.jingle = null; ler(); }); // sem a vinheta, o DJ já começa a falar
+    // a vinheta toca uns segundos e vai sumindo enquanto o DJ começa a falar
+    setTimeout(() => {
+      const t0 = performance.now();
+      const v0 = j.volume;
+      const passo = () => {
+        if (DJ.jingle !== j) return;
+        const k = Math.min(1, (performance.now() - t0) / 2500);
+        j.volume = v0 * (1 - k);
+        if (k < 1) requestAnimationFrame(passo); else { j.pause(); if (DJ.jingle === j) DJ.jingle = null; }
+      };
+      requestAnimationFrame(passo);
+    }, 6500);
+    setTimeout(ler, 7200);
+  }
+  function lerNoticias(n) {
+    const ss = window.speechSynthesis;
+    const fim = () => { DJ.falando = false; DJ.frase = ''; aplicarVolumeDJ(); desenharDJ(); api('bot', { acao: 'news-fim', id: n.id }).catch(() => {}); };
+    if (!ss || typeof SpeechSynthesisUtterance !== 'function') { toast('Este navegador não tem voz para ler as notícias: elas estão escritas no chat.', 7000); return setTimeout(fim, 4000); }
+    ss.cancel();
+    const voz = vozEmPortugues();
+    DJ.falando = true;
+    aplicarVolumeDJ();
+    n.roteiro.forEach((frase, i) => {
+      const ut = new SpeechSynthesisUtterance(frase);
+      ut.lang = 'pt-BR';
+      try { if (voz) ut.voice = voz; } catch { /* voz que o navegador não aceita: fica a padrão em português */ }
+      ut.rate = 1.03;
+      ut.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.4);
+      ut.onstart = () => { DJ.frase = frase; desenharDJ(); };
+      if (i === n.roteiro.length - 1) { ut.onend = fim; ut.onerror = fim; }
+      ss.speak(ut);
+    });
+  }
+  window.speechSynthesis?.addEventListener?.('voiceschanged', () => {}); // faz o Chrome carregar as vozes cedo
 
   // ================= Volume =================
   // O som de cada transmissão passa por um "ganho" do Web Audio: dá para ir de 0% a 200%.
@@ -5509,6 +5823,7 @@
     mudouVoz();
   }
   function alternarSurdo() {
+    setTimeout(aplicarVolumeDJ, 0); // o DJ segue o "som da sala"
     if (VOZ.surdo) {
       VOZ.surdo = false;
       if (VOZ.mudoAntes !== null) VOZ.mudo = VOZ.mudoAntes;
@@ -7661,6 +7976,11 @@
   // ================= Botões fixos =================
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
+    { v: '1.4.9', data: '28/11', nome: 'DJ da sala', itens: [
+      { t: 'DJ: numa sala de voz, digite /tocar e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, /pular, /pausar, /continuar, /fila, /remover, /embaralhar e /desligar.' },
+      { t: 'O cartão do DJ mostra o vídeo, a fila e o volume só seu; dá para arrastar para qualquer canto. Desligar o som da sala também desliga o DJ.' },
+      { t: '/news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes) com a voz do seu computador. As manchetes ficam no chat com os links.' },
+    ] },
     { v: '1.4.8', data: '27/11', nome: 'Jogador 2', itens: [
       { t: 'Jogue junto: na sala Jogatina, quem assiste clica no controle da transmissão e pede para ser o jogador 2. Dá para jogar com controle, teclado e mouse, direto entre os dois computadores.' },
       { t: 'Quem transmite manda: escolhe o que o jogador 2 pode usar, tem prioridade no mouse e tira o controle na hora com Alt+F12 (Alt+F11 deixa jogar sem sair do jogo). Precisa transmitir pelo programa para Windows.' },
@@ -8371,6 +8691,15 @@
   const COMANDOS = [
     { nome: 'admin', args: '<senha>', desc: 'Entrar no modo admin', todos: true },
     { nome: 'ajuda', args: '', desc: 'Ver todos os comandos', todos: true },
+    { nome: 'tocar', args: '<nome, link do YouTube ou do Spotify>', desc: 'DJ: tocar uma música na sua sala (ou pôr na fila)', todos: true },
+    { nome: 'pular', args: '', desc: 'DJ: pular a música que está tocando', todos: true },
+    { nome: 'pausar', args: '', desc: 'DJ: pausar a música', todos: true },
+    { nome: 'continuar', args: '', desc: 'DJ: continuar a música pausada', todos: true },
+    { nome: 'fila', args: '', desc: 'DJ: ver a fila de músicas', todos: true },
+    { nome: 'remover', args: '<número>', desc: 'DJ: tirar uma música da fila', todos: true },
+    { nome: 'embaralhar', args: '', desc: 'DJ: embaralhar a fila', todos: true },
+    { nome: 'desligar', args: '', desc: 'DJ: parar a música e limpar a fila', todos: true },
+    { nome: 'news', args: '', desc: 'DJ: ler as notícias do dia na sala', todos: true },
     { nome: 'painel', args: '', desc: 'Abrir o painel de admin' },
     { nome: 'kick', args: '<nome> [motivo]', desc: 'Expulsar (a pessoa pode voltar)' },
     { nome: 'ban', args: '<nome> [motivo]', desc: 'Banir do servidor' },
@@ -8414,6 +8743,8 @@
     const m = texto.match(/^\/(\S+)\s*([\s\S]*)$/);
     const nome = (m ? m[1] : '').toLowerCase();
     const resto = m ? m[2].trim() : '';
+    const APELIDOS = { play: 'tocar', p: 'tocar', skip: 'pular', pause: 'pausar', resume: 'continuar', queue: 'fila', stop: 'desligar', shuffle: 'embaralhar', noticias: 'news', 'notícias': 'news' };
+    if (APELIDOS[nome]) return executarComando(`/${APELIDOS[nome]} ${resto}`);
     const cmd = COMANDOS.find((c) => c.nome === nome);
     if (!cmd) throw new Error(`Comando desconhecido: /${nome}. Digite /ajuda para ver a lista.`);
     if (!cmd.todos && !S.isAdmin) throw new Error('Só admins podem usar esse comando. Entre no modo admin com /admin <senha>.');
@@ -8422,7 +8753,31 @@
       if (r.erro) throw new Error(r.erro);
       return fn(r.u, r.resto);
     };
+    const dj = (acao, extra = {}) => {
+      if (!S.sala) throw new Error('Entre numa sala de voz primeiro: o DJ toca na sala em que você está.');
+      return api('bot', { acao, ...extra });
+    };
     switch (nome) {
+      case 'tocar':
+        if (!resto) throw new Error('Use: /tocar <nome da música, link do YouTube ou do Spotify>');
+        toast('Procurando…', 2500);
+        {
+          const r = await dj('tocar', { texto: resto });
+          if (r.n > 1) toast(`${r.n} músicas na fila.`);
+        }
+        return;
+      case 'pular': return dj('pular');
+      case 'pausar': return dj('pausar');
+      case 'continuar': return dj('continuar');
+      case 'desligar': return dj('parar');
+      case 'embaralhar': return dj('embaralhar');
+      case 'remover': return dj('remover', { texto: resto });
+      case 'news': toast('Buscando as notícias…', 3000); return dj('news');
+      case 'fila':
+        if (!djAtivo()) throw new Error('O DJ não está tocando nada na sua sala. Use /tocar.');
+        DJ.filaAberta = true;
+        desenharDJ();
+        return caberNaTela();
       case 'admin':
         if (!resto) throw new Error('Use: /admin <senha>');
         {
@@ -8694,6 +9049,7 @@
         <div class="ap-actions">
           <button class="btn sm" data-act="form-perfil" data-form="renomear">Renomear</button>
           <button class="btn sm" data-act="perfil-codigo">Código de acesso</button>
+          <button class="btn sm${p.semBot ? ' warn' : ''}" data-act="perfil-bot" title="${p.semBot ? 'Esta pessoa não pode usar os comandos do DJ. Clique para liberar.' : 'Esta pessoa pode usar os comandos do DJ. Clique para bloquear.'}">${icon('musica')} DJ: ${p.semBot ? 'bloqueado' : 'liberado'}</button>
           ${p.aparelhos ? '<button class="btn sm warn" data-act="perfil-esquecer">Esquecer aparelhos</button>' : ''}
         </div>${form}</div>`;
     }).join('');
@@ -9021,6 +9377,14 @@
           P.form = null;
           P.perfis = await adm('perfis');
           toast('Nome trocado (as mensagens antigas também).');
+          return renderPainel();
+        }
+        case 'perfil-bot': {
+          const pid = b.closest('[data-pid]').dataset.pid;
+          const p = P.perfis?.perfis.find((x) => x.id === pid);
+          const r = await adm('perfil-bot', { pid, pode: !!p?.semBot });
+          if (p) p.semBot = r.semBot;
+          toast(`${p?.nome || 'A pessoa'} ${r.semBot ? 'não pode mais usar' : 'pode usar'} o DJ.`);
           return renderPainel();
         }
         case 'perfil-codigo': {

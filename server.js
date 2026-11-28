@@ -1628,6 +1628,7 @@ function broadcast(obj) {
 }
 function broadcastPresenca() {
   broadcast({ type: 'presence', users: listaUsuarios() });
+  conferirSalasDoBot();
 }
 function broadcastConfig() {
   broadcast({ type: 'settings', ...configPublica() });
@@ -2095,20 +2096,526 @@ e espere uns 2 minutos: o Render atualiza sozinho.</p></body></html>`);
 
 // Proteções do navegador: a página só roda o próprio código e só conversa com este servidor
 // (mesmo que alguém consiga colar algo malicioso no chat, o navegador não executa).
+// ================= Bot de música (DJ) e notícias do dia =================
+// A música não passa por aqui: cada pessoa da sala toca o vídeo direto do YouTube (o player
+// oficial, visível), todos no mesmo ponto. O servidor só guarda a fila e diz o que tocar e desde
+// quando. Busca por nome e links do Spotify usam a API do YouTube (chave grátis em YOUTUBE_API_KEY).
+const YT_KEY = limparEnv(process.env.YOUTUBE_API_KEY);
+const YT_API = limparEnv(process.env.YOUTUBE_API_BASE) || 'https://www.googleapis.com/youtube/v3';
+const YT_OEMBED = limparEnv(process.env.YOUTUBE_OEMBED) || 'https://www.youtube.com/oembed';
+const SP_ID = limparEnv(process.env.SPOTIFY_CLIENT_ID);
+const SP_SEGREDO = limparEnv(process.env.SPOTIFY_CLIENT_SECRET);
+const SP_API = limparEnv(process.env.SPOTIFY_API_BASE) || 'https://api.spotify.com/v1';
+const SP_CONTAS = limparEnv(process.env.SPOTIFY_ACCOUNTS_BASE) || 'https://accounts.spotify.com';
+const SP_SITE = limparEnv(process.env.SPOTIFY_SITE_BASE) || 'https://open.spotify.com';
+const BOT_NOME = 'DJ Caras';
+const BOT_COR = '#8b5cf6';
+const BOT_MAX_FILA = 100;
+const BOT_MAX_LISTA = 30; // músicas de uma playlist ou álbum de uma vez
+const BOT = new Map(); // sala -> { fila, atual, inicio, pausado, v, timer, news, newsTimer, ultimaNews }
+const COTA_YT = { dia: '', usada: 0 }; // a API do YouTube dá 10.000 "unidades" por dia (busca = 100)
+
+const NOTICIAS_FONTES = (() => {
+  try {
+    const env = JSON.parse(process.env.NOTICIAS_FEEDS || 'null');
+    if (env && typeof env === 'object') return env;
+  } catch { /* usa as de sempre */ }
+  return {
+    brasil: { nome: 'No Brasil', fonte: 'Agência Brasil', urls: ['https://agenciabrasil.ebc.com.br/feed/ultimasnoticias/feed.xml'] },
+    mundo: { nome: 'No mundo', fonte: 'g1', urls: ['https://g1.globo.com/rss/g1/mundo/', 'https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml'] },
+    tecnologia: { nome: 'Em tecnologia e games', fonte: 'g1', urls: ['https://g1.globo.com/rss/g1/tecnologia/', 'https://pox.globo.com/rss/g1/tecnologia/'] },
+    esportes: { nome: 'Nos esportes', fonte: 'Agência Brasil', urls: ['https://agenciabrasil.ebc.com.br/rss/esportes/feed.xml'] },
+  };
+})();
+const NOTICIAS = { ts: 0, itens: null, carregando: null };
+
+async function pedirFora(url, opcoes = {}, limite = 1_500_000) {
+  const r = await fetch(url, { ...opcoes, redirect: 'follow', signal: AbortSignal.timeout(9000), headers: { 'User-Agent': 'CarasETelas/1.0 (+bot de musica entre amigos)', 'Accept-Language': 'pt-BR,pt;q=0.9,en;q=0.5', ...(opcoes.headers || {}) } });
+  const texto = await r.text();
+  if (texto.length > limite) throw new Error('resposta grande demais');
+  return { status: r.status, ok: r.ok, texto };
+}
+async function pedirJson(url, opcoes) {
+  const r = await pedirFora(url, opcoes);
+  let dados = null;
+  try { dados = JSON.parse(r.texto); } catch { /* não era JSON */ }
+  return { ...r, dados };
+}
+function gastarCota(unidades) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  if (COTA_YT.dia !== hoje) { COTA_YT.dia = hoje; COTA_YT.usada = 0; }
+  if (COTA_YT.usada + unidades > 9500) return false;
+  COTA_YT.usada += unidades;
+  return true;
+}
+
+// ----- entender o que a pessoa mandou -----
+function idDoYoutube(texto) {
+  let u;
+  try { u = new URL(texto); } catch { return null; }
+  const host = u.hostname.replace(/^(www\.|m\.|music\.)/, '');
+  let id = null;
+  if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    if (u.pathname === '/watch') id = u.searchParams.get('v');
+    else {
+      const m = u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/);
+      if (m) id = m[1];
+    }
+  } else return null;
+  const lista = u.searchParams.get('list');
+  return {
+    video: id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null,
+    lista: lista && /^[A-Za-z0-9_-]{10,64}$/.test(lista) && !lista.startsWith('RD') ? lista : null, // RD = mix automático: não dá para listar
+  };
+}
+function idDoSpotify(texto) {
+  const m = String(texto).match(/^spotify:(track|album|playlist):([A-Za-z0-9]{22})$/);
+  if (m) return { tipo: m[1], id: m[2] };
+  let u;
+  try { u = new URL(texto); } catch { return null; }
+  if (!/^(open|play)\.spotify\.com$/.test(u.hostname)) return null;
+  const p = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist)\/([A-Za-z0-9]{22})/);
+  return p ? { tipo: p[1], id: p[2] } : null;
+}
+const segundosIso = (iso) => {
+  const m = String(iso || '').match(/^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0;
+};
+const limparTitulo = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+
+// ----- YouTube -----
+async function videosDoYoutube(ids) {
+  const fora = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    const parte = ids.slice(i, i + 50);
+    if (!gastarCota(1)) throw new Error('O limite de buscas do YouTube de hoje acabou. Amanhã volta.');
+    const r = await pedirJson(`${YT_API}/videos?part=snippet,contentDetails,status&id=${parte.join(',')}&key=${encodeURIComponent(YT_KEY)}`);
+    if (!r.ok) throw new Error('O YouTube não respondeu agora. Tente de novo.');
+    for (const it of r.dados?.items || []) {
+      fora.set(it.id, {
+        v: it.id, t: limparTitulo(it.snippet?.title), a: limparTitulo(it.snippet?.channelTitle),
+        d: segundosIso(it.contentDetails?.duration), embed: it.status?.embeddable !== false, aoVivo: it.snippet?.liveBroadcastContent === 'live',
+      });
+    }
+  }
+  return fora;
+}
+async function videoDoYoutube(id) {
+  if (YT_KEY) {
+    const v = (await videosDoYoutube([id])).get(id);
+    if (!v) throw new Error('Não achei esse vídeo (pode ser privado ou ter sido apagado).');
+    if (!v.embed) throw new Error(`"${v.t}" não pode tocar fora do YouTube (o dono do vídeo não deixa).`);
+    return v;
+  }
+  // sem chave: só o título, pelo oEmbed (a duração o player de cada um descobre)
+  const r = await pedirJson(`${YT_OEMBED}?format=json&url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}`);
+  if (r.status === 401 || r.status === 403) throw new Error('Esse vídeo não pode tocar fora do YouTube (o dono do vídeo não deixa).');
+  if (!r.ok || !r.dados) throw new Error('Não achei esse vídeo (pode ser privado ou ter sido apagado).');
+  return { v: id, t: limparTitulo(r.dados.title), a: limparTitulo(r.dados.author_name), d: 0 };
+}
+async function listaDoYoutube(lista) {
+  if (!YT_KEY) throw new Error('Para tocar playlists do YouTube, o dono do servidor precisa pôr a chave do YouTube (veja o LEIA-ME).');
+  if (!gastarCota(1)) throw new Error('O limite de buscas do YouTube de hoje acabou. Amanhã volta.');
+  const r = await pedirJson(`${YT_API}/playlistItems?part=contentDetails&maxResults=${BOT_MAX_LISTA}&playlistId=${encodeURIComponent(lista)}&key=${encodeURIComponent(YT_KEY)}`);
+  if (!r.ok) throw new Error('Não consegui abrir essa playlist (ela precisa ser pública ou não listada).');
+  const ids = (r.dados?.items || []).map((x) => x.contentDetails?.videoId).filter((x) => /^[A-Za-z0-9_-]{11}$/.test(x || ''));
+  const vs = await videosDoYoutube(ids);
+  return ids.map((id) => vs.get(id)).filter((v) => v && v.embed && !v.aoVivo);
+}
+async function buscarNoYoutube(q) {
+  if (!YT_KEY) throw new Error('Para pesquisar pelo nome, o dono do servidor precisa pôr a chave do YouTube (veja o LEIA-ME). Links do YouTube funcionam sem ela.');
+  if (!gastarCota(100)) throw new Error('O limite de buscas do YouTube de hoje acabou. Links diretos do YouTube continuam funcionando.');
+  const r = await pedirJson(`${YT_API}/search?part=snippet&type=video&videoEmbeddable=true&maxResults=5&regionCode=BR&relevanceLanguage=pt&q=${encodeURIComponent(q)}&key=${encodeURIComponent(YT_KEY)}`);
+  if (!r.ok) throw new Error(r.status === 403 ? 'O YouTube recusou a busca (a chave pode estar errada ou o limite do dia acabou).' : 'O YouTube não respondeu agora. Tente de novo.');
+  const ids = (r.dados?.items || []).map((x) => x.id?.videoId).filter(Boolean);
+  if (!ids.length) throw new Error(`Não achei nada para "${q}".`);
+  const vs = await videosDoYoutube(ids);
+  const v = ids.map((id) => vs.get(id)).find((x) => x && x.embed && !x.aoVivo && x.d > 0 && x.d < 3 * 3600);
+  if (!v) throw new Error(`Não achei uma versão de "${q}" que possa tocar fora do YouTube.`);
+  return v;
+}
+
+// ----- Spotify: vira a mesma música no YouTube -----
+const SP_TOKEN = { valor: '', ate: 0 };
+async function tokenDoSpotify() {
+  if (!SP_ID || !SP_SEGREDO) return '';
+  if (SP_TOKEN.valor && Date.now() < SP_TOKEN.ate - 60e3) return SP_TOKEN.valor;
+  const r = await pedirJson(`${SP_CONTAS}/api/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: `Basic ${Buffer.from(`${SP_ID}:${SP_SEGREDO}`).toString('base64')}` },
+    body: 'grant_type=client_credentials',
+  });
+  if (!r.ok || !r.dados?.access_token) throw new Error('O Spotify recusou a chave do servidor (confira SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET).');
+  SP_TOKEN.valor = r.dados.access_token;
+  SP_TOKEN.ate = Date.now() + (Number(r.dados.expires_in) || 3600) * 1000;
+  return SP_TOKEN.valor;
+}
+const faixaSpotify = (f) => (f && f.name ? { t: limparTitulo(f.name), a: limparTitulo((f.artists || []).map((x) => x.name).filter(Boolean).join(', ')), d: Math.round((f.duration_ms || 0) / 1000) } : null);
+async function musicasDoSpotify(sp) {
+  const tk = await tokenDoSpotify();
+  if (tk) {
+    const h = { headers: { Authorization: `Bearer ${tk}` } };
+    if (sp.tipo === 'track') {
+      const r = await pedirJson(`${SP_API}/tracks/${sp.id}?market=BR`, h);
+      const f = r.ok && faixaSpotify(r.dados);
+      if (!f) throw new Error('Não achei essa música no Spotify.');
+      return { nome: f.t, faixas: [f] };
+    }
+    const url = sp.tipo === 'album' ? `${SP_API}/albums/${sp.id}?market=BR` : `${SP_API}/playlists/${sp.id}?market=BR&fields=name,tracks.items(track(name,duration_ms,artists(name)))`;
+    const r = await pedirJson(url, h);
+    if (!r.ok) throw new Error(sp.tipo === 'album' ? 'Não achei esse álbum no Spotify.' : 'Não consegui abrir essa playlist (as playlists feitas pelo próprio Spotify ficam fechadas para outros apps).');
+    const itens = (r.dados?.tracks?.items || []).map((x) => faixaSpotify(x.track || x)).filter(Boolean).slice(0, BOT_MAX_LISTA);
+    if (!itens.length) throw new Error('Essa lista do Spotify está vazia.');
+    return { nome: limparTitulo(r.dados.name), faixas: itens };
+  }
+  if (sp.tipo !== 'track') throw new Error('Álbuns e playlists do Spotify precisam da chave do Spotify no servidor (veja o LEIA-ME). Músicas avulsas funcionam.');
+  // sem chave: o nome da música (oEmbed) e o artista (título da página pública)
+  const o = await pedirJson(`${SP_SITE}/oembed?url=${encodeURIComponent(`https://open.spotify.com/track/${sp.id}`)}`);
+  if (!o.ok || !o.dados?.title) throw new Error('Não achei essa música no Spotify.');
+  const t = limparTitulo(o.dados.title);
+  let a = '';
+  try {
+    const p = await pedirFora(`${SP_SITE}/track/${sp.id}`, { headers: { 'Accept-Language': 'en' } });
+    const titulo = (p.texto.match(/<title>([^<]{1,300})<\/title>/i) || [])[1] || '';
+    const desc = (p.texto.match(/<meta\s+(?:property|name)="og:description"\s+content="([^"]{1,400})"/i) || [])[1] || '';
+    a = (decodificarEntidades(titulo).match(/ - (?:song(?: and lyrics)?|música(?: e letra)?) (?:by|de|por) (.+?) \| Spotify/i) || [])[1]
+      || decodificarEntidades(desc).split(' · ')[0].replace(/^Listen to .+? on Spotify\.\s*/i, '');
+  } catch { /* fica só com o nome */ }
+  return { nome: t, faixas: [{ t, a: limparTitulo(a), d: 0 }] };
+}
+function decodificarEntidades(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(Math.min(parseInt(n, 16), 0x10ffff)))
+    .replace(/&(quot|apos|lt|gt|nbsp|amp);/g, (_, e) => ({ quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' }[e]));
+}
+
+// ----- a fila de cada sala -----
+function botDa(sala) {
+  let b = BOT.get(sala);
+  if (!b) { b = { fila: [], atual: null, inicio: 0, pausado: null, v: 0, timer: null, news: null, newsTimer: null, ultimaNews: 0, retomar: false, iniciando: false }; BOT.set(sala, b); }
+  return b;
+}
+const itemParaEnviar = (x) => (x ? { id: x.id, v: x.v || null, t: x.t, a: x.a, d: x.d || 0, por: x.por } : null);
+function estadoDoBot(sala) {
+  const b = BOT.get(sala);
+  return {
+    type: 'bot', sala, v: b ? b.v : 0, agora: Date.now(),
+    atual: b ? itemParaEnviar(b.atual) : null, inicio: b?.inicio || 0, pausado: b?.pausado ?? null,
+    fila: b ? b.fila.slice(0, 25).map(itemParaEnviar) : [], total: b ? b.fila.length : 0,
+    news: b?.news ? { id: b.news.id, roteiro: b.news.roteiro, inicio: b.news.inicio } : null,
+  };
+}
+function avisarBot(sala) {
+  const b = BOT.get(sala);
+  if (b) b.v++;
+  const est = estadoDoBot(sala);
+  for (const x of users.values()) if (x.sala === sala) enviar(x, est);
+}
+function falaDoBot(sala, texto) {
+  const c = canal(sala);
+  if (!c) return;
+  const m = guardarMensagem({ id: crypto.randomBytes(8).toString('hex'), ch: c.id, uid: 'bot', name: BOT_NOME, color: BOT_COR, bot: true, admin: false, text: String(texto).slice(0, 2000), ts: Date.now() });
+  broadcast({ type: 'msg', msg: m });
+}
+function marcarFim(sala) {
+  const b = BOT.get(sala);
+  if (!b) return;
+  clearTimeout(b.timer);
+  b.timer = null;
+  if (!b.atual || b.pausado != null || b.news) return;
+  // sem duração conhecida, espera alguém da sala contar (até 20 min)
+  const resta = b.atual.d > 0 ? b.inicio + b.atual.d * 1000 - Date.now() + 2500 : 20 * 60e3;
+  b.timer = setTimeout(() => avancar(sala), Math.max(1000, resta));
+}
+async function avancar(sala) {
+  const b = BOT.get(sala);
+  if (!b || b.iniciando) return;
+  clearTimeout(b.timer);
+  b.atual = null;
+  b.pausado = null;
+  b.iniciando = true;
+  try {
+    while (b.fila.length) {
+      const prox = b.fila.shift();
+      if (!prox.v) {
+        // música do Spotify: só procura no YouTube quando chega a vez dela (economiza as buscas do dia)
+        try {
+          const v = await buscarNoYoutube(`${prox.a ? `${prox.a} - ` : ''}${prox.t}`);
+          Object.assign(prox, { v: v.v, d: v.d || prox.d });
+        } catch (e) {
+          falaDoBot(sala, `Pulei "${prox.t}": ${e.message}`);
+          if (BOT.get(sala) !== b) return;
+          continue;
+        }
+      }
+      if (BOT.get(sala) !== b) return; // a sala esvaziou enquanto procurava
+      b.atual = prox;
+      b.inicio = Date.now() + 1500; // um segundo e meio para todo mundo carregar e começar junto
+      break;
+    }
+  } finally {
+    b.iniciando = false;
+  }
+  marcarFim(sala);
+  avisarBot(sala);
+}
+function encerrarBot(sala) {
+  const b = BOT.get(sala);
+  if (!b) return;
+  clearTimeout(b.timer);
+  clearTimeout(b.newsTimer);
+  BOT.delete(sala);
+  avisarBot(sala);
+}
+// a sala esvaziou: o DJ vai embora e a fila acaba
+function conferirSalasDoBot() {
+  for (const sala of BOT.keys()) if (![...users.values()].some((x) => x.sala === sala && x.joined && !x.kicked)) encerrarBot(sala);
+}
+function podeUsarBot(u) {
+  if (u.admin) return true;
+  return !(u.pid && data.perfis[u.pid]?.semBot);
+}
+const novoItem = (v, u, extra = {}) => ({ id: crypto.randomBytes(6).toString('hex'), v: v.v || null, t: v.t || 'Sem título', a: v.a || '', d: v.d || 0, por: u.name, ...extra });
+const duracaoTexto = (s) => (s > 0 ? ` (${Math.floor(s / 3600) ? `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})` : '');
+
+async function pedidoDeMusica(u, sala, texto) {
+  const b = botDa(sala);
+  if (b.fila.length >= BOT_MAX_FILA) throw new Error(`A fila já tem ${BOT_MAX_FILA} músicas. Espere algumas tocarem.`);
+  const cabe = BOT_MAX_FILA - b.fila.length;
+  let novos = [];
+  let nomeLista = '';
+  const yt = idDoYoutube(texto);
+  const sp = !yt && idDoSpotify(texto);
+  if (yt && (yt.video || yt.lista)) {
+    if (yt.lista && !yt.video) {
+      novos = (await listaDoYoutube(yt.lista)).map((v) => novoItem(v, u));
+      nomeLista = 'a playlist';
+      if (!novos.length) throw new Error('Nenhum vídeo dessa playlist pode tocar fora do YouTube.');
+    } else novos = [novoItem(await videoDoYoutube(yt.video), u)];
+  } else if (sp) {
+    if (!YT_KEY) throw new Error('Links do Spotify precisam da chave do YouTube no servidor (o DJ procura a mesma música no YouTube; veja o LEIA-ME).');
+    const r = await musicasDoSpotify(sp);
+    novos = r.faixas.map((f) => novoItem({ t: f.t, a: f.a, d: f.d }, u, { v: null, sp: true }));
+    if (sp.tipo !== 'track') nomeLista = `"${r.nome}" do Spotify`;
+  } else if (/^https?:\/\//i.test(texto)) {
+    throw new Error('Esse link eu não sei tocar. Mande um link do YouTube ou do Spotify, ou o nome da música.');
+  } else {
+    const v = await buscarNoYoutube(texto.slice(0, 120));
+    novos = [novoItem(v, u)];
+  }
+  if (BOT.get(sala) !== b) return null; // a sala esvaziou enquanto procurava
+  novos = novos.slice(0, cabe);
+  b.fila.push(...novos);
+  if (!b.atual && !b.iniciando) await avancar(sala);
+  else avisarBot(sala);
+  if (nomeLista) falaDoBot(sala, `${u.name} colocou ${novos.length} músicas de ${nomeLista} na fila.`);
+  else falaDoBot(sala, `${u.name} colocou na fila: ${novos[0].a && novos[0].sp ? `${novos[0].a} - ` : ''}${novos[0].t}${duracaoTexto(novos[0].d)}`);
+  return novos.length;
+}
+
+// ----- notícias do dia (lidas pela voz do computador de cada um) -----
+function itensDoRss(xml) {
+  const blocos = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  const tag = (b, n) => {
+    const m = b.match(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`, 'i'));
+    return m ? m[1] : '';
+  };
+  const limpar = (s) => decodificarEntidades(decodificarEntidades(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  return blocos.slice(0, 30).map((b) => {
+    const linkAtom = (b.match(/<link[^>]*href="([^"]+)"/i) || [])[1];
+    const quando = Date.parse(limpar(tag(b, 'pubDate') || tag(b, 'updated') || tag(b, 'published') || tag(b, 'dc:date')));
+    return { titulo: limpar(tag(b, 'title')).slice(0, 200), resumo: limpar(tag(b, 'description') || tag(b, 'summary')).slice(0, 600), link: limpar(tag(b, 'link')) || linkAtom || '', quando: Number.isFinite(quando) ? quando : 0 };
+  }).filter((x) => x.titulo);
+}
+function resumoFalado(texto, titulo) {
+  let t = String(texto || '').replace(/\s*(Leia mais|Continue lendo|Saiba mais)[\s\S]*$/i, '').trim();
+  if (!t || t.toLowerCase().startsWith(titulo.toLowerCase().slice(0, 40))) return '';
+  const frases = t.match(/[^.!?]+[.!?]+(\s|$)/g) || [t];
+  let r = '';
+  for (const f of frases) { if ((r + f).length > 240) break; r += f; }
+  return (r || t.slice(0, 200).replace(/\s+\S*$/, '') + '.').trim();
+}
+async function carregarNoticias() {
+  if (NOTICIAS.itens && Date.now() - NOTICIAS.ts < 20 * 60e3) return NOTICIAS.itens;
+  if (NOTICIAS.carregando) return NOTICIAS.carregando;
+  NOTICIAS.carregando = (async () => {
+    const saida = {};
+    await Promise.all(Object.entries(NOTICIAS_FONTES).map(async ([cat, f]) => {
+      for (const url of f.urls || []) {
+        try {
+          const r = await pedirFora(url, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' } }, 3_000_000);
+          const itens = r.ok ? itensDoRss(r.texto) : [];
+          if (itens.length) { saida[cat] = itens; return; }
+          console.warn(`notícias: ${url} veio sem notícias (${r.status})`);
+        } catch (e) {
+          console.warn(`notícias: ${url} falhou (${e.message})`);
+        }
+      }
+    }));
+    NOTICIAS.itens = saida;
+    NOTICIAS.ts = Date.now();
+    return saida;
+  })();
+  try { return await NOTICIAS.carregando; } finally { NOTICIAS.carregando = null; }
+}
+async function montarNoticias() {
+  const todas = await carregarNoticias();
+  const agora = new Date();
+  const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }).format(agora));
+  const dia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' }).format(agora);
+  const roteiro = [`${hora < 5 || hora >= 18 ? 'Boa noite' : hora < 12 ? 'Bom dia' : 'Boa tarde'}! Estas são as notícias de ${dia}.`];
+  const linhas = [];
+  const fontes = new Set();
+  const vistos = new Set();
+  for (const [cat, f] of Object.entries(NOTICIAS_FONTES)) {
+    const itens = (todas[cat] || []).filter((x) => !x.quando || agora - x.quando < 48 * 3600e3)
+      .filter((x) => { const k = x.titulo.toLowerCase().slice(0, 50); if (vistos.has(k)) return false; vistos.add(k); return true; })
+      .slice(0, 2);
+    if (!itens.length) continue;
+    fontes.add(f.fonte);
+    roteiro.push(`${f.nome}.`);
+    for (const x of itens) {
+      roteiro.push(/[.!?]$/.test(x.titulo) ? x.titulo : `${x.titulo}.`);
+      const r = resumoFalado(x.resumo, x.titulo);
+      if (r) roteiro.push(r);
+      const rotulo = f.nome.replace(/^(No|Nos|Em|Na|Nas) /, '');
+      linhas.push(`• ${rotulo.charAt(0).toUpperCase()}${rotulo.slice(1)}: ${x.titulo}${/^https?:\/\//.test(x.link) ? ` ${x.link}` : ''}`);
+    }
+  }
+  if (!linhas.length) throw new Error('Não consegui buscar as notícias agora. Tente daqui a pouco.');
+  roteiro.push(`Essas foram as notícias. Fontes: ${[...fontes].join(' e ')}. Até a próxima!`);
+  return { roteiro: roteiro.map((x) => x.slice(0, 400)), linhas, dia };
+}
+async function comecarNoticias(u, sala) {
+  const b = botDa(sala);
+  if (b.news) throw new Error('As notícias já estão passando.');
+  if (Date.now() - b.ultimaNews < 3 * 60e3) throw new Error('As notícias acabaram de passar. Espere uns minutos.');
+  b.ultimaNews = Date.now();
+  let n;
+  try { n = await montarNoticias(); } catch (e) { b.ultimaNews = 0; throw e; }
+  if (BOT.get(sala) !== b) return;
+  // a música pausa enquanto o DJ fala e volta depois
+  if (b.atual && b.pausado == null) { b.pausado = Math.max(0, Date.now() - b.inicio); b.retomar = true; clearTimeout(b.timer); }
+  const VINHETA = 9000;
+  const fala = n.roteiro.reduce((s, x) => s + x.length / 13 + 0.7, 0) * 1000;
+  b.news = { id: crypto.randomBytes(6).toString('hex'), roteiro: n.roteiro, inicio: Date.now() + 1200, ate: Date.now() + 1200 + VINHETA + fala + 15000 };
+  b.newsTimer = setTimeout(() => terminarNoticias(sala, b.news?.id), b.news.ate - Date.now());
+  avisarBot(sala);
+  falaDoBot(sala, `📰 ${u.name} pediu as notícias de ${n.dia}:\n${n.linhas.join('\n')}`);
+}
+function terminarNoticias(sala, id) {
+  const b = BOT.get(sala);
+  if (!b || !b.news || b.news.id !== id) return;
+  clearTimeout(b.newsTimer);
+  b.news = null;
+  if (b.retomar && b.atual && b.pausado != null) { b.inicio = Date.now() + 800 - b.pausado; b.pausado = null; }
+  b.retomar = false;
+  marcarFim(sala);
+  avisarBot(sala);
+}
+
+async function comandoDoBot(u, body) {
+  const acao = String(body.acao || '');
+  const sala = u.sala;
+  if (!sala) return { status: 400, erro: 'Entre numa sala de voz primeiro: o DJ toca na sala em que você está.' };
+  const b = BOT.get(sala);
+  const item = String(body.id || '');
+  // avisos automáticos da página de cada um (fim da música, duração, erro do player)
+  if (acao === 'fim' || acao === 'duracao' || acao === 'erro-player' || acao === 'news-fim') {
+    if (!b) return { ok: true };
+    if (acao === 'news-fim') {
+      if (b.news && b.news.id === item && Date.now() - b.news.inicio > 3000) terminarNoticias(sala, item);
+      return { ok: true };
+    }
+    if (!b.atual || b.atual.id !== item) return { ok: true };
+    if (acao === 'duracao') {
+      const d = Math.round(Number(body.d));
+      if (!b.atual.d && d > 0 && d < 12 * 3600) { b.atual.d = d; marcarFim(sala); }
+    } else if (acao === 'fim') {
+      if (b.pausado == null && (!b.atual.d || Date.now() >= b.inicio + b.atual.d * 1000 - 10000)) await avancar(sala);
+    } else {
+      const cod = Number(body.codigo);
+      if ([2, 5, 100, 101, 150].includes(cod) && !b.atual.falhou) {
+        b.atual.falhou = true;
+        falaDoBot(sala, `Não deu para tocar "${b.atual.t}": ${cod === 100 ? 'o vídeo não existe mais' : cod === 101 || cod === 150 ? 'o dono do vídeo não deixa tocar fora do YouTube' : 'o YouTube deu erro nesse vídeo'}. Pulando.`);
+        await avancar(sala);
+      }
+    }
+    return { ok: true };
+  }
+  if (!podeUsarBot(u)) return { status: 403, erro: 'Um admin tirou o seu acesso ao DJ.' };
+  if (silencioDe(u)) return { status: 403, erro: 'Você está silenciado por um admin.' };
+  if (limiteDe(u, 'limBot', 15, 60e3)) return { status: 429, erro: 'Calma, espere um pouco antes do próximo comando.' };
+  const texto = String(body.texto || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  switch (acao) {
+    case 'tocar': {
+      if (!texto) return { status: 400, erro: 'Diga o que tocar: o nome da música ou um link do YouTube ou do Spotify.' };
+      if (b?.news) return { status: 409, erro: 'Espere as notícias acabarem.' };
+      const n = await pedidoDeMusica(u, sala, texto);
+      return { ok: true, n };
+    }
+    case 'pular':
+      if (!b?.atual) return { status: 400, erro: 'Não tem música tocando.' };
+      falaDoBot(sala, `${u.name} pulou "${b.atual.t}".`);
+      await avancar(sala);
+      return { ok: true };
+    case 'parar':
+      if (!b || (!b.atual && !b.fila.length && !b.news)) return { status: 400, erro: 'O DJ não está tocando nada.' };
+      encerrarBot(sala);
+      falaDoBot(sala, `${u.name} desligou o DJ.`);
+      return { ok: true };
+    case 'pausar':
+      if (!b?.atual || b.pausado != null) return { status: 400, erro: 'Não tem música tocando.' };
+      b.pausado = Math.max(0, Date.now() - b.inicio);
+      clearTimeout(b.timer);
+      avisarBot(sala);
+      return { ok: true };
+    case 'continuar':
+      if (!b?.atual || b.pausado == null || b.news) return { status: 400, erro: 'Não tem música pausada.' };
+      b.inicio = Date.now() + 600 - b.pausado;
+      b.pausado = null;
+      marcarFim(sala);
+      avisarBot(sala);
+      return { ok: true };
+    case 'remover': {
+      const n = Math.round(Number(texto || body.n));
+      if (!b || !(n >= 1 && n <= b.fila.length)) return { status: 400, erro: `Diga o número da música na fila${b?.fila.length ? ` (de 1 a ${b.fila.length})` : ' (a fila está vazia)'}.` };
+      const [x] = b.fila.splice(n - 1, 1);
+      avisarBot(sala);
+      falaDoBot(sala, `${u.name} tirou "${x.t}" da fila.`);
+      return { ok: true };
+    }
+    case 'embaralhar':
+      if (!b || b.fila.length < 2) return { status: 400, erro: 'A fila precisa de pelo menos duas músicas.' };
+      for (let i = b.fila.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [b.fila[i], b.fila[j]] = [b.fila[j], b.fila[i]]; }
+      avisarBot(sala);
+      falaDoBot(sala, `${u.name} embaralhou a fila.`);
+      return { ok: true };
+    case 'news':
+      await comecarNoticias(u, sala);
+      return { ok: true };
+    default:
+      return { status: 400, erro: 'Comando do DJ desconhecido.' };
+  }
+}
+
 const CABECALHOS_SEGURANCA = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
   'Content-Security-Policy': [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' https://www.youtube.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob:",
+    "img-src 'self' data: blob: https://i.ytimg.com",
     "media-src 'self' blob: data:",
     "connect-src 'self'",
     "worker-src 'self' blob:",
-    "frame-src 'none'",
+    "frame-src https://www.youtube-nocookie.com https://www.youtube.com",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",
@@ -2329,10 +2836,20 @@ async function acaoAdmin(u, body, res, req) {
     case 'perfis':
       return json(res, 200, {
         perfis: Object.entries(data.perfis).map(([id, p]) => ({
-          id, nome: p.nome, cor: p.cor, criado: p.criado, visto: p.visto, aparelhos: p.chaves.length,
+          id, nome: p.nome, cor: p.cor, criado: p.criado, visto: p.visto, aparelhos: p.chaves.length, semBot: !!p.semBot,
           online: [...users.values()].some((x) => x.pid === id && x.joined && !x.kicked),
         })).sort((a, b) => (b.visto || 0) - (a.visto || 0)),
       });
+
+    case 'perfil-bot': {
+      // quem pode usar o DJ (todo mundo pode, até um admin tirar)
+      const id = String(body.pid);
+      if (!data.perfis[id]) return json(res, 404, { error: 'Esse nome não existe mais' });
+      if (body.pode === false) data.perfis[id].semBot = true;
+      else delete data.perfis[id].semBot;
+      salvar();
+      return json(res, 200, { ok: true, semBot: !!data.perfis[id].semBot });
+    }
 
     case 'perfil-renomear': {
       const r = mudarPerfil(String(body.pid), { nome: body.nome }, u.name);
@@ -3682,6 +4199,7 @@ async function api(req, res, url) {
       if (body.camOk === true) u.camOk = true; // e a câmera
       u.cam = !!(u.sala && body.cam === true);
       broadcastPresenca();
+      if (u.sala && BOT.has(u.sala)) enviar(u, estadoDoBot(u.sala));
       return json(res, 200, { ok: true });
     }
 
@@ -3870,6 +4388,16 @@ async function api(req, res, url) {
       broadcast({ type: 'channels', channels: data.channels });
       broadcastPresenca();
       return json(res, 200, { ok: true });
+    }
+
+    case 'bot': {
+      // DJ: comandos de quem está numa sala de voz (e os avisos automáticos do player de cada um)
+      try {
+        const r = await comandoDoBot(u, body);
+        return r.erro ? json(res, r.status || 400, { error: r.erro }) : json(res, 200, r);
+      } catch (e) {
+        return json(res, 400, { error: e.message || 'Não deu certo agora. Tente de novo.' });
+      }
     }
 
     case 'sb': {

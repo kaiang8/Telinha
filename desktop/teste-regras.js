@@ -59,6 +59,27 @@ t('lista de endereços liberados', () => {
   assert.equal(ok('chrome://settings'), false);
 });
 
+t('player do YouTube do DJ (1.4.9)', () => {
+  const ok = (u, q) => R.requisicaoPermitida(u, SITE, PASTA_LINUX, q);
+  assert.equal(ok('https://www.youtube.com/iframe_api'), true);
+  assert.equal(ok('https://www.youtube.com/s/player/abc/www-widgetapi.vflset/www-widgetapi.js'), true);
+  assert.equal(ok('https://www.youtube-nocookie.com/embed/aaaaaaaaaaa?enablejsapi=1'), true);
+  assert.equal(ok('https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg'), true);
+  assert.equal(ok('https://rr3---sn-abc.googlevideo.com/videoplayback?x=1'), true);
+  assert.equal(ok('http://www.youtube.com/iframe_api'), false);
+  assert.equal(ok('https://youtube.com.evil.com/x.js'), false);
+  assert.equal(ok('https://evilyoutube.com/x.js'), false);
+  // de dentro do quadro do YouTube, o que o player precisar
+  assert.equal(ok('https://jnn-pa.googleapis.com/x', 'https://www.youtube-nocookie.com/embed/aaaaaaaaaaa'), true);
+  assert.equal(ok('https://jnn-pa.googleapis.com/x', `${SITE}/`), false);
+  assert.equal(ok('https://jnn-pa.googleapis.com/x', 'https://evil.com/'), false);
+  assert.equal(ok('http://jnn-pa.googleapis.com/x', 'https://www.youtube.com/embed/x'), false);
+  assert.equal(R.podeIncorporar('https://www.youtube-nocookie.com/embed/aaaaaaaaaaa'), true);
+  assert.equal(R.podeIncorporar('https://consent.youtube.com/m?x'), true);
+  assert.equal(R.podeIncorporar('https://evil.com/embed/x'), false);
+  assert.equal(R.podeIncorporar('javascript:alert(1)'), false);
+});
+
 t('lista de endereços no Windows', () => {
   const plataforma = Object.getOwnPropertyDescriptor(process, 'platform');
   Object.defineProperty(process, 'platform', { value: 'win32' });

@@ -85,7 +85,8 @@ app.on('web-contents-created', (_e, wc) => {
     abrirFora(url);
   });
   wc.on('will-frame-navigate', (ev) => {
-    if (!ev.isMainFrame) ev.preventDefault(); // o site não usa iframes
+    // o site só usa um iframe: o player do YouTube do DJ (1.4.9)
+    if (!ev.isMainFrame && !(janela && wc === janela.webContents && R.podeIncorporar(ev.url))) ev.preventDefault();
   });
   wc.on('will-redirect', (ev, url) => {
     if (janela && wc === janela.webContents && R.podeNavegar(url, SITE_ORIGEM)) return;
@@ -130,7 +131,9 @@ function configurarSessaoDoSite(ses) {
   ses.setDevicePermissionHandler(() => false); // USB, HID, serial: nunca
   ses.setDisplayMediaRequestHandler(pedidoDeTela, { useSystemPicker: false });
   ses.webRequest.onBeforeRequest((d, cb) => {
-    const ok = R.requisicaoPermitida(d.url, SITE_ORIGEM, PASTA_TELAS);
+    let quadro = '';
+    try { quadro = d.frame && !d.frame.isDestroyed?.() ? d.frame.url : ''; } catch { quadro = ''; }
+    const ok = R.requisicaoPermitida(d.url, SITE_ORIGEM, PASTA_TELAS, quadro);
     if (!ok) console.warn('[bloqueado]', d.url);
     cb({ cancel: !ok });
   });

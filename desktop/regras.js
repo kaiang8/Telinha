@@ -5,6 +5,25 @@ const SITE_PADRAO = 'https://telas-e-bocas.onrender.com';
 
 // Endereços que o programa pode carregar além do próprio site (só as fontes da página).
 const HOSTS_EXTRAS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
+// Player do DJ: o site incorpora o player oficial do YouTube (1.4.9)
+const SUFIXOS_YOUTUBE = ['youtube.com', 'youtube-nocookie.com', 'ytimg.com', 'googlevideo.com', 'ggpht.com'];
+function hostDoYoutube(host) {
+  const h = String(host || '').toLowerCase();
+  return SUFIXOS_YOUTUBE.some((x) => h === x || h.endsWith(`.${x}`));
+}
+// um quadro (iframe) do player do YouTube: o que ele carrega por dentro fica dentro dele
+function quadroDoYoutube(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && hostDoYoutube(u.hostname);
+  } catch {
+    return false;
+  }
+}
+// o site pode abrir dentro dele só o player do YouTube (e as páginas do próprio YouTube dentro do player)
+function podeIncorporar(url) {
+  return quadroDoYoutube(url);
+}
 
 function origemDe(url) {
   try {
@@ -43,7 +62,7 @@ function podeAbrirFora(url) {
 }
 
 // Toda requisição da janela passa por aqui: o que não estiver na lista é bloqueado.
-function requisicaoPermitida(url, siteOrigem, pastaTelas) {
+function requisicaoPermitida(url, siteOrigem, pastaTelas, urlDoQuadro) {
   let u;
   try {
     u = new URL(url);
@@ -71,7 +90,10 @@ function requisicaoPermitida(url, siteOrigem, pastaTelas) {
   if (u.origin === siteOrigem) return true;
   const site = new URL(siteOrigem);
   if ((u.protocol === 'wss:' || u.protocol === 'ws:') && u.host === site.host) return site.protocol === 'https:' ? u.protocol === 'wss:' : true;
-  return u.protocol === 'https:' && HOSTS_EXTRAS.has(u.hostname);
+  if (u.protocol !== 'https:') return false;
+  if (HOSTS_EXTRAS.has(u.hostname) || hostDoYoutube(u.hostname)) return true;
+  // pedido feito de dentro do player do YouTube (vídeo, verificação, fontes dele): fica isolado lá dentro
+  return !!urlDoQuadro && quadroDoYoutube(urlDoQuadro);
 }
 
 // ---------- Atalhos globais (funcionam com o programa em segundo plano, até em jogos) ----------
@@ -417,6 +439,8 @@ function linhaDeCoop(ev, perm, estado) {
 const permissoesCoop = (p) => ({ controle: p?.controle === true, teclado: p?.teclado === true, mouse: p?.mouse === true });
 
 module.exports = {
+  podeIncorporar,
+  quadroDoYoutube,
   validarTraco, validarAviso, jogoAtual, fonteDaCaneta, acharMesmaFonte, formatosDosPerfis,
   teclaDoPtt, argumentosDoPtt,
   validarTema, cssDoTema,
