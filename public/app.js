@@ -3304,8 +3304,9 @@
     // com as notícias sendo lidas por cima (ou o som da sala desligado), a música fica baixinha
     p.setVolume(Math.round(DJ.vol * 100 * (DJ.falando ? 0.2 : 1)));
     if (VOZ.surdo) p.mute(); else p.unMute();
-    if (DJ.jingle) DJ.jingle.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
-    if (DJ.vozAudio) DJ.vozAudio.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.4);
+    const R = DJ.radio;
+    if (R?.master) R.master.gain.value = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
+    for (const a of R?.vozes || []) a.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.3);
   }
   function aoEstadoDoBot(m) {
     if (m.sala !== S.sala) return;
@@ -3355,7 +3356,7 @@
     $('#djEstado').textContent = e.news ? 'notícias' : e.pausado != null ? 'pausado' : it ? 'tocando' : '';
     $('#djN').textContent = e.total ? ` ${e.total}` : '';
     $('#djTitulo').textContent = e.news && DJ.frase ? DJ.frase : e.news ? 'Notícias do dia' : it ? it.t : '';
-    $('#djSub').textContent = e.news ? (e.news.audio ? 'O DJ está lendo as notícias (voz do ElevenLabs)' : 'O DJ está lendo as notícias') : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
+    $('#djSub').textContent = e.news ? (e.news.plano ? 'O DJ está lendo as notícias (voz do ElevenLabs)' : 'O DJ está lendo as notícias') : it ? `${it.a ? `${it.a} · ` : ''}pedida por ${it.por}` : '';
     if (DJ.erro) $('#djSub').textContent = DJ.erro;
     $('#djPos').textContent = minSeg(Math.min(pos, dur || pos));
     $('#djDur').textContent = dur ? minSeg(dur) : '';
@@ -3382,7 +3383,21 @@
     }
   }
 
-  // ----- notícias: vinheta de jazz e a voz do computador de cada um -----
+  // ----- notícias: "rádio" com vinheta, música de fundo em loop e a voz -----
+  // A música (public/sons/dj-noticias.mp3) toca a introdução e depois fica num loop de 12 compassos
+  // que emenda sem corte (a emenda já vem pronta no arquivo), então ela nunca "acaba" no meio.
+  // Com a voz gravada (ElevenLabs), o servidor manda os horários de cada notícia e todo mundo
+  // ouve junto; com a voz do computador, cada um segue no seu ritmo.
+  const RADIO = { src: '/sons/dj-noticias.mp3', loopIni: 5.6402, loopFim: 29.646, vozComeca: 5800, pausa: 3500, final: 6500, fundo: 0.16, entre: 0.42 };
+  let fundoP = null;
+  function carregarFundo() {
+    const ctx = audioCtx();
+    if (!ctx) return Promise.reject(new Error('sem áudio'));
+    fundoP ||= fetch(RADIO.src).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
+      .then((b) => new Promise((ok, falha) => ctx.decodeAudioData(b, ok, falha)))
+      .catch((e) => { fundoP = null; throw e; });
+    return fundoP;
+  }
   function vozEmPortugues() {
     const vozes = window.speechSynthesis?.getVoices?.() || [];
     const pt = vozes.filter((v) => /^pt[-_]BR/i.test(v.lang));
@@ -3391,91 +3406,165 @@
     return pt[0] || vozes.find((v) => /^pt/i.test(v.lang)) || null;
   }
   function pararNoticiasLocais() {
+    const R = DJ.radio;
+    DJ.radio = null;
     try { window.speechSynthesis?.cancel(); } catch { /* sem voz */ }
-    if (DJ.jingle) { DJ.jingle.pause(); DJ.jingle = null; }
-    if (DJ.vozAudio) { DJ.vozAudio.pause(); DJ.vozAudio = null; }
+    if (R) {
+      for (const t of R.timers) clearTimeout(t);
+      for (const a of R.vozes) a.pause();
+      try { R.src?.stop(); } catch { /* já parou */ }
+      try { R.master?.disconnect(); } catch { /* segue */ }
+    }
     DJ.falando = false;
     DJ.frase = '';
   }
-  const VINHETA_MS = 7200;
-  // voz do ElevenLabs: um arquivo só para a sala toda (quem entra no meio pula para o ponto certo)
-  function tocarVozGravada(n, desde) {
-    const a = new Audio(n.audio);
-    DJ.vozAudio = a;
-    DJ.falando = true;
-    DJ.frase = '';
-    a.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.4);
-    definirSaida(a);
-    const fim = () => {
-      if (DJ.vozAudio !== a) return;
-      DJ.vozAudio = null;
-      DJ.falando = false;
-      aplicarVolumeDJ();
-      desenharDJ();
-      api('bot', { acao: 'news-fim', id: n.id }).catch(() => {});
-    };
-    a.addEventListener('ended', fim);
-    a.addEventListener('error', () => { if (DJ.vozAudio === a) { DJ.vozAudio = null; lerNoticias(n); } }); // não carregou: lê com a voz do computador
-    if (desde > 0) a.addEventListener('loadedmetadata', () => { try { a.currentTime = Math.min(desde / 1000, (a.duration || 1e9) - 0.5); } catch { /* segue do começo */ } }, { once: true });
-    a.play().catch(() => {});
-    aplicarVolumeDJ();
-    desenharDJ();
+  const volumeDaFalaDJ = () => (VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.3));
+  const volumeDoFundo = () => (VOZ.surdo ? 0 : Math.min(1, DJ.vol));
+  // pontos do volume da música [ms desde o começo, nível]: cheia na vinheta, baixinha nas falas,
+  // um pouco mais alta nas pausas, sobe no fim e some
+  function pontosDoFundo(falas, fim) {
+    const p = [[0, 1], [RADIO.vozComeca - 700, 1]];
+    falas.forEach(([ini, ate], i) => {
+      if (i > 0) p.push([ini - 600, RADIO.entre]);
+      p.push([ini, RADIO.fundo], [ate, RADIO.fundo]);
+      if (i < falas.length - 1) p.push([ate + 600, RADIO.entre]);
+    });
+    const ultimo = falas.length ? falas.at(-1)[1] : RADIO.vozComeca;
+    p.push([ultimo + 900, 1], [fim - 3000, 1], [fim, 0]);
+    return p;
+  }
+  function nivelEm(p, t) {
+    if (t <= p[0][0]) return p[0][1];
+    for (let i = 1; i < p.length; i++) {
+      if (t <= p[i][0]) { const [t0, v0] = p[i - 1]; const [t1, v1] = p[i]; return t1 === t0 ? v1 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0); }
+    }
+    return p.at(-1)[1];
+  }
+  // aplica os pontos no relógio do áudio (desde = ms desde o começo das notícias, agora)
+  function programarFundo(R, pontos, desde) {
+    if (!R.g) return;
+    const ctx = audioCtx();
+    const g = R.g.gain;
+    const agora = ctx.currentTime;
+    g.cancelScheduledValues(agora);
+    g.setValueAtTime(nivelEm(pontos, desde), agora);
+    for (const [t, v] of pontos) if (t > desde) g.linearRampToValueAtTime(v, agora + (t - desde) / 1000);
   }
   async function noticiasNaSala(n) {
     pararNoticiasLocais();
-    const espera = n.inicio - (Date.now() + DJ.desvio);
-    if (n.audio && espera < -VINHETA_MS) {
-      // chegou no meio: a vinheta já passou, a voz começa do ponto em que a sala está
-      if (-espera - VINHETA_MS < (n.dur || 0) * 1000 - 1500) tocarVozGravada(n, -espera - VINHETA_MS);
-      return;
-    }
-    if (espera < -15000) return; // chegou no meio: só mostra o texto no chat
-    await new Promise((r) => setTimeout(r, Math.max(0, espera)));
-    if (DJ.newsId !== n.id || DJ.est?.sala !== S.sala) return;
-    const j = new Audio('/sons/dj-noticias.mp3');
-    DJ.jingle = j;
-    j.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
-    definirSaida(j);
-    let comecou = false;
-    const ler = () => {
-      if (comecou) return;
-      comecou = true;
-      if (DJ.newsId !== n.id || DJ.est?.sala !== S.sala) return;
-      if (n.audio) tocarVozGravada(n, 0); else lerNoticias(n);
-    };
-    // sem a vinheta, a voz começa na hora (com a gravada, no tempo da sala, para ficar junto)
-    j.play().catch(() => { if (DJ.jingle === j) DJ.jingle = null; if (!n.audio) ler(); });
-    // a vinheta toca uns segundos e vai sumindo enquanto o DJ começa a falar
-    setTimeout(() => {
-      const t0 = performance.now();
-      const v0 = j.volume;
-      const passo = () => {
-        if (DJ.jingle !== j) return;
-        const k = Math.min(1, (performance.now() - t0) / 2500);
-        j.volume = v0 * (1 - k);
-        if (k < 1) requestAnimationFrame(passo); else { j.pause(); if (DJ.jingle === j) DJ.jingle = null; }
-      };
-      requestAnimationFrame(passo);
-    }, 6500);
-    setTimeout(ler, VINHETA_MS);
-  }
-  function lerNoticias(n) {
-    const ss = window.speechSynthesis;
-    const fim = () => { DJ.falando = false; DJ.frase = ''; aplicarVolumeDJ(); desenharDJ(); api('bot', { acao: 'news-fim', id: n.id }).catch(() => {}); };
-    if (!ss || typeof SpeechSynthesisUtterance !== 'function') { toast('Este navegador não tem voz para ler as notícias: elas estão escritas no chat.', 7000); return setTimeout(fim, 4000); }
-    ss.cancel();
-    const voz = vozEmPortugues();
+    const desde0 = Date.now() + DJ.desvio - n.inicio;
+    if (!n.plano && desde0 > 15000) return; // voz do computador e chegou no meio: só o texto no chat
+    if (n.plano && desde0 > n.fim - 2000) return;
+    const R = { id: n.id, timers: [], vozes: [] };
+    DJ.radio = R;
     DJ.falando = true;
     aplicarVolumeDJ();
-    n.roteiro.forEach((frase, i) => {
-      const ut = new SpeechSynthesisUtterance(frase);
-      ut.lang = 'pt-BR';
-      try { if (voz) ut.voice = voz; } catch { /* voz que o navegador não aceita: fica a padrão em português */ }
-      ut.rate = 1.03;
-      ut.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.4);
-      ut.onstart = () => { DJ.frase = frase; desenharDJ(); };
-      if (i === n.roteiro.length - 1) { ut.onend = fim; ut.onerror = fim; }
-      ss.speak(ut);
+    const ctx = audioCtx();
+    let buf = null;
+    try { ctx?.resume?.(); buf = await carregarFundo(); } catch { buf = null; } // sem a música, só a voz
+    if (DJ.radio !== R) return;
+    const desde = () => Date.now() + DJ.desvio - n.inicio;
+    const fimTotal = n.plano ? n.fim : null;
+    if (buf) {
+      R.master = ctx.createGain();
+      R.master.gain.value = volumeDoFundo();
+      R.master.connect(ctx.destination);
+      R.g = ctx.createGain();
+      R.g.connect(R.master);
+      R.src = ctx.createBufferSource();
+      R.src.buffer = buf;
+      R.src.loop = true;
+      R.src.loopStart = RADIO.loopIni;
+      R.src.loopEnd = RADIO.loopFim;
+      R.src.connect(R.g);
+      const d = desde();
+      let off = Math.max(0, d / 1000);
+      if (off >= RADIO.loopFim) off = RADIO.loopIni + ((off - RADIO.loopIni) % (RADIO.loopFim - RADIO.loopIni)); // no mesmo ponto da sala
+      R.src.start(ctx.currentTime + Math.max(0, -d / 1000), off);
+    }
+    const terminar = (avisar) => {
+      if (DJ.radio !== R) return;
+      pararNoticiasLocais();
+      aplicarVolumeDJ();
+      desenharDJ();
+      if (avisar) api('bot', { acao: 'news-fim', id: n.id }).catch(() => {});
+    };
+    if (n.plano) {
+      // voz gravada: cada notícia no horário da sala
+      const falas = n.plano.map((p) => [p.ini, p.ini + p.dur * 1000]);
+      programarFundo(R, pontosDoFundo(falas, fimTotal), desde());
+      n.plano.forEach((p, i) => {
+        const ate = p.ini + p.dur * 1000;
+        if (desde() > ate - 400) return;
+        const a = new Audio(p.audio);
+        a.preload = 'auto';
+        a.volume = volumeDaFalaDJ();
+        definirSaida(a);
+        R.vozes.push(a);
+        const tocar = () => {
+          if (DJ.radio !== R) return;
+          const atraso = (desde() - p.ini) / 1000;
+          if (atraso > 0.3) { try { a.currentTime = atraso; } catch { /* do começo */ } }
+          a.play().catch(() => {});
+          DJ.frase = n.roteiro[i] || '';
+          desenharDJ();
+        };
+        a.addEventListener('ended', () => { if (DJ.radio === R && DJ.frase === (n.roteiro[i] || '')) { DJ.frase = ''; desenharDJ(); } });
+        R.timers.push(setTimeout(tocar, Math.max(0, p.ini - desde())));
+      });
+      R.timers.push(setTimeout(() => terminar(false), Math.max(0, fimTotal - desde())));
+      return;
+    }
+    // voz do computador: uma notícia, pausa com a música, a próxima...
+    const ss = window.speechSynthesis;
+    const temVoz = !!ss && typeof SpeechSynthesisUtterance === 'function';
+    if (!temVoz) toast('Este navegador não tem voz para ler as notícias: elas estão escritas no chat.', 7000);
+    const espera = (ms) => new Promise((ok) => R.timers.push(setTimeout(ok, Math.max(0, ms))));
+    const rampa = (v, ms) => {
+      if (!R.g) return;
+      const t = audioCtx().currentTime;
+      R.g.gain.cancelScheduledValues(t);
+      R.g.gain.setValueAtTime(R.g.gain.value, t);
+      R.g.gain.linearRampToValueAtTime(v, t + ms / 1000);
+    };
+    if (R.g) R.g.gain.value = 1;
+    await espera(RADIO.vozComeca - 700 - desde());
+    for (let i = 0; i < n.roteiro.length && DJ.radio === R; i++) {
+      rampa(RADIO.fundo, 600);
+      await espera(600);
+      DJ.frase = n.roteiro[i];
+      desenharDJ();
+      if (temVoz) await falarBloco(n.roteiro[i], R); else await espera(4000);
+      if (DJ.radio !== R) return;
+      DJ.frase = '';
+      desenharDJ();
+      if (i < n.roteiro.length - 1) { rampa(RADIO.entre, 600); await espera(RADIO.pausa - 600); }
+    }
+    if (DJ.radio !== R) return;
+    rampa(1, 900);
+    await espera(RADIO.final - 3000);
+    rampa(0, 3000);
+    await espera(3000);
+    terminar(true);
+  }
+  // um bloco (uma notícia) frase por frase; termina quando a última acaba
+  function falarBloco(texto, R) {
+    return new Promise((ok) => {
+      const ss = window.speechSynthesis;
+      const voz = vozEmPortugues();
+      const frases = String(texto).match(/[^.!?]+[.!?]*\s*/g) || [texto];
+      let feito = false;
+      const pronto = () => { if (!feito) { feito = true; ok(); } };
+      R.timers.push(setTimeout(pronto, 4000 + texto.length * 160)); // nunca fica preso
+      frases.forEach((f, i) => {
+        const ut = new SpeechSynthesisUtterance(f.trim());
+        ut.lang = 'pt-BR';
+        try { if (voz) ut.voice = voz; } catch { /* voz que o navegador não aceita: fica a padrão em português */ }
+        ut.rate = 1.03;
+        ut.volume = volumeDaFalaDJ();
+        if (i === frases.length - 1) { ut.onend = pronto; ut.onerror = pronto; }
+        ss.speak(ut);
+      });
     });
   }
   window.speechSynthesis?.addEventListener?.('voiceschanged', () => {}); // faz o Chrome carregar as vozes cedo
@@ -8034,6 +8123,7 @@
       { t: 'O cartão do DJ mostra o vídeo, a fila e o volume só seu; dá para arrastar para qualquer canto. Desligar o som da sala também desliga o DJ.' },
       { t: '/news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes). Com o ElevenLabs ligado no servidor, a voz é natural e igual para todo mundo; sem ele, é a voz do seu computador. As manchetes ficam no chat com os links.' },
       { t: 'Comandos mais rápidos: digite só o começo (/new, /sk) e aperte Enter. E o cartão do DJ tem um botão para minimizar.' },
+      { t: 'As notícias agora são como rádio: vinheta de bossa nova, a música continua baixinha por baixo de cada notícia, uma pausa entre elas, e no fim o DJ agradece.' },
     ] },
     { v: '1.4.8', data: '27/11', nome: 'Jogador 2', itens: [
       { t: 'Jogue junto: na sala Jogatina, quem assiste clica no controle da transmissão e pede para ser o jogador 2. Dá para jogar com controle, teclado e mouse, direto entre os dois computadores.' },

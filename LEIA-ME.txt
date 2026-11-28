@@ -832,9 +832,14 @@ DICAS
          em português da conta (ou a primeira da lista).
     O plano grátis dá uns 10 mil caracteres por mês (umas 4 edições);
     o servidor para em 9.500 (ELEVENLABS_LIMITE_MES muda o limite).
-    Vinheta: public/sons/dj-noticias.mp3. Para trocar, mande o arquivo
-    novo para o Claude (ele corta uns 10 segundos com final suave) ou
-    substitua esse arquivo no GitHub com o mesmo nome.
+    Como soa: a música (public/sons/dj-noticias.mp3) toca uns 6 s
+    sozinha, desce para o fundo, o DJ lê uma notícia, a música sobe um
+    pouco por 3,5 s, a próxima notícia... no fim ele agradece, a música
+    sobe e some. A música fica em loop de 12 compassos (de 5,64 s a
+    29,646 s do arquivo, com a emenda já misturada dentro do arquivo),
+    então nunca acaba no meio. Para trocar a música, mande o arquivo
+    novo para o Claude: ele precisa achar os pontos do loop de novo
+    (RADIO no app.js).
     O programa para Windows precisa ser 1.4.9 ou mais novo (o antigo
     bloqueia o player do YouTube).
   - Jogador 2 (sala Jogatina): quem assiste uma transmissão na sala

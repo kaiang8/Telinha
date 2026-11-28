@@ -2128,6 +2128,10 @@ const NOTICIAS_FONTES = (() => {
   };
 })();
 const NOTICIAS = { ts: 0, itens: null, carregando: null };
+// tempos do "rádio" (em ms desde o começo): a vinheta toca sozinha até a voz entrar
+const NEWS_VOZ_COMECA = 5800;
+const NEWS_PAUSA = 3500;
+const NEWS_FINAL = 6500; // depois do agradecimento: a música sobe e some
 // Voz das notícias pelo ElevenLabs (plano grátis: uns 10 mil caracteres por mês, sem cartão): o áudio
 // é gerado uma vez por edição e todo mundo ouve o mesmo arquivo. Sem chave (ou sem créditos), cada
 // pessoa ouve a voz do próprio computador.
@@ -2137,8 +2141,13 @@ const EL_MODELO = limparEnv(process.env.ELEVENLABS_MODEL) || 'eleven_multilingua
 const EL_LIMITE = Number(process.env.ELEVENLABS_LIMITE_MES) || 9500;
 const VOZ_EL = { voz: limparEnv(process.env.ELEVENLABS_VOICE_ID), mes: '', usados: 0, pausaAte: 0 };
 const AUDIOS_NEWS = new Map(); // id -> { buf, hash, ts, dur }
-async function escolherVozDoElevenLabs() {
-  if (VOZ_EL.voz) return VOZ_EL.voz;
+let escolhendoVoz = null;
+function escolherVozDoElevenLabs() {
+  if (VOZ_EL.voz) return Promise.resolve(VOZ_EL.voz);
+  escolhendoVoz ||= buscarVozDoElevenLabs().finally(() => { escolhendoVoz = null; });
+  return escolhendoVoz;
+}
+async function buscarVozDoElevenLabs() {
   // sem voz escolhida: a primeira em português da conta (ou a primeira da lista)
   const r = await fetch(`${EL_API}/v1/voices`, { headers: { 'xi-api-key': EL_KEY }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error(`voices ${r.status}`);
@@ -2147,6 +2156,26 @@ async function escolherVozDoElevenLabs() {
   VOZ_EL.voz = (pt || lista[0])?.voice_id || '';
   if (!VOZ_EL.voz) throw new Error('a conta não tem vozes');
   return VOZ_EL.voz;
+}
+const EDICOES_VOZ = new Map(); // hash da edição -> [{ id, dur }]
+async function vozDosBlocos(blocos) {
+  if (!EL_KEY || Date.now() < VOZ_EL.pausaAte) return null;
+  const hash = crypto.createHash('sha1').update(`${VOZ_EL.voz}|${EL_MODELO}|${blocos.join('\u0001')}`).digest('hex');
+  const ja = EDICOES_VOZ.get(hash);
+  if (ja && ja.every((x) => AUDIOS_NEWS.has(x.id))) return ja;
+  const total = blocos.reduce((n, b) => n + b.length, 0);
+  const mes = new Date().toISOString().slice(0, 7);
+  if (VOZ_EL.mes !== mes) { VOZ_EL.mes = mes; VOZ_EL.usados = 0; }
+  if (VOZ_EL.usados + total > EL_LIMITE) { console.warn('ElevenLabs: os caracteres do mês acabaram; usando a voz do computador'); return null; }
+  const saida = [];
+  for (let i = 0; i < blocos.length; i += 2) { // dois de cada vez (o limite do plano grátis)
+    const parte = await Promise.all(blocos.slice(i, i + 2).map((b) => vozDasNoticias(b)));
+    if (parte.some((x) => !x)) return null; // um falhou: a edição toda vai na voz do computador
+    saida.push(...parte);
+  }
+  EDICOES_VOZ.set(hash, saida);
+  while (EDICOES_VOZ.size > 3) EDICOES_VOZ.delete(EDICOES_VOZ.keys().next().value);
+  return saida;
 }
 async function vozDasNoticias(texto) {
   if (!EL_KEY || Date.now() < VOZ_EL.pausaAte) return null;
@@ -2157,16 +2186,21 @@ async function vozDasNoticias(texto) {
   if (VOZ_EL.usados + texto.length > EL_LIMITE) { console.warn('ElevenLabs: os caracteres do mês acabaram; usando a voz do computador'); return null; }
   try {
     const voz = await escolherVozDoElevenLabs();
-    const r = await fetch(`${EL_API}/v1/text-to-speech/${encodeURIComponent(voz)}?output_format=mp3_44100_128`, {
-      method: 'POST',
-      headers: { 'xi-api-key': EL_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-      body: JSON.stringify({ text: texto, model_id: EL_MODELO, voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.2, use_speaker_boost: true } }),
-      signal: AbortSignal.timeout(60000),
-    });
+    let r;
+    for (let tentativa = 0; tentativa < 3; tentativa++) {
+      r = await fetch(`${EL_API}/v1/text-to-speech/${encodeURIComponent(voz)}?output_format=mp3_44100_128`, {
+        method: 'POST',
+        headers: { 'xi-api-key': EL_KEY, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+        body: JSON.stringify({ text: texto, model_id: EL_MODELO, voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.2, use_speaker_boost: true } }),
+        signal: AbortSignal.timeout(60000),
+      });
+      if (r.status !== 429) break;
+      await new Promise((ok) => setTimeout(ok, 1500 * (tentativa + 1))); // ocupado: espera um pouco e tenta de novo
+    }
     if (!r.ok) {
       const det = (await r.text().catch(() => '')).slice(0, 200).replace(/\s+/g, ' ');
       console.warn(`ElevenLabs recusou (${r.status}): ${det}`);
-      if ([401, 402, 403, 429].includes(r.status)) VOZ_EL.pausaAte = Date.now() + 6 * 3600e3; // chave, créditos ou bloqueio: tenta de novo mais tarde
+      if ([401, 402, 403].includes(r.status)) VOZ_EL.pausaAte = Date.now() + 6 * 3600e3; // chave, créditos ou bloqueio: tenta de novo mais tarde
       if (r.status === 404 || r.status === 400) VOZ_EL.voz = limparEnv(process.env.ELEVENLABS_VOICE_ID) ? VOZ_EL.voz : '';
       return null;
     }
@@ -2175,7 +2209,7 @@ async function vozDasNoticias(texto) {
     VOZ_EL.usados += texto.length;
     const id = crypto.randomBytes(8).toString('hex');
     AUDIOS_NEWS.set(id, { buf, hash, ts: Date.now(), dur: buf.length / 16000 }); // 128 kbit/s
-    while (AUDIOS_NEWS.size > 3) AUDIOS_NEWS.delete(AUDIOS_NEWS.keys().next().value);
+    while (AUDIOS_NEWS.size > 40) AUDIOS_NEWS.delete(AUDIOS_NEWS.keys().next().value); // umas três edições
     return { id, dur: buf.length / 16000 };
   } catch (e) {
     console.warn(`ElevenLabs falhou: ${e.message}`);
@@ -2359,7 +2393,7 @@ function estadoDoBot(sala) {
     type: 'bot', sala, v: b ? b.v : 0, agora: Date.now(),
     atual: b ? itemParaEnviar(b.atual) : null, inicio: b?.inicio || 0, pausado: b?.pausado ?? null,
     fila: b ? b.fila.slice(0, 25).map(itemParaEnviar) : [], total: b ? b.fila.length : 0,
-    news: b?.news ? { id: b.news.id, roteiro: b.news.roteiro, inicio: b.news.inicio, ...(b.news.audio ? { audio: b.news.audio, dur: b.news.dur } : {}) } : null,
+    news: b?.news ? { id: b.news.id, roteiro: b.news.roteiro, inicio: b.news.inicio, ...(b.news.plano ? { plano: b.news.plano, fim: b.news.fim } : {}) } : null,
   };
 }
 function avisarBot(sala) {
@@ -2520,7 +2554,7 @@ async function montarNoticias() {
   const agora = new Date();
   const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }).format(agora));
   const dia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' }).format(agora);
-  const roteiro = [`${hora < 5 || hora >= 18 ? 'Boa noite' : hora < 12 ? 'Bom dia' : 'Boa tarde'}! Estas são as notícias de ${dia}.`];
+  const roteiro = [`${hora < 5 || hora >= 18 ? 'Boa noite' : hora < 12 ? 'Bom dia' : 'Boa tarde'}! Estas são as notícias de ${dia}.`]; // um bloco por fala
   const linhas = [];
   const fontes = new Set();
   const vistos = new Set();
@@ -2530,18 +2564,16 @@ async function montarNoticias() {
       .slice(0, 2);
     if (!itens.length) continue;
     fontes.add(f.fonte);
-    roteiro.push(`${f.nome}.`);
-    for (const x of itens) {
-      roteiro.push(/[.!?]$/.test(x.titulo) ? x.titulo : `${x.titulo}.`);
+    itens.forEach((x, i) => {
       const r = resumoFalado(x.resumo, x.titulo);
-      if (r) roteiro.push(r);
+      roteiro.push(`${i === 0 ? `${f.nome}. ` : ''}${/[.!?]$/.test(x.titulo) ? x.titulo : `${x.titulo}.`}${r ? ` ${r}` : ''}`);
       const rotulo = f.nome.replace(/^(No|Nos|Em|Na|Nas) /, '');
       linhas.push(`• ${rotulo.charAt(0).toUpperCase()}${rotulo.slice(1)}: ${x.titulo}${/^https?:\/\//.test(x.link) ? ` ${x.link}` : ''}`);
-    }
+    });
   }
   if (!linhas.length) throw new Error('Não consegui buscar as notícias agora. Tente daqui a pouco.');
-  roteiro.push(`Essas foram as notícias. Fontes: ${[...fontes].join(' e ')}. Até a próxima!`);
-  return { roteiro: roteiro.map((x) => x.slice(0, 400)), linhas, dia };
+  roteiro.push(`Essas foram as notícias de hoje, com informações de ${[...fontes].join(' e ')}. Obrigado por ouvir, e até a próxima!`);
+  return { roteiro: roteiro.map((x) => x.slice(0, 700)), linhas, dia };
 }
 async function comecarNoticias(u, sala) {
   const b = botDa(sala);
@@ -2550,13 +2582,20 @@ async function comecarNoticias(u, sala) {
   b.ultimaNews = Date.now();
   let n;
   try { n = await montarNoticias(); } catch (e) { b.ultimaNews = 0; throw e; }
-  const voz = await vozDasNoticias(n.roteiro.join('\n\n'));
+  const voz = await vozDosBlocos(n.roteiro);
   if (BOT.get(sala) !== b) return;
   // a música pausa enquanto o DJ fala e volta depois
   if (b.atual && b.pausado == null) { b.pausado = Math.max(0, Date.now() - b.inicio); b.retomar = true; clearTimeout(b.timer); }
-  const VINHETA = 9000;
-  const fala = voz ? voz.dur * 1000 : n.roteiro.reduce((s, x) => s + x.length / 13 + 0.7, 0) * 1000;
-  b.news = { id: crypto.randomBytes(6).toString('hex'), roteiro: n.roteiro, inicio: Date.now() + 1200, ate: Date.now() + 1200 + VINHETA + fala + 15000, ...(voz ? { audio: `/dj-noticias/${voz.id}.mp3`, dur: voz.dur } : {}) };
+  // rádio: vinheta, notícia com a música baixinha, pausa de 3,5 s com a música, próxima notícia...
+  const inicio = Date.now() + 1200;
+  let plano = null;
+  let fim;
+  if (voz) {
+    let t = NEWS_VOZ_COMECA;
+    plano = voz.map((x) => { const p = { ini: Math.round(t), audio: `/dj-noticias/${x.id}.mp3`, dur: x.dur }; t += x.dur * 1000 + NEWS_PAUSA; return p; });
+    fim = plano.at(-1).ini + plano.at(-1).dur * 1000 + NEWS_FINAL;
+  } else fim = NEWS_VOZ_COMECA + n.roteiro.reduce((s, x) => s + x.length / 13 * 1000 + NEWS_PAUSA, 0) + NEWS_FINAL;
+  b.news = { id: crypto.randomBytes(6).toString('hex'), roteiro: n.roteiro, inicio, ate: inicio + fim + (voz ? 1500 : 20000), ...(plano ? { plano, fim } : {}) };
   b.newsTimer = setTimeout(() => terminarNoticias(sala, b.news?.id), b.news.ate - Date.now());
   avisarBot(sala);
   falaDoBot(sala, `📰 ${u.name} pediu as notícias de ${n.dia}:\n${n.linhas.join('\n')}${voz ? '\n🔊 Voz gerada pelo ElevenLabs.' : ''}`);
@@ -2582,7 +2621,8 @@ async function comandoDoBot(u, body) {
   if (acao === 'fim' || acao === 'duracao' || acao === 'erro-player' || acao === 'news-fim') {
     if (!b) return { ok: true };
     if (acao === 'news-fim') {
-      if (b.news && b.news.id === item && Date.now() - b.news.inicio > 3000) terminarNoticias(sala, item);
+      // com a voz gravada o fim é pelo relógio (todos juntos); com a do computador, quem acabar primeiro avisa
+      if (b.news && !b.news.plano && b.news.id === item && Date.now() - b.news.inicio > 3000) terminarNoticias(sala, item);
       return { ok: true };
     }
     if (!b.atual || b.atual.id !== item) return { ok: true };
