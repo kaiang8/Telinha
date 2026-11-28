@@ -3127,7 +3127,7 @@
   const DJ = {
     est: null, desvio: 0, player: null, pronto: false, apiP: null, prontoP: null, item: null,
     tPlay: 0, tSync: 0, bloqueado: false, erro: '', duracaoContada: false, newsId: null, falando: false,
-    frase: '', jingle: null, filaAberta: false, mini: salvo.djMini === true, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
+    frase: '', jingle: null, filaAberta: false, mini: salvo.djMini === true, mudo: salvo.djMudo === true, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
   };
   const djAtivo = () => !!(DJ.est && (DJ.est.atual || DJ.est.news)) || !!DJ.radio; // a rádio daqui ainda tocando também conta
   function carregarApiDoYoutube() {
@@ -3157,19 +3157,32 @@
           <button type="button" class="icon-btn" data-dj="pausar" id="djPausar"></button>
           <button type="button" class="icon-btn" data-dj="pular" title="Pular (/skip)">${icon('pular')}</button>
           <button type="button" class="icon-btn" data-dj="desligar" title="Desligar o DJ e limpar a fila (/stop)">${icon('close')}</button>
-          <label class="dj-vol" title="Volume do DJ só para você">${icon('vol')}<input type="range" id="djVol" min="0" max="1" step="0.02"></label>
+          <span class="dj-vol"><button type="button" class="icon-btn dj-mudo" data-dj="mudo" id="djMudo"></button><input type="range" id="djVol" min="0" max="1" step="0.02" title="Volume do DJ só para você" aria-label="Volume do DJ só para você"></span>
         </div></div>
       <div class="dj-fila" id="djFila" hidden></div>
     </section>`);
     c = $('#djCard');
     $('#djVol').value = String(DJ.vol);
-    $('#djVol').addEventListener('input', (e) => { DJ.vol = Number(e.target.value); salvar({ djVol: DJ.vol }); aplicarVolumeDJ(); });
+    $('#djVol').addEventListener('input', (e) => {
+      DJ.vol = Number(e.target.value);
+      if (DJ.vol > 0 && DJ.mudo) DJ.mudo = false; // mexeu no volume: sai do mudo
+      salvar({ djVol: DJ.vol, djMudo: DJ.mudo });
+      aplicarVolumeDJ();
+      desenharDJ();
+    });
     c.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-dj]');
       if (!b) return;
       const a = b.dataset.dj;
       try {
         if (a === 'fila') { DJ.filaAberta = !DJ.filaAberta; desenharDJ(); return caberNaTela(); }
+        if (a === 'mudo') {
+          // só para você: música, vinheta e voz das notícias
+          if (DJ.mudo || DJ.vol === 0) { DJ.mudo = false; if (DJ.vol === 0) { DJ.vol = 0.4; $('#djVol').value = '0.4'; } } else DJ.mudo = true;
+          salvar({ djVol: DJ.vol, djMudo: DJ.mudo });
+          aplicarVolumeDJ();
+          return desenharDJ();
+        }
         if (a === 'mini') {
           // minimizado: o vídeo fica no tamanho mínimo que o YouTube permite (200 x 200) e o resto some
           const r = c.getBoundingClientRect();
@@ -3300,15 +3313,17 @@
     if (e?.atual) api('bot', { acao: 'erro-player', id: e.atual.id, codigo: cod }).catch(() => {});
     desenharDJ();
   }
+  // mudo: o do DJ, o volume no zero ou o "som da sala" desligado
+  const djCalado = () => VOZ.surdo || DJ.mudo || DJ.vol <= 0;
   function aplicarVolumeDJ() {
+    const R = DJ.radio;
+    if (R?.master) R.master.gain.value = djCalado() ? 0 : Math.min(1, DJ.vol);
+    for (const a of R?.vozes || []) a.volume = djCalado() ? 0 : Math.min(1, DJ.vol * 1.3);
     const p = DJ.player;
     if (!DJ.pronto || !p?.setVolume) return;
-    // com as notícias sendo lidas por cima (ou o som da sala desligado), a música fica baixinha
+    // com as notícias sendo lidas por cima, a música fica baixinha
     p.setVolume(Math.round(DJ.vol * 100 * (DJ.falando ? 0.2 : 1)));
-    if (VOZ.surdo) p.mute(); else p.unMute();
-    const R = DJ.radio;
-    if (R?.master) R.master.gain.value = VOZ.surdo ? 0 : Math.min(1, DJ.vol);
-    for (const a of R?.vozes || []) a.volume = VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.3);
+    if (djCalado()) p.mute(); else p.unMute();
   }
   function aoEstadoDoBot(m) {
     if (m.sala !== S.sala) return;
@@ -3365,6 +3380,11 @@
     $('#djPos').textContent = minSeg(Math.min(pos, dur || pos));
     $('#djDur').textContent = dur ? minSeg(dur) : '';
     $('#djBarra').style.width = dur ? `${Math.min(100, Math.max(0, (pos / dur) * 100))}%` : '0%';
+    const mu = $('#djMudo');
+    mu.innerHTML = icon(djCalado() ? 'mute' : 'vol');
+    mu.title = VOZ.surdo ? 'O som da sala está desligado (botão do fone, embaixo)' : djCalado() ? 'Ligar o som do DJ' : 'Mutar o DJ (só para você)';
+    mu.setAttribute('aria-label', mu.title);
+    mu.classList.toggle('ligado', djCalado());
     const pb = $('#djPausar');
     pb.innerHTML = icon(e.pausado != null ? 'tocar' : 'pausar');
     pb.title = e.pausado != null ? 'Continuar (/resume)' : 'Pausar (/pause)';
@@ -3424,8 +3444,8 @@
     DJ.frase = '';
     if (R) setTimeout(() => { if (!DJ.radio) aplicarDJ(); }, 0); // some o cartão se não sobrou nada tocando
   }
-  const volumeDaFalaDJ = () => (VOZ.surdo ? 0 : Math.min(1, DJ.vol * 1.3));
-  const volumeDoFundo = () => (VOZ.surdo ? 0 : Math.min(1, DJ.vol));
+  const volumeDaFalaDJ = () => (djCalado() ? 0 : Math.min(1, DJ.vol * 1.3));
+  const volumeDoFundo = () => (djCalado() ? 0 : Math.min(1, DJ.vol));
   // pontos do volume da música [ms desde o começo, nível]: cheia na vinheta, baixinha nas falas,
   // um pouco mais alta nas pausas, sobe no fim e some
   function pontosDoFundo(falas, fim) {

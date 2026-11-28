@@ -1943,3 +1943,6 @@ body.leve #coopBtn.pedindo { animation: none; box-shadow: 0 0 0 3px rgba(61, 179
 .dj-card.mini .dj-ctrl { justify-content: center; }
 .dj-mini-btn svg.i { width: 16px; height: 16px; }
 @media (max-width: 520px) { .dj-card.mini { left: auto; width: 216px; } }
+.dj-vol .dj-mudo { width: 30px; height: 30px; flex: none; }
+.dj-vol .dj-mudo svg.i { width: 18px; height: 18px; }
+.dj-vol .dj-mudo.ligado { color: var(--gel-vermelho, #e5484d); }
