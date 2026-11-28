@@ -551,7 +551,7 @@
           S.isAdmin = false;
           salvar({ adminPassword: '', lembreteAdmin: null });
           S.rejoinTimer = null;
-          toast('Este aparelho não é mais lembrado como admin. Para voltar, use /admin <senha>.', 8000);
+          toast('Este aparelho não é mais lembrado como admin. Para voltar, use .admin <senha>.', 8000);
           return reentrar();
         }
         salvar({ password: '' });
@@ -1044,7 +1044,7 @@
         ? 'Você foi silenciado por um admin'
         : `Você foi silenciado por um admin até ${hhmm(ate)}${mesmoDia(ate, Date.now()) ? '' : ' de ' + ate.toLocaleDateString('pt-BR')}`;
     } else {
-      input.placeholder = c.dm ? `Mensagem para ${c.name}` : (c.type === 'sala' ? `Conversar na ${c.name}` : `Conversar em #${c.name}`) + ' · / para comandos';
+      input.placeholder = c.dm ? `Mensagem para ${c.name}` : (c.type === 'sala' ? `Conversar na ${c.name}` : `Conversar em #${c.name}`) + ' · . para comandos';
     }
   }
   setInterval(() => { if (S.mutedUntil && S.mutedUntil < Date.now()) { S.mutedUntil = 0; atualizarComposer(); } }, 5000);
@@ -1898,7 +1898,7 @@
     autoAltura();
     renderSugestoes();
     S.lastTypingSent = 0;
-    if (text.startsWith('/') && !text.startsWith('//')) {
+    if (pareceComando(text)) {
       try {
         await executarComando(text);
       } catch (e) {
@@ -1942,7 +1942,7 @@
       const it = $('#cmdSuggest .cs-item.sel');
       if (it && !/\s/.test($('#msgInput').value)) {
         e.preventDefault();
-        $('#msgInput').value = `/${it.dataset.cmd} `;
+        $('#msgInput').value = `.${it.dataset.cmd} `;
         renderSugestoes();
       }
       return;
@@ -1956,7 +1956,7 @@
   $('#msgInput').addEventListener('input', () => {
     autoAltura();
     renderSugestoes();
-    if ($('#msgInput').value.startsWith('/')) return; // comando não conta como "digitando"
+    if (pareceComando($('#msgInput').value)) return; // comando não conta como "digitando"
     if ($('#msgInput').value.trim() && Date.now() - S.lastTypingSent > 2500) {
       S.lastTypingSent = Date.now();
       api('typing', { channel: S.view }).catch(() => {});
@@ -3155,8 +3155,8 @@
         <div class="dj-tempo"><span id="djPos">0:00</span><i><b id="djBarra"></b></i><span id="djDur"></span></div>
         <div class="dj-ctrl">
           <button type="button" class="icon-btn" data-dj="pausar" id="djPausar"></button>
-          <button type="button" class="icon-btn" data-dj="pular" title="Pular (/skip)">${icon('pular')}</button>
-          <button type="button" class="icon-btn" data-dj="desligar" title="Desligar o DJ e limpar a fila (/stop)">${icon('close')}</button>
+          <button type="button" class="icon-btn" data-dj="pular" title="Pular (.skip)">${icon('pular')}</button>
+          <button type="button" class="icon-btn" data-dj="desligar" title="Desligar o DJ e limpar a fila (.stop)">${icon('close')}</button>
           <span class="dj-vol"><button type="button" class="icon-btn dj-mudo" data-dj="mudo" id="djMudo"></button><input type="range" id="djVol" min="0" max="1" step="0.02" title="Volume do DJ só para você" aria-label="Volume do DJ só para você"></span>
         </div></div>
       <div class="dj-fila" id="djFila" hidden></div>
@@ -3387,9 +3387,9 @@
     mu.classList.toggle('ligado', djCalado());
     const pb = $('#djPausar');
     pb.innerHTML = icon(e.pausado != null ? 'tocar' : 'pausar');
-    pb.title = e.pausado != null ? 'Continuar (/resume)' : 'Pausar (/pause)';
+    pb.title = e.pausado != null ? 'Continuar (.resume)' : 'Pausar (.pause)';
     pb.disabled = !it || !!e.news;
-    c.querySelector('[data-dj="pular"]').title = e.news || DJ.radio ? 'Pular as notícias (/skip)' : 'Pular (/skip)';
+    c.querySelector('[data-dj="pular"]').title = e.news || DJ.radio ? 'Pular as notícias (.skip)' : 'Pular (.skip)';
     c.querySelector('[data-dj="ouvir"]').hidden = !DJ.bloqueado || !!e.news;
     const capa = $('#djCapa');
     capa.hidden = !nw;
@@ -3404,7 +3404,7 @@
     if (DJ.filaAberta) {
       fila.innerHTML = e.fila.length
         ? `<ol>${e.fila.map((x, i) => `<li><span><b>${esc(x.t)}</b><small>${x.a ? `${esc(x.a)} · ` : ''}${esc(x.por)}${x.d ? ` · ${minSeg(x.d)}` : ''}</small></span><button type="button" class="icon-btn" data-dj="remover" data-n="${i + 1}" title="Tirar da fila">${icon('close')}</button></li>`).join('')}</ol>${e.total > e.fila.length ? `<p class="muted small">e mais ${e.total - e.fila.length}…</p>` : ''}`
-        : '<p class="muted small">A fila está vazia. Use /play para pôr mais músicas.</p>';
+        : '<p class="muted small">A fila está vazia. Use .play para pôr mais músicas.</p>';
     }
   }
 
@@ -6839,7 +6839,7 @@
   // Voz das notícias (ElevenLabs): quanto já foi usado no mês e quantas edições ainda cabem
   function secaoVoz(v) {
     if (!v) return '';
-    if (!v.ligado) return `<div class="ap-section"><h4>Voz das notícias</h4><p>O /news está usando a voz do computador de cada um. Para a voz natural do ElevenLabs, ponha ELEVENLABS_API_KEY no Render (passo a passo no LEIA-ME).</p></div>`;
+    if (!v.ligado) return `<div class="ap-section"><h4>Voz das notícias</h4><p>O .news está usando a voz do computador de cada um. Para a voz natural do ElevenLabs, ponha ELEVENLABS_API_KEY no Render (passo a passo no LEIA-ME).</p></div>`;
     const n = (x) => Math.round(x).toLocaleString('pt-BR');
     const c = v.conta;
     const edicao = v.ultimaEdicao || 1400 * v.porCategoria;
@@ -6848,7 +6848,7 @@
       const resta = Math.max(0, c.limite - c.usados);
       const pct = Math.min(100, (c.usados / c.limite) * 100);
       const nivel = pct >= 90 ? 'perigo' : pct >= 70 ? 'alerta' : '';
-      corpo = `<p>Usado no mês: <b>${n(c.usados)}</b> de ${n(c.limite)} caracteres${c.plano ? ` (plano ${esc(c.plano)})` : ''}. Restam <b>${n(resta)}</b>: dá para umas <b>${Math.floor(resta / edicao)}</b> edições do /news${v.ultimaEdicao ? ` (a última usou ${n(v.ultimaEdicao)})` : ' (cada uma usa uns 1.200 a 1.500)'}.</p>
+      corpo = `<p>Usado no mês: <b>${n(c.usados)}</b> de ${n(c.limite)} caracteres${c.plano ? ` (plano ${esc(c.plano)})` : ''}. Restam <b>${n(resta)}</b>: dá para umas <b>${Math.floor(resta / edicao)}</b> edições do .news${v.ultimaEdicao ? ` (a última usou ${n(v.ultimaEdicao)})` : ' (cada uma usa uns 1.200 a 1.500)'}.</p>
         <div class="trafego-barra ${nivel}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Voz usada no mês"><div style="width:${pct.toFixed(1)}%"></div></div>
         ${c.renova ? `<p class="muted small">Os créditos voltam em ${esc(new Date(c.renova).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }))}.</p>` : ''}`;
     } else {
@@ -6856,8 +6856,8 @@
     }
     return `<div class="ap-section"><h4>Voz das notícias (ElevenLabs)${v.pausado ? ' <span class="ap-tag gold">pausada</span>' : ''}</h4>
       ${corpo}
-      ${v.pausado ? '<p class="ap-falha">O ElevenLabs recusou a última vez (chave, créditos ou bloqueio). Por umas horas o /news usa a voz do computador.</p>' : ''}
-      <p class="muted small">${v.porCategoria === 1 ? 'Uma notícia por categoria' : `${v.porCategoria} notícias por categoria`} · modelo ${esc(v.modelo)} · voz ${v.vozEscolhida ? 'escolhida no Render' : 'automática (a primeira em português da conta)'}. Quando acaba, o /news continua com a voz do computador; não existe cobrança.</p>
+      ${v.pausado ? '<p class="ap-falha">O ElevenLabs recusou a última vez (chave, créditos ou bloqueio). Por umas horas o .news usa a voz do computador.</p>' : ''}
+      <p class="muted small">${v.porCategoria === 1 ? 'Uma notícia por categoria' : `${v.porCategoria} notícias por categoria`} · modelo ${esc(v.modelo)} · voz ${v.vozEscolhida ? 'escolhida no Render' : 'automática (a primeira em português da conta)'}. Quando acaba, o .news continua com a voz do computador; não existe cobrança.</p>
       <button class="btn sm" data-act="voz-saldo">Atualizar saldo</button></div>`;
   }
   function secaoEspaco(e) {
@@ -8169,10 +8169,10 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.9', data: '28/11', nome: 'DJ da sala', itens: [
-      { t: 'DJ: numa sala de voz, digite /play e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, /skip, /pause, /resume, /queue, /remove, /shuffle e /stop.' },
+      { t: 'DJ: numa sala de voz, digite .play e o nome da música (ou um link do YouTube ou do Spotify). Toca para todo mundo da sala ao mesmo tempo, com fila, .skip, .pause, .resume, .queue, .remove, .shuffle e .stop.' },
       { t: 'O cartão do DJ mostra o vídeo, a fila e o volume só seu; dá para arrastar para qualquer canto. Desligar o som da sala também desliga o DJ.' },
-      { t: '/news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes). Com o ElevenLabs ligado no servidor, a voz é natural e igual para todo mundo; sem ele, é a voz do seu computador. As manchetes ficam no chat com os links.' },
-      { t: 'Comandos mais rápidos: digite só o começo (/new, /sk) e aperte Enter. E o cartão do DJ tem um botão para minimizar.' },
+      { t: '.news: o DJ toca uma vinheta e lê as notícias do dia (Brasil, mundo, tecnologia e games, esportes). Com o ElevenLabs ligado no servidor, a voz é natural e igual para todo mundo; sem ele, é a voz do seu computador. As manchetes ficam no chat com os links.' },
+      { t: 'Comandos mais rápidos: digite só o começo (.new, .sk) e aperte Enter. E o cartão do DJ tem um botão para minimizar.' },
       { t: 'As notícias agora são como rádio: vinheta de bossa nova, a música continua baixinha por baixo de cada notícia, uma pausa entre elas, e no fim o DJ agradece.' },
     ] },
     { v: '1.4.8', data: '27/11', nome: 'Jogador 2', itens: [
@@ -8602,7 +8602,7 @@
       fecharPainelAdmin();
     }
     toast(m.admin
-      ? (m.by ? `${m.by} deu admin para você (até você sair).` : 'Modo admin ativado. Digite / no chat para ver os comandos.')
+      ? (m.by ? `${m.by} deu admin para você (até você sair).` : 'Modo admin ativado. Digite . no chat para ver os comandos.')
       : (m.by ? `${m.by} tirou o seu admin.` : 'Você saiu do modo admin.'), 5000);
     renderTudo();
     rerenderMantendoScroll();
@@ -8914,6 +8914,17 @@
     { nome: 'sairadmin', args: '', desc: 'Sair do modo admin' },
   ];
   const comandosVisiveis = () => COMANDOS.filter((c) => c.todos || S.isAdmin);
+  // os nomes em português dos comandos do DJ também funcionam (sem aparecer na lista)
+  const APELIDOS_CMD = { p: 'play', tocar: 'play', pular: 'skip', next: 'skip', pausar: 'pause', continuar: 'resume', fila: 'queue', q: 'queue', remover: 'remove', embaralhar: 'shuffle', desligar: 'stop', noticias: 'news', 'notícias': 'news' };
+  // Comandos começam com ponto (".play"); a barra antiga ("/play") ainda vale. Com o ponto, só vira
+  // comando se a palavra for um comando (ou o começo de um): "...", ". kkk" e ".oi" vão como mensagem.
+  function pareceComando(t) {
+    if (t.startsWith('/') && !t.startsWith('//')) return true;
+    const m = t.match(/^\.([\p{L}]+)(?:\s|$)/u);
+    if (!m) return false;
+    const n = m[1].toLowerCase();
+    return !!APELIDOS_CMD[n] || COMANDOS.some((c) => c.nome === n) || comandosVisiveis().some((c) => c.nome.startsWith(n));
+  }
 
   function acharPessoa(resto) {
     const txt = resto.replace(/^@/, '').trim();
@@ -8934,30 +8945,28 @@
   const adm = (action, extra = {}) => api('admin', { action, ...extra });
 
   async function executarComando(texto) {
-    const m = texto.match(/^\/(\S+)\s*([\s\S]*)$/);
+    const m = texto.match(/^[/.](\S+)\s*([\s\S]*)$/);
     const nome = (m ? m[1] : '').toLowerCase();
     const resto = m ? m[2].trim() : '';
-    // os nomes em português também funcionam (sem aparecer na lista)
-    const APELIDOS = { p: 'play', tocar: 'play', pular: 'skip', next: 'skip', pausar: 'pause', continuar: 'resume', fila: 'queue', q: 'queue', remover: 'remove', embaralhar: 'shuffle', desligar: 'stop', noticias: 'news', 'notícias': 'news' };
-    if (APELIDOS[nome]) return executarComando(`/${APELIDOS[nome]} ${resto}`);
+    if (APELIDOS_CMD[nome]) return executarComando(`.${APELIDOS_CMD[nome]} ${resto}`);
     let cmd = COMANDOS.find((c) => c.nome === nome);
     if (!cmd && nome) {
-      // pedaço do nome ("/new"): vale o primeiro da lista que aparece na tela
+      // pedaço do nome (".new"): vale o primeiro da lista que aparece na tela
       const achado = comandosVisiveis().find((c) => c.nome.startsWith(nome));
       if (achado) {
         if (achado.args && !resto && !/^\[/.test(achado.args)) {
           // o comando precisa de mais alguma coisa: completa e espera a pessoa digitar
           const input = $('#msgInput');
-          input.value = `/${achado.nome} `;
+          input.value = `.${achado.nome} `;
           input.focus();
           renderSugestoes();
           return;
         }
-        return executarComando(`/${achado.nome} ${resto}`);
+        return executarComando(`.${achado.nome} ${resto}`);
       }
     }
-    if (!cmd) throw new Error(`Comando desconhecido: /${nome}. Digite /ajuda para ver a lista.`);
-    if (!cmd.todos && !S.isAdmin) throw new Error('Só admins podem usar esse comando. Entre no modo admin com /admin <senha>.');
+    if (!cmd) throw new Error(`Comando desconhecido: .${nome}. Digite .ajuda para ver a lista.`);
+    if (!cmd.todos && !S.isAdmin) throw new Error('Só admins podem usar esse comando. Entre no modo admin com .admin <senha>.');
     const comAlvo = (fn) => {
       const r = acharPessoa(resto);
       if (r.erro) throw new Error(r.erro);
@@ -8969,7 +8978,7 @@
     };
     switch (nome) {
       case 'play':
-        if (!resto) throw new Error('Use: /play <nome da música, link do YouTube ou do Spotify>');
+        if (!resto) throw new Error('Use: .play <nome da música, link do YouTube ou do Spotify>');
         toast('Procurando…', 2500);
         {
           const r = await dj('tocar', { texto: resto });
@@ -8984,12 +8993,12 @@
       case 'remove': return dj('remover', { texto: resto });
       case 'news': toast('Buscando as notícias…', 3000); return dj('news');
       case 'queue':
-        if (!djAtivo()) throw new Error('O DJ não está tocando nada na sua sala. Use /play.');
+        if (!djAtivo()) throw new Error('O DJ não está tocando nada na sua sala. Use .play.');
         DJ.filaAberta = true;
         desenharDJ();
         return caberNaTela();
       case 'admin':
-        if (!resto) throw new Error('Use: /admin <senha>');
+        if (!resto) throw new Error('Use: .admin <senha>');
         {
           const r = await api('admin-login', { password: resto });
           if (r.lembrete?.token) salvar({ lembreteAdmin: r.lembrete, adminPassword: '' });
@@ -9001,7 +9010,7 @@
         return;
       case 'ajuda':
         if (S.isAdmin) return abrirPainelAdmin('comandos');
-        return toast('Para virar admin: /admin <senha>', 6000);
+        return toast('Para virar admin: .admin <senha>', 6000);
       case 'painel':
         return abrirPainelAdmin();
       case 'kick':
@@ -9013,7 +9022,7 @@
         });
       case 'unban': {
         const alvo = resto.replace(/^@/, '').toLowerCase();
-        if (!alvo) throw new Error('Use: /unban <nome>');
+        if (!alvo) throw new Error('Use: .unban <nome>');
         const { bans } = await adm('list');
         let achados = bans.filter((b) => b.name.toLowerCase() === alvo);
         if (!achados.length) achados = bans.filter((b) => b.name.toLowerCase().startsWith(alvo));
@@ -9058,14 +9067,14 @@
           aoConfirmar: () => adm('clear', { channel: S.view }),
         });
       case 'aviso':
-        if (!resto) throw new Error('Use: /aviso <texto>');
+        if (!resto) throw new Error('Use: .aviso <texto>');
         return adm('announce', { text: resto });
       case 'nome':
-        if (!resto) throw new Error('Use: /nome <nome do servidor>');
+        if (!resto) throw new Error('Use: .nome <nome do servidor>');
         await adm('settings', { serverName: resto });
         return toast('Nome do servidor alterado.');
       case 'senha':
-        if (!resto) throw new Error('Use: /senha <nova senha>  (ou /semsenha para tirar a senha)');
+        if (!resto) throw new Error('Use: .senha <nova senha>  (ou .semsenha para tirar a senha)');
         await adm('settings', { senha: resto });
         return toast('Senha de entrada trocada. Quem já está aqui continua conectado.', 5000);
       case 'semsenha':
@@ -9084,9 +9093,9 @@
     const v = $('#msgInput').value;
     let itens = [];
     let m;
-    if ((m = v.match(/^\/(\S*)$/))) {
+    if ((m = v.match(/^(?:\/|\.(?=\p{L}|$))(\S*)$/u))) {
       itens = comandosVisiveis().filter((c) => c.nome.startsWith(m[1].toLowerCase()));
-    } else if ((m = v.match(/^\/(\S+)\s/))) {
+    } else if ((m = v.match(/^[/.](\S+)\s/))) {
       const c = comandosVisiveis().find((x) => x.nome === m[1].toLowerCase());
       if (c && c.args) itens = [c];
     }
@@ -9103,7 +9112,7 @@
       return;
     }
     box.innerHTML = `<div class="cs-title">Comandos</div>` + itens.map((c, i) =>
-      `<div class="cs-item${i === 0 ? ' sel' : ''}" data-cmd="${c.nome}"><b>/${c.nome}</b><span class="args">${esc(c.args)}</span><span class="desc">${esc(c.desc)}</span></div>`).join('');
+      `<div class="cs-item${i === 0 ? ' sel' : ''}" data-cmd="${c.nome}"><b>.${c.nome}</b><span class="args">${esc(c.args)}</span><span class="desc">${esc(c.desc)}</span></div>`).join('');
     box.hidden = false;
   }
   // ----- Menções: a lista de nomes ao digitar "@" -----
@@ -9155,7 +9164,7 @@
     if (!it) return;
     e.preventDefault();
     const input = $('#msgInput');
-    input.value = `/${it.dataset.cmd} `;
+    input.value = `.${it.dataset.cmd} `;
     input.focus();
     renderSugestoes();
   });
@@ -9269,7 +9278,7 @@
 
   function abaPessoas(d) {
     const us = [...d.users].sort((a, b) => (a.id === S.myId ? -1 : b.id === S.myId ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
-    return `<p class="ap-hint">Dica: clique (ou clique com o botão direito) em alguém na lista de membros, online ou offline, para moderar direto de lá. No chat, digite <b>/</b> para ver os comandos rápidos.</p>` + us.map((u) => {
+    return `<p class="ap-hint">Dica: clique (ou clique com o botão direito) em alguém na lista de membros, online ou offline, para moderar direto de lá. No chat, digite <b>.</b> para ver os comandos rápidos.</p>` + us.map((u) => {
       const eu = u.id === S.myId;
       const tags = [
         u.admin && '<span class="ap-tag gold">admin</span>',
@@ -9525,8 +9534,8 @@
   }
 
   function abaComandos() {
-    return `<p class="ap-hint">Digite no chat. Os nomes podem ter espaços e não precisam estar completos: <b>/kick jo</b> funciona se só houver um "Jo…" online.</p>
-      <table class="ap-cmds">${COMANDOS.map((c) => `<tr><td>/${c.nome} <span class="args">${esc(c.args)}</span></td><td>${esc(c.desc)}</td></tr>`).join('')}</table>`;
+    return `<p class="ap-hint">Digite no chat. Os nomes podem ter espaços e não precisam estar completos: <b>.kick jo</b> funciona se só houver um "Jo…" online.</p>
+      <table class="ap-cmds">${COMANDOS.map((c) => `<tr><td>.${c.nome} <span class="args">${esc(c.args)}</span></td><td>${esc(c.desc)}</td></tr>`).join('')}</table>`;
   }
 
   $('#adminPanel').addEventListener('input', (e) => {

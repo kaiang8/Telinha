@@ -167,7 +167,7 @@ um .com.br), configure em Settings -> Custom Domains, no Render.
 COMO VIRAR ADMIN
   - Na tela de entrada: clique em "Sou admin" e digite a senha de
     admin. O admin entra mesmo se o servidor estiver trancado.
-  - Ou, já dentro do site, digite no chat:  /admin SUA-SENHA
+  - Ou, já dentro do site, digite no chat:  .admin SUA-SENHA
 
 LEMBRAR O APARELHO (não precisa digitar a senha toda vez)
   - Depois de entrar uma vez com a senha de admin, aquele navegador ou
@@ -234,29 +234,29 @@ O PAINEL (escudo dourado ao lado do nome do servidor)
     de admin.
   - Comandos: a lista de comandos do chat.
 
-COMANDOS NO CHAT (digite / para ver as sugestões)
-  /admin <senha>          entrar no modo admin
-  /painel                 abrir o painel
-  /kick <nome> [motivo]   expulsar (a pessoa pode voltar)
-  /ban <nome> [motivo]    banir
-  /unban <nome>           desbanir
-  /mute <nome> [minutos]  silenciar no chat e na voz (sem minutos = até tirar)
-  /unmute <nome>          tirar o silêncio
-  /parar <nome>           encerrar a transmissão de alguém
-  /tirar <nome>           tirar alguém da sala de tela
-  /daradmin <nome>        dar admin (vale até a pessoa sair)
-  /tiraradmin <nome>      tirar o admin
-  /limpar                 apagar todas as mensagens do canal atual
-  /aviso <texto>          faixa de aviso no topo para todo mundo
-  /nome <nome>            mudar o nome do servidor
-  /senha <senha>          mudar a senha de entrada
-  /semsenha               tirar a senha de entrada
-  /trancar                ninguém novo entra (admins entram)
-  /destrancar             liberar a entrada
-  /sairadmin              sair do modo admin
+COMANDOS NO CHAT (digite . para ver as sugestões)
+  .admin <senha>          entrar no modo admin
+  .painel                 abrir o painel
+  .kick <nome> [motivo]   expulsar (a pessoa pode voltar)
+  .ban <nome> [motivo]    banir
+  .unban <nome>           desbanir
+  .mute <nome> [minutos]  silenciar no chat e na voz (sem minutos = até tirar)
+  .unmute <nome>          tirar o silêncio
+  .parar <nome>           encerrar a transmissão de alguém
+  .tirar <nome>           tirar alguém da sala de tela
+  .daradmin <nome>        dar admin (vale até a pessoa sair)
+  .tiraradmin <nome>      tirar o admin
+  .limpar                 apagar todas as mensagens do canal atual
+  .aviso <texto>          faixa de aviso no topo para todo mundo
+  .nome <nome>            mudar o nome do servidor
+  .senha <senha>          mudar a senha de entrada
+  .semsenha               tirar a senha de entrada
+  .trancar                ninguém novo entra (admins entram)
+  .destrancar             liberar a entrada
+  .sairadmin              sair do modo admin
 
   O nome pode ter espaços e não precisa estar completo. Por exemplo,
-  "/kick jo" funciona se só tiver um "Jo..." online.
+  ".kick jo" funciona se só tiver um "Jo..." online.
 
 OUTRAS COISAS DE ADMIN
   - Criar, renomear e apagar canais e salas: botões "+", lápis e
@@ -383,7 +383,7 @@ SOBRE O SEU IP
     descobrir o seu IP, como em qualquer chamada de vídeo. O
     servidor só deixa essa conexão acontecer entre quem está na
     mesma sala. Deixe a senha do
-    servidor ligada (comando /senha) e passe só para quem você
+    servidor ligada (comando .senha) e passe só para quem você
     confia.
   - Saber um IP não dá acesso ao computador: o roteador e o firewall
     do Windows bloqueiam conexões que você não pediu. Mantenha o
@@ -535,7 +535,7 @@ DICAS
     aparece quem está mudo ou mutou a sala. Use fone de ouvido para o
     melhor som: sem fone, o cancelamento de eco segura a maior parte,
     mas o som de um filme alto pode vazar. Silenciado por um admin
-    (/mute), o microfone desliga e os outros param de ouvir a pessoa.
+    (.mute), o microfone desliga e os outros param de ouvir a pessoa.
     A voz funciona no navegador do celular também.
   - Caneta: quem transmite clica em "Caneta" (embaixo da sala) e
     escolhe quem pode desenhar: Ninguém (o padrão) ou Todos, e dá para
@@ -792,13 +792,13 @@ DICAS
     cor de quem mandou (vêm do perfil na hora de mostrar). Ocupam mais
     ou menos metade do espaço de antes. As antigas foram convertidas
     sozinhas na primeira vez que o servidor ligou com esta versão.
-  - DJ (bot de música): numa sala de voz, /play <nome ou link>.
+  - DJ (bot de música): numa sala de voz, .play <nome ou link>.
     Cada pessoa toca o vídeo direto do YouTube, no player oficial que
     aparece no cartão do DJ, todos no mesmo ponto da música. A música
     não passa pelo Render nem pelo Upstash; o servidor só guarda a
-    fila. Comandos: /play, /skip, /pause, /resume, /queue,
-    /remove <número>, /shuffle, /stop e /news (os nomes em português,
-    como /tocar e /pular, também funcionam). Quando todo
+    fila. Comandos: .play, .skip, .pause, .resume, .queue,
+    .remove <número>, .shuffle, .stop e .news (os nomes em português,
+    como .tocar e .pular, também funcionam). Quando todo
     mundo sai da sala, o DJ para e a fila acaba. Para tirar o DJ de
     alguém: painel de admin, aba Nomes, botão "DJ: liberado".
     Links do YouTube funcionam sem nada. Busca pelo nome, playlists do
@@ -817,7 +817,7 @@ DICAS
     no YouTube). Para álbuns e playlists do Spotify, crie um app em
     developer.spotify.com/dashboard (Web API) e ponha no Render
     SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET.
-    /news: busca as manchetes da Agência Brasil e do g1. Com a chave
+    .news: busca as manchetes da Agência Brasil e do g1. Com a chave
     do ElevenLabs, o servidor gera um áudio com voz natural por edição
     (o mesmo para todo mundo, e a mesma edição pedida de novo não gasta
     de novo). Sem a chave, ou quando os caracteres do mês acabam, cada
@@ -835,7 +835,7 @@ DICAS
     O plano grátis dá 10 mil caracteres por mês: umas 7 edições. O
     saldo aparece no painel de admin, aba Servidor ("Voz das
     notícias"); para isso a chave do ElevenLabs precisa da permissão
-    "User: Read". Quando acaba, o /news usa a voz do computador até
+    "User: Read". Quando acaba, o .news usa a voz do computador até
     o mês virar. Não existe cobrança (plano grátis, sem cartão).
     Como soa: a música (public/sons/dj-noticias.mp3) toca uns 6 s
     sozinha, desce para o fundo, o DJ lê uma notícia, a música sobe um
