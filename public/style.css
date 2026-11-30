@@ -1869,27 +1869,6 @@ body.leve .nm { animation: none !important; }
 
 .ap-falha { color: #d1242f; font-weight: 600; }
 
-/* ---------- Jogatina: jogador 2 ---------- */
-.coop-barra {
-  position: absolute; left: 10px; bottom: 58px; z-index: 6; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 20px);
-  padding: 7px 10px; border-radius: 12px; background: rgba(14, 22, 34, .78); color: #fff; font-size: 13px; line-height: 1.35;
-  border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(8px);
-}
-.coop-barra svg.i { width: 20px; height: 20px; flex: none; color: #7fd1ff; }
-.coop-barra small { color: rgba(255, 255, 255, .75); }
-.coop-barra .btn { flex: none; }
-.tile.coop-focado { outline: 3px solid #3db3f0; outline-offset: -3px; cursor: crosshair; }
-.tile .icon-btn.t-coop.ligado { background: rgba(61, 179, 240, .6); border-color: rgba(150, 215, 255, .8); }
-.coop-perms { display: grid; gap: 8px; margin: 8px 0 12px; }
-.coop-perms .av-op { align-items: flex-start; }
-.coop-pedido { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--hover); }
-.coop-pedido span { flex: 1; font-weight: 600; }
-.coop-dicas p { margin: 6px 0; }
-#coopBtn { position: relative; }
-#coopBtn.pedindo::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 4px rgba(61, 179, 240, .45); opacity: 0; pointer-events: none; animation: coopPede 1.2s ease-in-out infinite; }
-@keyframes coopPede { 50% { opacity: 1; } }
-body.leve #coopBtn.pedindo::after { animation: none; opacity: 1; }
-
 /* ---------- DJ da sala (bot de música) ---------- */
 .dj-card {
   position: fixed; right: 16px; bottom: 96px; z-index: 55; width: 360px; max-width: calc(100vw - 16px); border-radius: 16px; overflow: hidden;
@@ -1961,7 +1940,7 @@ html.vidro-pronto body:not(.leve) .main {
 body.sem-foco :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *), body.sem-foco .mf-brilho::before { animation-play-state: paused !important; }
 body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *):not(#modal *) { animation-play-state: paused !important; }
 /* o que muda o tempo todo não força a tela inteira a se refazer */
-.dj-card, .coop-barra { contain: layout paint; }
+.dj-card { contain: layout paint; }
 /* janela com prévia animada (molduras, efeitos de nome): cada quadro da prévia obrigava a refazer o
    desfoque da tela inteira atrás do véu. Enquanto ela está aberta, o véu fica sólido e um pouco mais
    denso (a janela em si já é quase opaca, então ela não muda). */

@@ -1,7 +1,7 @@
 {
   "name": "caras-e-telas",
   "productName": "Caras E Telas",
-  "version": "1.4.11",
+  "version": "1.4.12",
   "description": "Caras E Telas para Windows",
   "author": "kaiang8",
   "private": true,
@@ -31,7 +31,6 @@
       "main.js",
       "regras.js",
       "ajudante.js",
-      "coop.js",
       "preload.js",
       "preload-seletor.js",
       "preload-tinta.js",
@@ -43,10 +42,6 @@
       {
         "from": "nativo/bin/som-programa.exe",
         "to": "som-programa.exe"
-      },
-      {
-        "from": "nativo/bin/controle-programa.exe",
-        "to": "controle-programa.exe"
       }
     ],
     "asar": true,
