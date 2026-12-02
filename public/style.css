@@ -2010,18 +2010,19 @@ body.sem-foco #festaFx *, body.com-modal #festaFx * { animation-play-state: paus
 body.leve #festaFx, body.sem-festa-anim #festaFx { display: none; }
 @media (prefers-reduced-motion: reduce) { #festaFx { display: none; } }
 
-/* enfeite na estrela do logo (mexe junto com ela) e a saudação embaixo */
+/* enfeite na estrela do logo (mexe junto com ela) e a saudação embaixo. Posições medidas na imagem:
+   a aba (ou a base) de cada chapéu fica centrada na ponta da estrela (x 40,5 px), logo acima dos olhos */
 html[data-festa] .sidebar-header:has(.logo-ct) { padding-top: 22px; }
 html[data-festa] .lc-estrela { isolation: isolate; }
 .lc-festa { position: absolute; pointer-events: none; }
 .lc-festa > :is(svg, img) { display: block; width: 100%; height: auto; overflow: visible; }
 .lc-festa.atras { z-index: -1; }
 .lc-festa:not(.atras) { z-index: 2; } /* na frente do corpo e dos olhos da estrela */
-.lc-festa-natal { left: 17px; top: -24px; width: 58px; transform: rotate(12deg); }
-.lc-festa-halloween { left: 15px; top: -26px; width: 52px; transform: rotate(-7deg); }
-.lc-festa-ano-novo { left: 28px; top: -28px; width: 25px; transform: rotate(-9deg); }
-.lc-festa-carnaval { left: 12px; top: -33px; width: 58px; transform: rotate(-6deg); }
-.lc-festa-pascoa { left: 14px; top: -34px; width: 54px; }
+.lc-festa-natal { left: 22.5px; top: -17px; width: 48px; transform-origin: 37% 65%; transform: rotate(8deg); }
+.lc-festa-halloween { left: 14.5px; top: -21px; width: 52px; transform-origin: 50% 83%; transform: rotate(-6deg); }
+.lc-festa-ano-novo { left: 28px; top: -18px; width: 25px; transform-origin: 50% 87%; transform: rotate(-9deg); }
+.lc-festa-carnaval { left: 15.5px; top: -30px; width: 50px; transform-origin: 50% 90%; transform: rotate(-5deg); }
+.lc-festa-pascoa { left: 21px; top: -8px; width: 40px; }
 .lc-festa-namorados { left: 58px; top: -12px; width: 28px; transform-origin: 50% 80%; animation: lcBate 1.7s ease-in-out infinite; }
 @keyframes lcBate { 0%, 55%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(.97); } 36% { transform: scale(1.09); } }
 .festa-saudacao {
