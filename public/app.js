@@ -68,6 +68,35 @@
   const LOGO = '<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-9 23 24)"><rect x="5" y="10" width="36" height="27" rx="8" fill="#3db3f0"/><path d="M5 18a8 8 0 0 1 8-8h20a8 8 0 0 1 8 8v2.5q-18 5-36 0z" fill="#fff" opacity=".55"/><g class="pisca"><circle cx="16.5" cy="21.5" r="2.7" fill="#0b2a43"/><circle cx="29.5" cy="21.5" r="2.7" fill="#0b2a43"/></g><path d="M16 28q7 5 14 0" fill="none" stroke="#0b2a43" stroke-width="2.7" stroke-linecap="round"/></g><g transform="rotate(7 41 38)"><rect x="22.5" y="24.5" width="37" height="28" rx="8.5" fill="#6fcd3e" style="stroke: var(--recorte, #fff)" stroke-width="3.5"/><path d="M22.5 33a8.5 8.5 0 0 1 8.5-8.5h20a8.5 8.5 0 0 1 8.5 8.5v2.5q-18.5 5-37 0z" fill="#fff" opacity=".55"/><circle class="olho-aberto" cx="35.7" cy="35.5" r="2.7" fill="#0b2a43"/><path class="olho-piscado" d="M32.5 36.5q3.2-3 6.4 0" fill="none" stroke="#0b2a43" stroke-width="2.7" stroke-linecap="round"/><circle cx="48" cy="35.5" r="2.7" fill="#0b2a43"/><path d="M34.5 42.5q7.5 6 15 0" fill="none" stroke="#0b2a43" stroke-width="2.7" stroke-linecap="round"/><g class="brilho"><path d="M29 24.2q.9 3.9 4.8 4.8q-3.9.9-4.8 4.8q-.9-3.9-4.8-4.8q3.9-.9 4.8-4.8z" fill="#fff3a6" stroke="#f2b705" stroke-width=".8" stroke-linejoin="round"/><circle cx="29" cy="29" r="1.1" fill="#fff"/></g><path class="brilho mini" d="M23.6 34.4q.45 1.75 2.2 2.2q-1.75.45-2.2 2.2q-.45-1.75-2.2-2.2q1.75-.45 2.2-2.2z" fill="#fff8cc" stroke="#f2b705" stroke-width=".6" stroke-linejoin="round"/></g></svg>';
   const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
+  // ================= Datas comemorativas: dados e desenhos =================
+  // O admin liga uma data em Painel → Datas e todo mundo vê na hora: cores (tema.js), um enfeite na
+  // estrela do logo, uma saudação embaixo dele e uma animação leve por cima da tela.
+  const anoQueVem = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+  const FESTA = {
+    atual: '',
+    info: {
+      'ano-novo': { nome: 'Ano Novo', quando: '1º de janeiro', saudacao: () => `Feliz ${anoQueVem()}!`, anim: 'brilhos e fogos' },
+      carnaval: { nome: 'Carnaval', quando: 'fevereiro ou março', saudacao: () => 'É Carnaval!', anim: 'confete caindo' },
+      pascoa: { nome: 'Páscoa', quando: 'março ou abril', saudacao: () => 'Feliz Páscoa!', anim: 'ovinhos caindo' },
+      namorados: { nome: 'Dia dos Namorados', quando: '12 de junho', saudacao: () => 'Feliz Dia dos Namorados!', anim: 'corações subindo' },
+      halloween: { nome: 'Halloween', quando: '31 de outubro', saudacao: () => 'Feliz Halloween!', anim: 'morcegos e teia' },
+      natal: { nome: 'Natal', quando: '25 de dezembro', saudacao: () => 'Feliz Natal!', anim: 'neve caindo' },
+    },
+  };
+  const formaDeCoracao = (cor) => `<path d="M16 28.5C6.3 21.2 1 15 1 9 1 4.6 4.4 1.2 8.7 1.2c3 0 5.6 1.6 7.3 4.2 1.7-2.6 4.3-4.2 7.3-4.2C27.6 1.2 31 4.6 31 9c0 6-5.3 12.2-15 19.5Z" fill="${cor}"/><path d="M6.4 8.2c.8-2.1 2.4-3.2 4.3-3.1" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>`;
+  const coracao = (cor) => `<svg viewBox="0 0 32 30">${formaDeCoracao(cor)}</svg>`;
+  const orelha = (x, giro) => `<g transform="translate(${x} 54) rotate(${giro})"><path d="M0 0C-11-12-11-40 0-51 11-40 11-12 0 0Z" fill="#fffdfb" stroke="#e2d3f2" stroke-width="1.6"/><path d="M0-7C-5.6-15-5.6-34 0-43 5.6-34 5.6-15 0-7Z" fill="#f7b2cf"/></g>`;
+  // enfeites da estrela do logo (desenhos próprios)
+  const ENFEITES = {
+    natal: '<svg viewBox="0 0 66 52"><path d="M8 40C9 23 21 9 38 7.5 49 6.6 57 13 59 23l-6.5 2.4c-1.5-4.6-5.4-6.4-8.4-3.4-3.1 3.2-.8 9.6 3.6 15.6Z" fill="#d6283c"/><path d="M38 7.5C49 6.6 57 13 59 23l-6.5 2.4C51 17 46 12 38 7.5Z" fill="#a8172a" opacity=".5"/><rect x="4" y="34.5" width="50" height="13.5" rx="6.75" fill="#fff"/><path d="M9 41.2h40" stroke="#dde6ef" stroke-width="2.2" stroke-linecap="round"/><circle cx="58" cy="26.5" r="7" fill="#fff"/><circle cx="56" cy="24.5" r="2.2" fill="#e7eef6"/></svg>',
+    halloween: '<svg viewBox="0 0 66 52"><ellipse cx="33" cy="43" rx="31" ry="7.5" fill="#4a2b7d" stroke="#a585e0" stroke-width="1.2"/><path d="M15 42C19 30 23.5 18.5 29 9.5c2.4-4 6.4-4.6 8.2-.8 1.5 3.2.6 6.4 4.6 8.4 3 1.5 6.4.4 8.6 2.4-4.2.2-6.4 2.4-5.4 6.6L49 42Z" fill="#6a3fb0" stroke="#b79cf0" stroke-width="1.2"/><path d="M17.5 35.5h29.6l1.9 6.5H15.5Z" fill="#f07318"/><rect x="28.5" y="34.6" width="8" height="8" rx="1.6" fill="none" stroke="#ffd24a" stroke-width="2"/></svg>',
+    'ano-novo': '<svg viewBox="0 0 40 54"><defs><linearGradient id="fxCone" x1="0" x2="1"><stop offset="0" stop-color="#ffe598"/><stop offset="1" stop-color="#d59a1c"/></linearGradient><clipPath id="fxConeC"><path d="M4 47 20 8l16 39c-10 4-22 4-32 0Z"/></clipPath></defs><path d="M4 47 20 8l16 39c-10 4-22 4-32 0Z" fill="url(#fxCone)"/><g clip-path="url(#fxConeC)" stroke="#5a6cff" stroke-width="3.4" stroke-linecap="round"><path d="M2 30 34 14M2 41 38 23M8 52 40 34"/></g><circle cx="20" cy="7" r="5.5" fill="#fff"/><path d="M33 6c.5 2 1.4 2.9 3.4 3.4-2 .5-2.9 1.4-3.4 3.4-.5-2-1.4-2.9-3.4-3.4 2-.5 2.9-1.4 3.4-3.4Z" fill="#fff3c4"/></svg>',
+    carnaval: `<svg viewBox="0 0 84 58"><g transform="translate(42 56)">${[[-52, '#ff3d7f'], [-26, '#ffb800'], [0, '#18c37e'], [26, '#2f8cff'], [52, '#a05cff']].map(([a, c]) => `<g transform="rotate(${a})"><path d="M0 0C-7.5-14-7.5-38 0-53 7.5-38 7.5-14 0 0Z" fill="${c}"/><path d="M0-5V-48" stroke="#fff" stroke-opacity=".55" stroke-width="1.3"/></g>`).join('')}</g></svg>`,
+    pascoa: `<svg viewBox="0 0 60 56">${orelha(20, -13)}${orelha(40, 13)}</svg>`,
+    namorados: `<svg viewBox="0 0 40 40"><g transform="translate(0 6) scale(.86)">${formaDeCoracao('#ff4f86')}</g><g transform="translate(23 0) scale(.5)">${formaDeCoracao('#ff94b6')}</g></svg>`,
+  };
+  const ENFEITE_ATRAS = new Set(['carnaval', 'pascoa']); // atrás da estrela (plumas e orelhas)
+
   const CORES = ['#ffb23f', '#ff9a76', '#ff6b81', '#f78fd3', '#c39bff', '#9fa8ff', '#6cc6ff', '#4fe0d0', '#43d9a3', '#c3e86b'];
 
   const QUALIDADES = {
@@ -107,6 +136,8 @@
     evitarEco: false, // pausa o som das outras transmissões enquanto mando o som do PC inteiro
     out: new Map(), // quem está me assistindo: viewerId -> conexão
     inc: new Map(), // quem eu estou assistindo: sharerId -> conexão
+    // parar de assistir: quem eu parei de ver (com "assistir sozinho") ou quem eu escolhi ver (sem)
+    naoVer: new Set(), querVer: new Set(),
     tries: new Map(), tiles: new Map(),
     volEnvio: typeof salvo.volEnvio === 'number' ? Math.min(2, Math.max(0, salvo.volEnvio)) : 1,
     envio: null, sendStream: null,
@@ -318,7 +349,9 @@
         mostrarVersao(cfg.programa, cfg.build);
         conferirBuild(cfg.build);
         S.serverName = cfg.serverName;
+        aplicarFesta(cfg.festa);
         if (cfg.serverName && cfg.serverName !== MARCA) $('#loginSub').textContent = `Entre em ${cfg.serverName} para conversar e assistir junto com a galera.`;
+        if (FESTA.atual) $('#loginSub').textContent = `${FESTA.info[FESTA.atual].saudacao()} ${$('#loginSub').textContent}`;
         $('#passField').hidden = !cfg.needsPassword;
         if (cfg.locked) $('#loginSub').textContent = 'O servidor está trancado agora: só admins conseguem entrar.';
         if (!semAuto && salvo.name && (lembreteAdmin() || salvo.adminPassword || !cfg.needsPassword || salvo.password)) {
@@ -626,6 +659,7 @@
     S.mutedUntil = m.muted || 0;
     S.locked = !!m.locked;
     S.serverName = m.serverName;
+    aplicarFesta(m.festa);
     S.channels = m.channels;
     S.messages = m.messages || {};
     S.fixadas = m.fixadas || {};
@@ -1982,6 +2016,7 @@
       // camadas (geradas a partir da arte): nuvens passando atrás da estrela, a estrela (pula, pisca,
       // olha em volta e brilha ao passar o mouse), os raios, o contorno parado e cada letra mexendo sozinha
       if (!sn.querySelector('.logo-ct')) sn.innerHTML = LOGO_CT;
+      enfeitarLogo();
 
     } else sn.textContent = S.serverName;
     const rail = $('#railServer');
@@ -2506,6 +2541,7 @@
         <button class="icon-btn t-caneta" data-act="caneta" title="Caneta: desenhar na tela de quem transmite" hidden>${icon('caneta')}</button>
         <button class="icon-btn t-lance" data-act="lance" hidden></button>
         <button class="icon-btn t-lance-off" data-act="lance-off" title="Desligar o replay desta tela" aria-label="Desligar o replay desta tela" hidden>${icon('close')}</button>
+        <button class="icon-btn t-parar-ver" data-act="parar-ver" title="Parar de assistir esta tela" aria-label="Parar de assistir esta tela" hidden>${icon('olhoOff')}</button>
         <button class="icon-btn" data-act="pip" title="Janela flutuante (picture-in-picture)">${icon('pip')}</button>
         <button class="icon-btn" data-act="focus"></button>
         <button class="icon-btn" data-act="full" title="Tela cheia">${icon('full')}</button>
@@ -2710,7 +2746,7 @@
   const DJ = {
     est: null, desvio: 0, player: null, pronto: false, apiP: null, prontoP: null, item: null,
     tPlay: 0, tSync: 0, bloqueado: false, erro: '', duracaoContada: false, newsId: null, falando: false,
-    frase: '', jingle: null, filaAberta: false, mini: salvo.djMini === true, mudo: salvo.djMudo === true, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
+    frase: '', jingle: null, filaAberta: false, mini: salvo.djMini === true, semVideo: salvo.djSemVideo === true, mudo: salvo.djMudo === true, vol: Number.isFinite(salvo.djVol) ? salvo.djVol : 0.6,
   };
   const djAtivo = () => !!(DJ.est && (DJ.est.atual || DJ.est.news)) || !!DJ.radio; // a rádio daqui ainda tocando também conta
   function carregarApiDoYoutube() {
@@ -2732,6 +2768,7 @@
     document.body.insertAdjacentHTML('beforeend', `<section class="dj-card" id="djCard" aria-label="DJ da sala" hidden>
       <div class="dj-topo" title="Arraste para mudar o DJ de lugar"><span class="dj-av">${icon('musica')}</span><b>DJ Caras</b><span class="dj-estado" id="djEstado"></span>
         <button type="button" class="icon-btn" data-dj="fila" title="Ver a fila">${icon('fila')}<span id="djN"></span></button>
+        <button type="button" class="icon-btn dj-video-btn" data-dj="video" id="djVideoBtn"></button>
         <button type="button" class="icon-btn dj-mini-btn" data-dj="mini" id="djMiniBtn"></button></div>
       <div class="dj-player" id="djPlayer"><div class="dj-capa" id="djCapa" hidden></div><button type="button" class="dj-ouvir" data-dj="ouvir" hidden>${icon('tocar')} Clique para ouvir</button></div>
       <div class="dj-info"><div class="dj-titulo" id="djTitulo"></div><div class="dj-sub" id="djSub"></div>
@@ -2774,6 +2811,13 @@
           desenharDJ();
           posicionarDJ(r.right - c.offsetWidth, r.top); // encolhe para o lado direito, onde estava
           salvar({ djPos: { x: Math.round(c.getBoundingClientRect().left), y: Math.round(c.getBoundingClientRect().top) } });
+          return caberNaTela();
+        }
+        if (a === 'video') {
+          // vídeo oculto: o player continua tocando escondido (a música sai normal), só some da vista
+          DJ.semVideo = !DJ.semVideo;
+          salvar({ djSemVideo: DJ.semVideo });
+          desenharDJ();
           return caberNaTela();
         }
         if (a === 'ouvir') { DJ.bloqueado = false; DJ.player?.playVideo?.(); sincronizarDJ(); return desenharDJ(); }
@@ -2978,6 +3022,13 @@
     capa.hidden = !nw;
     if (nw) capa.innerHTML = `${icon('jornal')}<span>Notícias do dia</span>`;
     c.classList.toggle('mini', DJ.mini);
+    // com o som travado pelo navegador, o vídeo aparece de novo para dar o "Clique para ouvir"
+    c.classList.toggle('sem-video', DJ.semVideo && !(DJ.bloqueado && !e.news));
+    const vb = $('#djVideoBtn');
+    vb.innerHTML = icon(DJ.semVideo ? 'olho' : 'olhoOff');
+    vb.title = DJ.semVideo ? 'Mostrar o vídeo' : 'Ocultar o vídeo (a música continua)';
+    vb.setAttribute('aria-label', vb.title);
+    vb.classList.toggle('ligado', DJ.semVideo);
     const mb = $('#djMiniBtn');
     mb.innerHTML = icon(DJ.mini ? 'full' : 'unfocus');
     mb.title = DJ.mini ? 'Mostrar o DJ inteiro' : 'Minimizar o DJ';
@@ -3359,7 +3410,10 @@
     const u = userById(uid);
     t.el.querySelector('.t-name').textContent = self ? 'Você (sua transmissão)' : u ? u.name : '';
     const c = S.inc.get(uid);
-    const stream = self ? S.localStream : c?.stream || null;
+    const parado = !self && !queroVer(uid); // a pessoa parou (ou ainda não começou) de assistir esta tela
+    t.el.classList.toggle('nao-vendo', parado);
+    t.el.querySelector('[data-act=parar-ver]').hidden = self || parado;
+    const stream = self ? S.localStream : parado ? null : c?.stream || null;
     if (!self) ligarAudio(t, stream);
     conferirLance(t, stream);
     atualizarBotaoLance(t);
@@ -3381,6 +3435,8 @@
         ? `${plural(n, 'pessoa assistindo', 'pessoas assistindo')}, ${mbps(fatia)} Mbps para cada${fatia < q.br * 0.85 ? ' (qualidade ajustada ao seu upload)' : ''}`
           + (ql ? ` · saindo em ${ql.altura}p ${ql.fps} fps${ql.captura !== null && ql.captura !== undefined ? ` (captura: ${ql.captura} fps)` : ''}${ql.motivo === 'cpu' ? ' · computador pesado' : ql.motivo === 'bandwidth' ? ' · internet apertada' : ''}` : '')
         : 'Ninguém assistindo ainda';
+    } else if (parado) {
+      estado = '';
     } else if (!c || c.state === 'new' || c.state === 'connecting') {
       estado = 'Conectando…';
     } else if (c.state === 'failed') {
@@ -3398,7 +3454,11 @@
 
     const temAudio = !self && !!stream && stream.getAudioTracks().length > 0;
     const centro = t.el.querySelector('[data-act=center]');
-    if (falhou) {
+    if (parado) {
+      centro.hidden = false;
+      centro.dataset.mode = 'assistir';
+      centro.innerHTML = `${icon('olho')} Assistir ${esc(u?.name || '')}`.trim();
+    } else if (falhou) {
       centro.hidden = false;
       centro.dataset.mode = 'retry';
       centro.innerHTML = `${icon('retry')} Tentar de novo`;
@@ -3446,7 +3506,9 @@
     if (act === 'lance') return LANCE.porUid.has(uid) ? salvarLance(uid) : ligarLance(uid);
     if (act === 'lance-off') return desligarLance(uid, 'Replay desligado.');
     if (!act && tileEl.classList.contains('desenhando')) return; // clique de desenho não muda o destaque
+    if (act === 'parar-ver') return pararDeAssistir(uid);
     if (act === 'center') {
+      if (e.target.closest('[data-act]').dataset.mode === 'assistir') return voltarAAssistir(uid);
       if (e.target.closest('[data-act]').dataset.mode === 'retry') {
         S.tries.set(uid, 0);
         assistir(uid);
@@ -3511,6 +3573,8 @@
     if (S.live) pararTransmissao(true, 'sala');
     for (const sid of [...S.inc.keys()]) fecharInc(sid);
     S.tries.clear();
+    S.naoVer.clear();
+    S.querVer.clear();
     S.sala = id;
     S.focus = null;
     patchMe();
@@ -3537,6 +3601,8 @@
     desligarCamera(false);
     for (const sid of [...S.inc.keys()]) fecharInc(sid);
     S.tries.clear();
+    S.naoVer.clear();
+    S.querVer.clear();
     S.sala = null;
     S.focus = null;
     patchMe();
@@ -4085,12 +4151,19 @@
     return proxima;
   }
 
+  // "Começar a assistir sozinho" (ligado de fábrica): quem compartilha aparece na hora; dá para
+  // parar de assistir uma tela e voltar depois. Desligado: cada tela começa parada, com "Assistir".
+  const assistirSozinho = () => salvo.assistirSozinho !== false;
+  const queroVer = (uid) => (assistirSozinho() ? !S.naoVer.has(uid) : S.querVer.has(uid));
+  const aoVivoNaSala = () => (S.sala ? S.users.filter((u) => u.id !== S.myId && u.sala === S.sala && u.live).map((u) => u.id) : []);
   function quemQueroAssistir() {
-    if (!S.sala) return new Set();
-    return new Set(S.users.filter((u) => u.id !== S.myId && u.sala === S.sala && u.live).map((u) => u.id));
+    return new Set(aoVivoNaSala().filter(queroVer));
   }
 
   function sincronizarStreams() {
+    // quem parou de transmitir sai das escolhas: a próxima transmissão dele segue o padrão de novo
+    const vivos = new Set(aoVivoNaSala());
+    for (const set of [S.naoVer, S.querVer]) for (const uid of [...set]) if (!vivos.has(uid)) set.delete(uid);
     const quero = quemQueroAssistir();
     for (const sid of [...S.inc.keys()]) {
       if (!quero.has(sid)) {
@@ -4182,6 +4255,30 @@
     S.inc.delete(sid);
   }
 
+  function pararDeAssistir(uid) {
+    const t = S.tiles.get(uid);
+    if (t && document.pictureInPictureElement === t.video) document.exitPictureInPicture().catch(() => {});
+    if (t && document.fullscreenElement === t.el) document.exitFullscreen().catch(() => {});
+    if (CANETA.ativa === uid) sairDaCaneta();
+    if (t) desligarLance(uid, '');
+    S.naoVer.add(uid);
+    S.querVer.delete(uid);
+    if (S.inc.has(uid)) {
+      fecharInc(uid);
+      sinal(uid, { k: 'unwatch' }); // quem transmite para de mandar na hora (sobra upload para os outros)
+    }
+    S.tries.delete(uid);
+    atualizarTile(uid);
+    renderTudo();
+  }
+  function voltarAAssistir(uid) {
+    S.naoVer.delete(uid);
+    S.querVer.add(uid);
+    S.tries.set(uid, 0);
+    sincronizarStreams();
+    atualizarTile(uid);
+  }
+
   function fecharOut(vid) {
     const c = S.out.get(vid);
     if (!c) return;
@@ -4195,6 +4292,7 @@
     if (!d || typeof d !== 'object') return;
     try {
       if (d.k === 'watch') await pedidoParaAssistir(from, d.dec);
+      else if (d.k === 'unwatch') fecharOut(from);
       else if (d.k === 'offer') await recebeuOferta(from, d);
       else if (d.k === 'answer') await recebeuResposta(from, d);
       else if (d.k === 'restart') { if (quemQueroAssistir().has(from)) { S.tries.set(from, 0); assistir(from); } }
@@ -6934,8 +7032,131 @@
   }
   if (TEMA) {
     TEMA.aoMudar(temaParaOPrograma);
-    temaParaOPrograma(TEMA.gerar(TEMA.atual()));
+    temaParaOPrograma(TEMA.gerar(TEMA.atual(), TEMA.festa?.()));
   }
+
+  // ================= Datas comemorativas: animação, enfeite do logo e saudação =================
+  const sorte = (a, b) => a + Math.random() * (b - a);
+  const umDe = (l) => l[Math.floor(Math.random() * l.length)];
+  const n1 = (x) => Math.round(x * 10) / 10;
+  // uma partícula: posição, tamanho e tempo sorteados (vão no style, como variáveis do CSS)
+  const particula = (cls, v, html = '') => `<i class="fx ${cls}" style="${Object.entries(v).map(([k, x]) => `--${k}:${x}`).join(';')}">${html}</i>`;
+  // ~20 quadros por segundo em vez de 60: no olho quase não muda e gasta bem menos processador
+  // (os passos são por trecho entre quadros-chave; trechos = quantos o @keyframes tem)
+  const tempo = (a, b, trechos = 4) => { const d = sorte(a, b); return { d: `${n1(d)}s`, atraso: `${n1(-sorte(0, d))}s`, passos: Math.max(4, Math.round((d * 20) / trechos)) }; };
+  const FLOCO = '<svg viewBox="-10 -10 20 20"><g fill="none" stroke-linecap="round"><path class="borda" d="M0-8V8M-6.9-4 6.9 4M-6.9 4 6.9-4M-2.3-6.3 0-4.3 2.3-6.3M-2.3 6.3 0 4.3 2.3 6.3" stroke-width="3.6"/><path class="miolo" d="M0-8V8M-6.9-4 6.9 4M-6.9 4 6.9-4M-2.3-6.3 0-4.3 2.3-6.3M-2.3 6.3 0 4.3 2.3 6.3" stroke-width="1.7"/></g></svg>';
+  const brilho = (c) => `<svg viewBox="-10 -10 20 20"><path d="M0-10C1-3 3-1 10 0 3 1 1 3 0 10-1 3-3 1-10 0-3-1-1-3 0-10Z" fill="${c}"/></svg>`;
+  const fogos = (c) => `<svg viewBox="-26 -26 52 52"><g stroke="${c}" stroke-width="2.2" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    return `<path d="M${n1(Math.cos(a) * 8)} ${n1(Math.sin(a) * 8)}L${n1(Math.cos(a) * 19)} ${n1(Math.sin(a) * 19)}"/>`;
+  }).join('')}</g>${Array.from({ length: 12 }, (_, i) => {
+    const a = ((i + 0.5) / 12) * Math.PI * 2;
+    return `<circle cx="${n1(Math.cos(a) * 23)}" cy="${n1(Math.sin(a) * 23)}" r="1.6" fill="${c}"/>`;
+  }).join('')}</svg>`;
+  const ovo = (c) => `<svg viewBox="-7 -9 14 18"><path d="M0-8.6C4-8.6 6.6-2.6 6.6 2 6.6 6 3.7 8.6 0 8.6S-6.6 6-6.6 2C-6.6-2.6-4-8.6 0-8.6Z" fill="${c}"/><path d="M-6.4-.2l2.1-1.9 2.1 1.9 2.1-1.9 2.1 1.9 2.1-1.9 2.1 1.9" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/><circle cx="-2.6" cy="4.2" r="1.05" fill="#fff" opacity=".85"/><circle cx="2.6" cy="4.6" r="1.05" fill="#fff" opacity=".85"/></svg>`;
+  const MORCEGO = '<svg viewBox="-24 -11 48 22"><path d="M0-3.2c1.5 0 2.6 1 3 2.3l1.3-3 .3 3.7C9-4 15-6.2 23-3.4c-3 1.5-4 4-3.4 7-2.6-1.6-5.2-1-6.6 1-1.4-2-4-2.6-6-1.4C5.6 6.4 3 8.2 0 8.8-3 8.2-5.6 6.4-7 3.2c-2-1.2-4.6-.6-6 1.4-1.4-2-4-2.6-6.6-1 .6-3-.4-5.5-3.4-7C-15-6.2-9-4-4.6-.4l.3-3.7 1.3 3C-2.6-2.2-1.5-3.2 0-3.2Z" fill="#120a1d" stroke="rgba(240,130,40,.55)" stroke-width=".8"/><circle cx="-1.2" cy="1" r=".7" fill="#ffb347"/><circle cx="1.2" cy="1" r=".7" fill="#ffb347"/></svg>';
+  function teia() {
+    // teia no canto de cima, à esquerda: 5 raios e fios caídos entre eles
+    const angs = [0, 22.5, 45, 67.5, 90].map((g) => (g * Math.PI) / 180);
+    const pt = (a, r) => `${n1(Math.cos(a) * r)} ${n1(Math.sin(a) * r)}`;
+    let d = angs.map((a) => `M0 0L${pt(a, 118)}`).join('');
+    for (const r of [20, 40, 62, 86, 110]) {
+      for (let i = 0; i < angs.length - 1; i++) d += `M${pt(angs[i], r)}Q${pt((angs[i] + angs[i + 1]) / 2, r * 0.84)} ${pt(angs[i + 1], r)}`;
+    }
+    return `<svg class="fx-teia" viewBox="0 0 118 118"><path d="${d}" fill="none" stroke="rgba(235,225,255,.42)" stroke-width="1.1"/></svg>
+      <i class="fx-aranha"><svg viewBox="0 0 20 70"><path d="M10 0V52" stroke="rgba(235,225,255,.5)" stroke-width="1"/><g stroke="#120a1d" stroke-width="1.6" stroke-linecap="round" fill="none"><path d="M6 55 1 51M6 57 0 58M6 59 1 64M14 55 19 51M14 57 20 58M14 59 19 64"/></g><ellipse cx="10" cy="57" rx="5" ry="5.6" fill="#120a1d"/><circle cx="8.3" cy="55.6" r=".9" fill="#ffb347"/><circle cx="11.7" cy="55.6" r=".9" fill="#ffb347"/></svg></i>`;
+  }
+  const vw = (a, b) => `${n1(sorte(a, b))}vw`;
+  const vh = (a, b) => `${n1(sorte(a, b))}vh`;
+  const px = (a, b) => `${n1(sorte(a, b))}px`;
+  const deg = (a, b) => `${Math.round(sorte(a, b))}deg`;
+  const PARTICULAS = {
+    natal: () => Array.from({ length: 14 }, (_, i) => (i % 3
+      ? particula('fx-floco', { x: vw(0, 100), t: px(10, 18), ...tempo(11, 19), b: vw(-4, 4), g: deg(-200, 200), o: n1(sorte(0.7, 1)), a: 'fxCai' }, FLOCO)
+      : particula('fx-neve', { x: vw(0, 100), t: px(6, 10), ...tempo(9, 15), b: vw(-3, 3), g: '0deg', o: n1(sorte(0.7, 0.95)), a: 'fxCai' }))).join(''),
+    'ano-novo': () => [
+      ...Array.from({ length: 12 }, () => particula('fx-brilho', { x: vw(2, 97), y: vh(3, 94), t: px(12, 22), ...tempo(2.6, 4.8, 2), o: n1(sorte(0.75, 1)), a: 'fxBrilha' },
+        brilho(umDe(['#ffd66b', '#fff3c4', '#ffffff', '#c3ccff'])))),
+      ...[[6, 30], [36, 62], [68, 94]].map(([a, b]) => particula('fx-fogos', { x: vw(a, b), y: vh(4, 30), t: px(80, 120), ...tempo(5.5, 8.5, 4), o: 1, a: 'fxEstoura' },
+        fogos(umDe(['#ffd66b', '#ff7ab6', '#7fd3ff', '#b49bff'])))),
+    ].join(''),
+    carnaval: () => Array.from({ length: 16 }, () => particula('fx-confete', {
+      x: vw(0, 100), w: px(5, 8), h: px(8, 14), r: umDe(['1.5px', '50%', '2px']), c: umDe(['#ff3d7f', '#ffb800', '#18c37e', '#2f8cff', '#a05cff', '#ff7a1a']),
+      ...tempo(6, 11), b: vw(-6, 6), g: deg(-900, 900), o: n1(sorte(0.75, 1)), a: 'fxCai',
+    })).join(''),
+    pascoa: () => Array.from({ length: 9 }, () => particula('fx-ovo', { x: vw(0, 100), t: px(15, 23), ...tempo(13, 20), b: vw(-4, 4), g: deg(-120, 120), o: n1(sorte(0.75, 0.95)), a: 'fxCai' },
+      ovo(umDe(['#f7c3d8', '#c4e4f7', '#d3efc0', '#fbe39e', '#e1cff6'])))).join(''),
+    namorados: () => Array.from({ length: 10 }, () => particula('fx-coracao', { x: vw(0, 100), t: px(11, 19), ...tempo(12, 20, 2), b: vw(-5, 5), o: n1(sorte(0.5, 0.85)), a: 'fxSobe' },
+      coracao(umDe(['#ff4f86', '#ff7aa5', '#e23d73', '#ffb0c6'])))).join(''),
+    halloween: () => teia() + Array.from({ length: 4 }, (_, i) => particula('fx-morcego', { x: '0px', y: vh(5 + i * 15, 15 + i * 15), t: px(40, 58), ...tempo(15, 25, 3), a: 'fxVoa', o: 0.95 }, MORCEGO)).join(''),
+  };
+  // Animação: qualquer coisa se mexendo por cima da tela inteira custa processador (em PC sem placa
+  // de vídeo, de 30% para uns 50%). Por isso, de fábrica, ela passa por uns 40 segundos ao abrir o
+  // site, quando o admin liga a data e ao voltar para a janela depois de 15 minutos fora; depois
+  // some devagar. Em Aparência dá para deixar o tempo todo ou desligar.
+  const modoFestaAnim = () => (salvo.festaAnim === false || salvo.festaAnim === 'nunca' ? 'nunca' : salvo.festaAnim === 'sempre' ? 'sempre' : 'abrir');
+  const FESTA_DURA = 40000;
+  function tocarFx() {
+    const fx = $('#festaFx');
+    clearTimeout(FESTA.timer);
+    if (!fx) return;
+    fx.hidden = false;
+    fx.classList.remove('acabando');
+    FESTA.ultimaVez = Date.now();
+    if (modoFestaAnim() !== 'abrir') return;
+    FESTA.timer = setTimeout(() => {
+      fx.classList.add('acabando');
+      FESTA.timer = setTimeout(() => { fx.hidden = true; }, 2600); // escondida, não gasta nada
+    }, FESTA_DURA);
+  }
+  window.addEventListener('focus', () => {
+    if (FESTA.atual && modoFestaAnim() === 'abrir' && $('#festaFx')?.hidden && Date.now() - (FESTA.ultimaVez || 0) > 15 * 60000) tocarFx();
+  });
+  function montarFx() {
+    let fx = $('#festaFx');
+    const id = FESTA.atual;
+    if (!id) { clearTimeout(FESTA.timer); fx?.remove(); return; }
+    if (fx?.dataset.f === id) return;
+    if (!fx) {
+      fx = document.createElement('div');
+      fx.id = 'festaFx';
+      fx.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(fx);
+    }
+    fx.dataset.f = id;
+    fx.innerHTML = PARTICULAS[id]();
+    tocarFx();
+  }
+  // enfeite na estrela do logo e a saudação embaixo dele (só com o logo de sempre)
+  function enfeitarLogo() {
+    const sn = $('#serverName');
+    const est = sn?.querySelector('.lc-estrela');
+    const id = FESTA.atual;
+    if (est) {
+      let el = est.querySelector('.lc-festa');
+      if (el && el.dataset.f !== id) { el.remove(); el = null; }
+      if (id && !el) est.insertAdjacentHTML('afterbegin', `<span class="lc-festa lc-festa-${id}${ENFEITE_ATRAS.has(id) ? ' atras' : ''}" data-f="${id}" aria-hidden="true">${ENFEITES[id]}</span>`);
+    }
+    let sd = sn?.querySelector('.festa-saudacao');
+    if (sd && (!id || !est)) { sd.remove(); sd = null; }
+    if (id && est) {
+      if (!sd) { sn.insertAdjacentHTML('beforeend', '<span class="festa-saudacao"></span>'); sd = sn.querySelector('.festa-saudacao'); }
+      sd.textContent = FESTA.info[id].saudacao();
+    }
+  }
+  // aoVivo: o admin mudou agora (avisa quem está no site)
+  function aplicarFesta(id, aoVivo = false) {
+    const novo = FESTA.info[id] ? id : '';
+    const mudou = novo !== FESTA.atual;
+    FESTA.atual = novo;
+    TEMA?.definirFesta?.(novo);
+    montarFx();
+    enfeitarLogo();
+    if (aoVivo && mudou) toast(novo ? `O servidor foi enfeitado: ${FESTA.info[novo].saudacao()}` : 'A decoração da data comemorativa saiu.', 5000);
+  }
+  document.body.classList.toggle('sem-festa-anim', modoFestaAnim() === 'nunca');
+  // abre com a data que veio da última visita (o tema.js já pintou as cores); o servidor confirma depois
+  aplicarFesta(TEMA?.festa?.() || '');
 
   // ================= Vidro com fundo pronto (desempenho) =================
   // O desfoque ao vivo (backdrop-filter) da barra lateral e da área principal era refeito a cada
@@ -7078,7 +7299,10 @@
     let cfg = TEMA.atual();
     const orbe = (a, b, id = '') => `<span class="orbe"${id ? ` id="${id}"` : ''} style="--a:${esc(a)};--b:${esc(b)}"></span>`;
     const modos = [['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao sistema']];
+    const fe = FESTA.atual ? FESTA.info[FESTA.atual] : null;
+    const feEscura = fe && TEMA.FESTAS?.find((f) => f.id === FESTA.atual)?.modo === 'escuro';
     painel.innerHTML = tituloCfg('aparencia') + `<div class="aparencia" id="aparencia">
+        ${fe ? `<p class="ap-festa">${esc(fe.saudacao())} O admin ligou o visual de ${esc(fe.nome)}: as cores dele valem no lugar da sua paleta${feEscura ? ' (e no tema escuro)' : ''} até ele desligar. A sua escolha abaixo fica guardada para depois.</p>` : ''}
         <div><span class="ap-rotulo">Tema</span>
           <div class="segmento" role="radiogroup" aria-label="Tema">
             ${modos.map(([v, n]) => `<label><input type="radio" name="modo" value="${v}"${cfg.modo === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}
@@ -7096,7 +7320,9 @@
         <button type="button" class="btn sm ghost ap-restaurar" id="apRestaurar">Voltar ao padrão</button>
         <div class="ap-leve"><span class="ap-rotulo">Desempenho</span>
           <label class="av-op"><input type="checkbox" id="apLeve"${MODO_LEVE ? ' checked' : ''}> Habilitar modo leve</label>
-          <p>Gasta menos processador e memória: desliga as animações, o efeito de vidro desfocado, os emotes voando, os cartões de aviso por cima do jogo e o replay. Bom para computador mais fraco ou para jogar e conversar ao mesmo tempo.</p></div>
+          <p>Gasta menos processador e memória: desliga as animações, o efeito de vidro desfocado, os emotes voando, os cartões de aviso por cima do jogo e o replay. Bom para computador mais fraco ou para jogar e conversar ao mesmo tempo.</p>
+          <label class="ap-festa-anim">Animação das datas comemorativas
+            <select id="apFestaAnim">${[['abrir', 'Ao abrir o site (uns 40 segundos)'], ['sempre', 'O tempo todo'], ['nunca', 'Desligada']].map(([v, n]) => `<option value="${v}"${modoFestaAnim() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
       </div>`;
     const caixa = $('#aparencia');
     const aplicar = () => {
@@ -7135,6 +7361,12 @@
       if (MODO_LEVE) desligarTodosOsLances();
       for (const t of S.tiles.values()) atualizarBotaoLance(t);
       if (S.view && chan(S.view)?.type === 'text') rerenderMantendoScroll(); // roleta girando para de girar
+    });
+    $('#apFestaAnim').addEventListener('change', () => {
+      salvo.festaAnim = $('#apFestaAnim').value;
+      salvar({ festaAnim: salvo.festaAnim });
+      document.body.classList.toggle('sem-festa-anim', salvo.festaAnim === 'nunca');
+      if (salvo.festaAnim !== 'nunca') tocarFx(); // mostra na hora como vai ficar
     });
     $('#apRestaurar').addEventListener('click', () => {
       cfg = { ...TEMA.PADRAO };
@@ -7639,6 +7871,9 @@
   function montarAbaTransmissao(p) {
     p.innerHTML = tituloCfg('transmissao') + `<p class="cfg-dica">A qualidade, a prioridade e o upload mudam na hora, até no meio da transmissão. O som só dá para trocar antes de começar.</p>
       <div class="pf-secao" id="cfgTxAjustes"></div>
+      <div class="pf-secao"><b>Assistir</b>
+        <label class="av-op"><input type="checkbox" id="cfgAssistirSozinho"> Começar a assistir sozinho quando alguém compartilhar a tela</label>
+        <p class="muted small">Desmarcado, cada tela aparece parada, com o botão "Assistir". Em qualquer tela, o ${icon('olhoOff')} na barra de baixo para de assistir (você deixa de receber a imagem e o som dela).</p></div>
       <div class="pf-secao" id="cfgTxVol"><b>Volume enviado</b>
         <p class="muted small" id="cfgTxVolDica">Enquanto você transmite com som, aqui dá para baixar ou aumentar o volume que todo mundo ouve.</p></div>
       ${secaoLances()}`;
@@ -7647,6 +7882,18 @@
     emprestar(aj, $('#cfgTxAjustes'));
     emprestar($('#sendVolWrap'), $('#cfgTxVol'));
     ligarLances();
+    const sozinho = $('#cfgAssistirSozinho');
+    sozinho.checked = assistirSozinho();
+    sozinho.addEventListener('change', () => {
+      // o que está na tela agora fica como está; a escolha vale para as próximas transmissões
+      const vendo = aoVivoNaSala().filter(queroVer);
+      salvo.assistirSozinho = sozinho.checked;
+      salvar({ assistirSozinho: sozinho.checked });
+      S.naoVer.clear();
+      S.querVer.clear();
+      for (const uid of aoVivoNaSala()) (vendo.includes(uid) ? S.querVer : S.naoVer).add(uid);
+      toast(sozinho.checked ? 'As próximas transmissões começam sozinhas.' : 'As próximas transmissões começam paradas, com o botão "Assistir".');
+    });
   }
   function montarAbaSons(p) {
     p.innerHTML = tituloCfg('sons') + `<p class="cfg-dica">A soundboard toca sons que todo mundo da sala ouve. Para tocar: na sala, clique em <b>Sons</b>. Para trocar um som, o nome ou o atalho: <b>Sons → Editar</b>. Alt+0 para todos os sons.</p>
@@ -7915,7 +8162,10 @@
   // ================= Botões fixos =================
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
-    { v: '1.4.12', data: '30/11', nome: 'Ajustes', itens: [
+    { v: '1.4.12', data: '02/12', nome: 'Datas comemorativas', itens: [
+      { t: 'Datas comemorativas: o admin liga Natal, Ano Novo, Carnaval, Páscoa, Dia dos Namorados ou Halloween e o visual de todo mundo muda na hora (cores, enfeite na estrela do logo, saudação e uma animação). A animação passa por uns 40 segundos ao abrir o site; em Configurações → Aparência dá para deixar o tempo todo ou desligar.' },
+      { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
+      { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },
       { t: 'O jogador 2 (jogar na tela de quem transmite) saiu do programa. A sala Jogatina continua, como as outras salas.', p: true },
     ] },
     { v: '1.4.11', data: '28/11', nome: 'Programa perto do relógio', itens: [
@@ -7976,7 +8226,7 @@
   const NV_RECURSOS = [
     { icone: 'chat', titulo: 'Conversar', itens: ['Canais de texto', 'Respostas, reações e menções', 'Editar e apagar as suas mensagens', 'Imagens e GIFs', 'Mensagens privadas', 'Buscar, fixar e enquetes', 'Spoiler e prévia de links'] },
     { icone: 'screen', titulo: 'Salas de tela', itens: ['Compartilhar a tela em grupo', 'Assistir junto', 'Câmera (no programa)', 'Voz e apertar-pra-falar', 'Caneta por cima da tela', 'Soundboard e som de entrada', 'Replay: salvar os últimos 30 s'] },
-    { icone: 'controle', titulo: 'No dia a dia', itens: ['Avisos quando te chamam', 'Jogando agora (no programa)', 'Roleta de sorteio e X1 Otário?', 'Status: ausente e não perturbe', 'Jogo mais jogado do mês', 'Modo leve', 'Temas e cores', 'Visual do perfil: nome, foto/GIF e cartão'] },
+    { icone: 'controle', titulo: 'No dia a dia', itens: ['Avisos quando te chamam', 'Datas comemorativas (Natal, Carnaval…)', 'Jogando agora (no programa)', 'Roleta de sorteio e X1 Otário?', 'Status: ausente e não perturbe', 'Jogo mais jogado do mês', 'Modo leve', 'Temas e cores', 'Visual do perfil: nome, foto/GIF e cartão'] },
   ];
   const NV = { aba: 'mudou', abertos: new Set([0]) };
   const versaoAtualNv = () => NV_MUDOU[0].v;
@@ -8282,6 +8532,7 @@
   function onSettings(m) {
     S.serverName = m.serverName;
     S.locked = !!m.locked;
+    aplicarFesta(m.festa, true);
     document.title = MARCA;
     renderTudo();
     atualizarPainel();
@@ -8966,10 +9217,11 @@
       ['problemas', 'Problemas', d?.problemasNovos ? d.problemasNovos : ''],
       ['banidos', 'Banidos', d ? d.bans.length : ''],
       ['servidor', 'Servidor', ''],
+      ['datas', 'Datas', ''],
       ['comandos', 'Comandos', ''],
     ];
     let corpo = '<div class="ap-empty">Carregando…</div>';
-    if (d) corpo = { pessoas: abaPessoas, nomes: abaNomes, conexoes: abaConexoes, problemas: abaProblemas, banidos: abaBanidos, servidor: abaServidor, comandos: abaComandos }[P.aba](d);
+    if (d) corpo = { pessoas: abaPessoas, nomes: abaNomes, conexoes: abaConexoes, problemas: abaProblemas, banidos: abaBanidos, servidor: abaServidor, datas: abaDatas, comandos: abaComandos }[P.aba](d);
     // preserva o que estava sendo digitado
     const digitando = {};
     $('#adminPanel').querySelectorAll('input[id], select[id]').forEach((el) => { digitando[el.id] = el.value; });
@@ -9085,6 +9337,25 @@
         </div></div><div class="ap-actions"><button class="btn sm" data-act="unban">Desbanir</button></div></div>`).join('');
   }
 
+  // ----- Datas comemorativas: um clique muda o visual de todo mundo -----
+  function abaDatas(d) {
+    const atual = d.settings.festa || '';
+    const previa = (festa) => {
+      const g = TEMA ? TEMA.gerar({ modo: 'claro' }, festa || null) : null;
+      const v = g?.vars || {};
+      return `style="--fc-1:${esc(v['--ceu-alto'] || '#eaf6ff')};--fc-2:${esc(v['--ceu'] || '#bfe3fb')};--fc-onda:${esc(v['--onda-forte'] || '#46b62b')};--fc-p:${esc(v['--p2'] || '#1d93df')}"`;
+    };
+    const cartao = (id, nome, quando, desenho) => `<button type="button" class="festa-card${atual === id ? ' on' : ''}" data-act="festa" data-festa="${esc(id)}" aria-pressed="${atual === id}">
+        <span class="fc-ceu" ${previa(id)}><span class="fc-desenho${ENFEITE_ATRAS.has(id) ? ' atras' : ''}">${desenho}</span></span>
+        <b>${esc(nome)}</b><small>${esc(quando)}</small>${atual === id ? '<span class="ap-tag gold">ligado</span>' : ''}</button>`;
+    return `<div class="ap-section"><h4>Datas comemorativas</h4>
+        <p>Um clique muda o visual de todo mundo, na hora: as cores do site, um enfeite na estrela do logo, uma saudação embaixo dele e uma animação leve por cima da tela. Fica ligado até você trocar ou voltar ao normal.</p>
+        <div class="festas">
+          ${cartao('', 'Normal', 'sem data comemorativa', '<svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.6 4.1 1.7 5.6 8 0 4.6-5.6 8-4.1 1.7-9-2.6-2.6-3Z" fill="#ffd23f" stroke="#e0a400" stroke-width="1"/></svg>')}
+          ${Object.entries(FESTA.info).map(([id, f]) => cartao(id, f.nome, f.quando, ENFEITES[id])).join('')}
+        </div>
+        <p class="muted small">Halloween e Ano Novo deixam todo mundo no tema escuro. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; cada um pode deixar o tempo todo ou desligar em Configurações → Aparência. No modo leve, ficam só as cores, o enfeite e a saudação.</p></div>`;
+  }
   function abaServidor(d) {
     const st = d.settings;
     const canais = S.channels.map((c) => `<option value="${esc(c.id)}"${c.id === S.view ? ' selected' : ''}>${esc(nomeCanal(c.id))}</option>`).join('');
@@ -9405,6 +9676,11 @@
           return feito('Senha de entrada trocada.');
         case 'tirar-senha': await adm('settings', { senha: '' }); return feito('Senha de entrada removida.');
         case 'trancar': await adm('settings', { locked: true }); return feito('Entrada trancada.');
+        case 'festa': {
+          const id = b.dataset.festa || '';
+          await adm('settings', { festa: id });
+          return feito(id ? `${FESTA.info[id].nome}: ligado para todo mundo.` : 'Visual normal de volta para todo mundo.');
+        }
         case 'destrancar': await adm('settings', { locked: false }); return feito('Entrada liberada.');
         case 'aviso':
           if (!val('apAviso')) throw new Error('Escreva o aviso');

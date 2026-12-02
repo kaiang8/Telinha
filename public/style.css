@@ -521,6 +521,12 @@ html:not([data-tema="escuro"]) .ap-name > span:first-child { filter: brightness(
 .stage-grid.focus .thumbs .tile .vol-pct,
 .stage-grid.focus .thumbs .tile .unmute-hint { display: none; }
 .tile:fullscreen { border-radius: 0; box-shadow: none; }
+/* parou de assistir: a tela fica parada, só com o nome e o "Assistir" */
+.tile.nao-vendo { background: radial-gradient(120% 90% at 50% 40%, rgba(255, 255, 255, .07), transparent 60%), var(--palco-video); }
+.tile.nao-vendo video, .tile.nao-vendo .t-tinta, .tile.nao-vendo .t-emotes, .tile.nao-vendo .t-reacoes, .tile.nao-vendo .t-replay, .tile.nao-vendo .t-qual,
+.tile.nao-vendo [data-act=mute], .tile.nao-vendo [data-act=vol], .tile.nao-vendo .vol-pct, .tile.nao-vendo .t-caneta,
+.tile.nao-vendo .t-lance, .tile.nao-vendo .t-lance-off, .tile.nao-vendo [data-act=pip], .tile.nao-vendo [data-act=full] { display: none !important; }
+.stage-grid.focus .thumbs .tile.nao-vendo .unmute-hint { display: flex; padding: 6px 12px; font-size: 13px; }
 @media (hover: none) { .tile .t-bottom { opacity: 1; transform: none; pointer-events: auto; } }
 
 .stage-empty { flex: 1; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--suave); }
@@ -680,7 +686,7 @@ html:not([data-tema="escuro"]) .ap-name > span:first-child { filter: brightness(
 .admin-title { display: flex; gap: 10px; align-items: center; font-family: var(--fonte-titulo); font-weight: 600; font-size: 21px; color: var(--texto-forte); }
 .admin-title svg.i { color: var(--ouro); }
 .admin-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--linha); overflow-x: auto; }
-.admin-tabs button { background: none; border: 0; padding: 10px 12px; color: var(--suave); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
+.admin-tabs button { background: none; border: 0; padding: 10px 10px; color: var(--suave); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
 .admin-tabs button:hover { color: var(--texto-forte); }
 .admin-tabs button.on { color: var(--p-texto); border-bottom-color: var(--p2); }
 .admin-tabs .count { background: var(--p-suave); color: var(--p-texto); border-radius: 999px; font-size: 11px; padding: 0 7px; margin-left: 6px; }
@@ -1920,6 +1926,9 @@ body.leve .nm { animation: none !important; }
 .dj-card.mini .dj-ctrl { justify-content: center; }
 .dj-mini-btn svg.i { width: 16px; height: 16px; }
 @media (max-width: 520px) { .dj-card.mini { left: auto; width: 216px; } }
+/* vídeo oculto: o player continua tocando (o som sai normal), só sai da vista e não ocupa lugar */
+.dj-card.sem-video .dj-player { position: absolute; left: 0; top: 0; width: 200px; height: 200px; min-height: 0; aspect-ratio: auto; opacity: 0; pointer-events: none; }
+.dj-card.sem-video .dj-info { border-top: 1px solid var(--linha); }
 .dj-vol .dj-mudo { width: 30px; height: 30px; flex: none; }
 .dj-vol .dj-mudo svg.i { width: 18px; height: 18px; }
 .dj-vol .dj-mudo.ligado { color: var(--gel-vermelho, #e5484d); }
@@ -1950,3 +1959,102 @@ body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, i
 /* a lista que abre dos menus (<select>): fundo e letra do tema, para nunca abrir branca com a letra
    clara do tema escuro */
 select option, select optgroup { background-color: var(--pop-1); color: var(--texto-forte); }
+
+/* ---------- Datas comemorativas (o admin liga em Painel → Datas) ---------- */
+/* animação por cima de tudo, sem pegar clique: poucas partículas, só transform e opacidade */
+#festaFx { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; transition: opacity 2.5s ease; }
+#festaFx.acabando { opacity: 0; }
+#festaFx[hidden] { display: none; }
+#festaFx .fx {
+  position: absolute; left: var(--x); top: var(--y, 0); width: var(--t); height: var(--t); opacity: var(--o, .85);
+  will-change: transform; animation: var(--a) var(--d) steps(var(--passos, 60)) var(--atraso) infinite;
+}
+#festaFx .fx > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#festaFx .fx-neve { border-radius: 50%; background: radial-gradient(circle, #fff 0 46%, rgba(255, 255, 255, .6) 58%, rgba(255, 255, 255, 0) 72%); }
+#festaFx .fx-floco .miolo { stroke: #fff; }
+#festaFx .fx-floco .borda { stroke: rgba(255, 255, 255, .18); }
+/* no tema claro a neve ganha contorno azul (branco puro some em cima dos painéis) */
+html[data-tema="claro"] #festaFx .fx-floco .borda { stroke: rgba(64, 132, 196, .62); }
+html[data-tema="claro"] #festaFx .fx-neve { background: radial-gradient(circle, #fff 0 40%, rgba(120, 175, 225, .9) 46% 58%, rgba(120, 175, 225, 0) 72%); }
+#festaFx .fx-confete { width: var(--w); height: var(--h); border-radius: var(--r); background: var(--c); }
+#festaFx .fx-fogos { margin: calc(var(--t) / -2) 0 0 calc(var(--t) / -2); }
+#festaFx .fx-morcego { height: calc(var(--t) * .46); }
+#festaFx .fx-morcego > svg { animation: fxAsa .24s steps(3) infinite alternate; transform-origin: 50% 30%; }
+#festaFx .fx-teia { position: absolute; left: 0; top: 0; width: 118px; height: 118px; }
+#festaFx .fx-aranha { position: absolute; left: 64px; top: 38px; width: 14px; height: 49px; animation: fxAranha 6s steps(60) infinite alternate; }
+#festaFx .fx-aranha > svg { display: block; width: 100%; height: 100%; }
+@keyframes fxCai {
+  from { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  25% { transform: translate3d(var(--b), 18vh, 0) rotate(calc(var(--g) * .25)); }
+  50% { transform: translate3d(0, 46vh, 0) rotate(calc(var(--g) * .5)); }
+  75% { transform: translate3d(calc(var(--b) * -1), 74vh, 0) rotate(calc(var(--g) * .75)); }
+  to { transform: translate3d(0, 106vh, 0) rotate(var(--g)); }
+}
+@keyframes fxSobe {
+  from { transform: translate3d(0, 104vh, 0) scale(.8); }
+  50% { transform: translate3d(var(--b), 48vh, 0) scale(1); }
+  to { transform: translate3d(calc(var(--b) * -.5), -8vh, 0) scale(1.06); }
+}
+@keyframes fxBrilha { 0%, 100% { transform: scale(.15) rotate(0deg); opacity: 0; } 50% { transform: scale(1) rotate(90deg); opacity: var(--o); } }
+@keyframes fxEstoura { 0%, 48% { transform: scale(.2); opacity: 0; } 51% { opacity: 1; } 78% { transform: scale(1); opacity: .95; } 100% { transform: scale(1.18); opacity: 0; } }
+@keyframes fxVoa {
+  from { transform: translate3d(-14vw, 0, 0); }
+  30% { transform: translate3d(26vw, -4vh, 0); }
+  60% { transform: translate3d(62vw, 3vh, 0); }
+  to { transform: translate3d(118vw, -2vh, 0); }
+}
+@keyframes fxAsa { to { transform: scaleY(.35); } }
+@keyframes fxAranha { from { transform: translateY(-26px); } to { transform: translateY(4px); } }
+/* parado: janela sem foco, com algo aberto por cima, modo leve, quem desligou a animação ou pediu menos movimento */
+body.sem-foco #festaFx *, body.com-modal #festaFx * { animation-play-state: paused !important; }
+body.leve #festaFx, body.sem-festa-anim #festaFx { display: none; }
+@media (prefers-reduced-motion: reduce) { #festaFx { display: none; } }
+
+/* enfeite na estrela do logo (mexe junto com ela) e a saudação embaixo */
+html[data-festa] .sidebar-header:has(.logo-ct) { padding-top: 22px; }
+html[data-festa] .lc-estrela { isolation: isolate; }
+.lc-festa { position: absolute; pointer-events: none; }
+.lc-festa > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lc-festa.atras { z-index: -1; }
+.lc-festa-natal { left: 23px; top: -18px; width: 47px; transform: rotate(9deg); }
+.lc-festa-halloween { left: 15px; top: -26px; width: 52px; transform: rotate(-7deg); }
+.lc-festa-ano-novo { left: 28px; top: -28px; width: 25px; transform: rotate(-9deg); }
+.lc-festa-carnaval { left: 2px; top: -30px; width: 77px; }
+.lc-festa-pascoa { left: 16px; top: -38px; width: 49px; }
+.lc-festa-namorados { left: 60px; top: -13px; width: 27px; transform-origin: 50% 80%; animation: lcBate 1.7s ease-in-out infinite; }
+@keyframes lcBate { 0%, 55%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(.97); } 36% { transform: scale(1.09); } }
+.festa-saudacao {
+  display: block; width: max-content; max-width: 100%; margin: 1px auto 0; padding: 3px 13px 4px; border-radius: 999px;
+  font: 700 12.5px/1.35 var(--fonte-titulo); letter-spacing: .01em; color: var(--p-sobre); text-shadow: 0 1px 1px var(--p-sobre-sombra);
+  background: linear-gradient(180deg, var(--p1), var(--p2) 60%, var(--p3)); border: 1px solid var(--p-borda); box-shadow: inset 0 1px 0 var(--gel-topo), 0 3px 10px -4px var(--sombra-cor);
+}
+
+/* Aparência: aviso quando há uma data ligada */
+.ap-festa-anim { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 14px; }
+.ap-festa-anim select {
+  height: 34px; padding: 0 10px; font: inherit; font-size: 13.5px; border-radius: 9px; color: var(--texto-forte); background-color: var(--pop-1);
+  background-image: linear-gradient(180deg, var(--campo-1), var(--campo-2) 45%); border: 1px solid var(--linha-forte); box-shadow: inset 0 1px 2px var(--sombra-campo);
+}
+.ap-festa-anim select:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.ap-festa { margin: 0 0 4px; padding: 9px 12px; border-radius: 12px; background: var(--p-suave); border: 1px solid var(--linha); color: var(--texto); font-size: 13px; }
+
+/* painel: cartões das datas */
+.festas { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; margin: 10px 0 8px; }
+.festa-card {
+  position: relative; display: grid; gap: 2px; justify-items: start; padding: 8px 8px 10px; border-radius: 14px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--texto); background: linear-gradient(180deg, var(--sup-1), var(--sup-2)); border: 1px solid var(--linha-forte);
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.festa-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px -10px var(--sombra-cor); }
+.festa-card:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.festa-card.on { border-color: var(--p2); box-shadow: 0 0 0 2px var(--p-anel); }
+.festa-card b { font-size: 14px; color: var(--texto-forte); margin-top: 4px; }
+.festa-card small { font-size: 11.5px; color: var(--suave); }
+.festa-card .ap-tag { position: absolute; top: 12px; right: 12px; }
+.fc-ceu {
+  position: relative; width: 100%; height: 66px; border-radius: 10px; overflow: hidden; display: grid; place-items: center;
+  background: radial-gradient(120% 70% at 50% 118%, var(--fc-onda) 0 44%, transparent 46%), linear-gradient(180deg, var(--fc-1), var(--fc-2));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), inset 0 -3px 0 var(--fc-p);
+}
+.fc-desenho { width: 46px; display: block; }
+.fc-desenho > svg { display: block; width: 100%; height: auto; }

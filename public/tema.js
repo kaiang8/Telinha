@@ -15,6 +15,17 @@
     { id: 'sakura', nome: 'Sakura', principal: '#d9488b', destaque: '#62bff0' },
     { id: 'rubi', nome: 'Rubi', principal: '#cf2638', destaque: '#98a6b5' },
   ];
+  // Datas comemorativas: o admin liga uma e todo mundo vê estas cores no lugar da paleta de cada
+  // um (o resto da decoração fica no app.js). Halloween e Ano Novo são de noite: sempre escuros.
+  const FESTAS = [
+    { id: 'ano-novo', nome: 'Ano Novo', principal: '#e5b23a', destaque: '#6a7cff', ceu: 232, modo: 'escuro', sobreEscuro: true },
+    { id: 'carnaval', nome: 'Carnaval', principal: '#7b3df0', destaque: '#f5b400', ceu: 268 },
+    { id: 'pascoa', nome: 'Páscoa', principal: '#9466d6', destaque: '#f2b33d', ceu: 318 },
+    { id: 'namorados', nome: 'Dia dos Namorados', principal: '#dc3a6d', destaque: '#ff7d5c', ceu: 346 },
+    { id: 'halloween', nome: 'Halloween', principal: '#f07318', destaque: '#8a4cf0', ceu: 268, modo: 'escuro', sobreEscuro: true },
+    { id: 'natal', nome: 'Natal', principal: '#cf2a3d', destaque: '#1f9a57', ceu: 206 },
+  ];
+  const festaPorId = (id) => FESTAS.find((f) => f.id === id) || null;
   const PADRAO = { modo: 'claro', paleta: 'ceu', principal: '#1d93df', destaque: '#46b62b' };
   const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -71,17 +82,19 @@
   const ehEscuro = (cfg) => cfg.modo === 'escuro' || (cfg.modo === 'auto' && !!midiaEscura?.matches);
 
   // ---------- todas as cores do visual ----------
-  function gerar(entrada) {
+  // festa: id de uma data comemorativa ligada pelo admin (as cores dela valem no lugar da paleta)
+  function gerar(entrada, festa = null) {
     const cfg = validar(entrada);
-    const pal = cfg.paleta === 'propria'
+    const fe = festaPorId(festa);
+    const pal = fe || (cfg.paleta === 'propria'
       ? { principal: cfg.principal, destaque: cfg.destaque }
-      : PALETAS.find((p) => p.id === cfg.paleta);
+      : PALETAS.find((p) => p.id === cfg.paleta));
     const P = paraHsl(pal.principal);
     const D = paraHsl(pal.destaque);
-    const esc = ehEscuro(cfg);
+    const esc = fe?.modo === 'escuro' || ehEscuro(cfg);
     const hc = pal.ceu ?? P.h; // tom do céu
     const k = P.s < 15 ? 0.15 : 1; // cor principal cinza: céu quase neutro
-    const claroDemais = luminancia(pal.principal) > 0.45;
+    const claroDemais = fe?.sobreEscuro ?? luminancia(pal.principal) > 0.45; // letra escura em cima do botão
 
     const v = {
       // gel da cor principal
@@ -153,17 +166,20 @@
       '--verde-faixa-1': esc ? 'rgba(120, 220, 90, .14)' : 'rgba(167, 232, 132, .32)',
       '--verde-faixa-2': esc ? 'rgba(120, 220, 90, .05)' : 'rgba(167, 232, 132, .14)',
     };
-    return { escuro: esc, cfg, vars: v };
+    return { escuro: esc, cfg, festa: fe ? fe.id : '', vars: v };
   }
 
   // ---------- aplicar ----------
   let atual = PADRAO;
+  let festaAtual = null;
   const ouvintes = [];
   function aplicar(entrada) {
-    const g = gerar(entrada);
+    const g = gerar(entrada, festaAtual);
     const raiz = document.documentElement;
     for (const [nome, valor] of Object.entries(g.vars)) raiz.style.setProperty(nome, valor);
     raiz.dataset.tema = g.escuro ? 'escuro' : 'claro';
+    if (g.festa) raiz.dataset.festa = g.festa;
+    else delete raiz.dataset.festa;
     raiz.style.colorScheme = g.escuro ? 'dark' : 'light';
     atual = g.cfg;
     for (const fn of ouvintes) {
@@ -172,17 +188,31 @@
     return g;
   }
 
-  function salvo() {
-    try { return JSON.parse(localStorage.getItem('telinha') || '{}').aparencia; } catch { return null; }
+  function lerGuardado() {
+    try { return JSON.parse(localStorage.getItem('telinha') || '{}'); } catch { return {}; }
   }
+  const salvo = () => lerGuardado().aparencia;
 
+  // a última data que o servidor mandou fica guardada: na próxima visita, as cores já abrem certas
+  festaAtual = festaPorId(lerGuardado().festa)?.id || null;
   aplicar(salvo());
+  function definirFesta(id) {
+    const novo = festaPorId(id)?.id || null;
+    if (novo === festaAtual) return false;
+    festaAtual = novo;
+    try { localStorage.setItem('telinha', JSON.stringify({ ...lerGuardado(), festa: novo || '' })); } catch { /* modo anônimo */ }
+    aplicar(atual);
+    return true;
+  }
   // "Igual ao sistema": acompanha quando o Windows troca entre claro e escuro
   midiaEscura?.addEventListener?.('change', () => { if (atual.modo === 'auto') aplicar(atual); });
 
   window.CarasTema = Object.freeze({
     PALETAS: Object.freeze(PALETAS.map((p) => Object.freeze({ ...p }))),
     PADRAO: Object.freeze({ ...PADRAO }),
+    FESTAS: Object.freeze(FESTAS.map((f) => Object.freeze({ ...f }))),
+    festa: () => festaAtual,
+    definirFesta,
     validar,
     gerar,
     aplicar,

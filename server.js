@@ -1591,9 +1591,12 @@ const VERSAO_PROGRAMA = (() => {
 })();
 // O Render informa qual envio do GitHub está no ar (aparece no detalhe da versão)
 const COMMIT = /^[0-9a-f]{7,40}$/i.test(process.env.RENDER_GIT_COMMIT || '') ? process.env.RENDER_GIT_COMMIT.slice(0, 7) : '';
+// datas comemorativas: o admin liga uma e o visual de todo mundo muda (cores, enfeites e animação)
+const FESTAS = new Set(['ano-novo', 'carnaval', 'pascoa', 'namorados', 'halloween', 'natal']);
+const festaAtual = () => (FESTAS.has(data.settings.festa) ? data.settings.festa : '');
 function configPublica() {
   return {
-    serverName: nomeServidor(), needsPassword: precisaSenha(), locked: !!data.settings.locked,
+    serverName: nomeServidor(), needsPassword: precisaSenha(), locked: !!data.settings.locked, festa: festaAtual(),
     ...(VERSAO_PROGRAMA ? { programa: VERSAO_PROGRAMA } : {}),
     ...(COMMIT ? { build: COMMIT } : {}),
     // só se o TURN da Cloudflare está funcionando (nada de senha): ajuda a conferir de fora
@@ -3259,6 +3262,10 @@ async function acaoAdmin(u, body, res, req) {
         data.settings.senhaHash = s ? hashSenha(s.slice(0, 100)) : null;
       }
       if (body.locked !== undefined) data.settings.locked = !!body.locked;
+      if (body.festa !== undefined) {
+        if (body.festa && !FESTAS.has(body.festa)) return json(res, 400, { error: 'Data comemorativa desconhecida' });
+        data.settings.festa = body.festa || null;
+      }
       salvar();
       broadcastConfig();
       return json(res, 200, { ok: true, settings: visaoAdmin().settings });
