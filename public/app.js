@@ -7095,10 +7095,9 @@
     halloween: () => teia() + Array.from({ length: 4 }, (_, i) => particula('fx-morcego', { x: '0px', y: vh(5 + i * 15, 15 + i * 15), t: px(40, 58), ...tempo(15, 25, 3), a: 'fxVoa', o: 0.95 }, MORCEGO)).join(''),
   };
   // Animação: qualquer coisa se mexendo por cima da tela inteira custa processador (em PC sem placa
-  // de vídeo, de 30% para uns 50%). Por isso, de fábrica, ela passa por uns 40 segundos ao abrir o
-  // site, quando o admin liga a data e ao voltar para a janela depois de 15 minutos fora; depois
-  // some devagar. Em Aparência dá para deixar o tempo todo ou desligar.
-  const modoFestaAnim = () => (salvo.festaAnim === false || salvo.festaAnim === 'nunca' ? 'nunca' : salvo.festaAnim === 'sempre' ? 'sempre' : 'abrir');
+  // de vídeo, de 30% para uns 50%). Por isso ela passa por uns 40 segundos ao abrir o site, quando o
+  // admin liga a data e ao voltar para a janela depois de 15 minutos fora; depois some devagar.
+  // No modo leve ela não aparece (CSS).
   const FESTA_DURA = 40000;
   function tocarFx() {
     const fx = $('#festaFx');
@@ -7107,14 +7106,13 @@
     fx.hidden = false;
     fx.classList.remove('acabando');
     FESTA.ultimaVez = Date.now();
-    if (modoFestaAnim() !== 'abrir') return;
     FESTA.timer = setTimeout(() => {
       fx.classList.add('acabando');
       FESTA.timer = setTimeout(() => { fx.hidden = true; }, 2600); // escondida, não gasta nada
     }, FESTA_DURA);
   }
   window.addEventListener('focus', () => {
-    if (FESTA.atual && modoFestaAnim() === 'abrir' && $('#festaFx')?.hidden && Date.now() - (FESTA.ultimaVez || 0) > 15 * 60000) tocarFx();
+    if (FESTA.atual && $('#festaFx')?.hidden && Date.now() - (FESTA.ultimaVez || 0) > 15 * 60000) tocarFx();
   });
   function montarFx() {
     let fx = $('#festaFx');
@@ -7239,9 +7237,11 @@
       d.innerHTML = html;
     }
   }
-  // aoVivo: o admin mudou agora (avisa quem está no site)
+  // id: a data que o servidor mandou. Quem desligou o visual dessa data em Aparência fica com o visual
+  // de sempre (vale só para ela: se o admin trocar de data, a nova aparece). aoVivo: o admin mudou agora.
   function aplicarFesta(id, aoVivo = false) {
-    const novo = FESTA.info[id] ? id : '';
+    FESTA.servidor = FESTA.info[id] ? id : '';
+    const novo = FESTA.servidor && salvo.festaRecusada !== FESTA.servidor ? FESTA.servidor : '';
     const mudou = novo !== FESTA.atual;
     FESTA.atual = novo;
     TEMA?.definirFesta?.(novo);
@@ -7250,7 +7250,6 @@
     montarDeco();
     if (aoVivo && mudou) toast(novo ? `O servidor foi enfeitado: ${FESTA.info[novo].saudacao()}` : 'A decoração da data comemorativa saiu.', 5000);
   }
-  document.body.classList.toggle('sem-festa-anim', modoFestaAnim() === 'nunca');
   // abre com a data que veio da última visita (o tema.js já pintou as cores); o servidor confirma depois
   aplicarFesta(TEMA?.festa?.() || '');
 
@@ -7395,10 +7394,10 @@
     let cfg = TEMA.atual();
     const orbe = (a, b, id = '') => `<span class="orbe"${id ? ` id="${id}"` : ''} style="--a:${esc(a)};--b:${esc(b)}"></span>`;
     const modos = [['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao sistema']];
-    const fe = FESTA.atual ? FESTA.info[FESTA.atual] : null;
-    const feModo = fe ? TEMA.FESTAS?.find((f) => f.id === FESTA.atual)?.modo : '';
+    const fe = FESTA.servidor ? FESTA.info[FESTA.servidor] : null; // só aparece com uma data ligada (é surpresa)
     painel.innerHTML = tituloCfg('aparencia') + `<div class="aparencia" id="aparencia">
-        ${fe ? `<p class="ap-festa">${esc(fe.saudacao())} O admin ligou o visual de ${esc(fe.nome)}: as cores e o fundo ${feModo === 'escuro' ? 'escuro' : 'claro'} dele valem no lugar do seu tema e da sua paleta até ele desligar. A sua escolha abaixo fica guardada para depois.</p>` : ''}
+        ${fe ? `<div class="ap-festa"><label class="av-op"><input type="checkbox" id="apFesta"${FESTA.atual ? ' checked' : ''}> Usar o visual de ${esc(fe.nome)}</label>
+          <p>${esc(fe.saudacao())} O admin enfeitou o servidor: o fundo, as cores e os enfeites da data valem no lugar do seu tema e da sua paleta. Desmarcado, você fica com o visual de sempre (as suas escolhas abaixo).</p></div>` : ''}
         <div><span class="ap-rotulo">Tema</span>
           <div class="segmento" role="radiogroup" aria-label="Tema">
             ${modos.map(([v, n]) => `<label><input type="radio" name="modo" value="${v}"${cfg.modo === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}
@@ -7416,9 +7415,7 @@
         <button type="button" class="btn sm ghost ap-restaurar" id="apRestaurar">Voltar ao padrão</button>
         <div class="ap-leve"><span class="ap-rotulo">Desempenho</span>
           <label class="av-op"><input type="checkbox" id="apLeve"${MODO_LEVE ? ' checked' : ''}> Habilitar modo leve</label>
-          <p>Gasta menos processador e memória: desliga as animações, o efeito de vidro desfocado, os emotes voando, os cartões de aviso por cima do jogo e o replay. Bom para computador mais fraco ou para jogar e conversar ao mesmo tempo.</p>
-          ${FESTA.atual ? `<label class="ap-festa-anim">Animação das datas comemorativas
-            <select id="apFestaAnim">${[['abrir', 'Ao abrir o site (uns 40 segundos)'], ['sempre', 'O tempo todo'], ['nunca', 'Desligada']].map(([v, n]) => `<option value="${v}"${modoFestaAnim() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>
+          <p>Gasta menos processador e memória: desliga as animações, o efeito de vidro desfocado, os emotes voando, os cartões de aviso por cima do jogo e o replay. Bom para computador mais fraco ou para jogar e conversar ao mesmo tempo.</p></div>
       </div>`;
     const caixa = $('#aparencia');
     const aplicar = () => {
@@ -7458,11 +7455,10 @@
       for (const t of S.tiles.values()) atualizarBotaoLance(t);
       if (S.view && chan(S.view)?.type === 'text') rerenderMantendoScroll(); // roleta girando para de girar
     });
-    $('#apFestaAnim')?.addEventListener('change', () => { // só aparece com uma data ligada (é surpresa)
-      salvo.festaAnim = $('#apFestaAnim').value;
-      salvar({ festaAnim: salvo.festaAnim });
-      document.body.classList.toggle('sem-festa-anim', salvo.festaAnim === 'nunca');
-      if (salvo.festaAnim !== 'nunca') tocarFx(); // mostra na hora como vai ficar
+    $('#apFesta')?.addEventListener('change', (e) => {
+      salvo.festaRecusada = e.target.checked ? '' : FESTA.servidor;
+      salvar({ festaRecusada: salvo.festaRecusada });
+      aplicarFesta(FESTA.servidor);
     });
     $('#apRestaurar').addEventListener('click', () => {
       cfg = { ...TEMA.PADRAO };
@@ -9449,7 +9445,7 @@
           ${cartao('', 'Normal', 'sem data comemorativa', '<svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.6 4.1 1.7 5.6 8 0 4.6-5.6 8-4.1 1.7-9-2.6-2.6-3Z" fill="#ffd23f" stroke="#e0a400" stroke-width="1"/></svg>')}
           ${Object.entries(FESTA.info).map(([id, f]) => cartao(id, f.nome, f.quando, figura(FIGURA_DO_CARTAO[id]))).join('')}
         </div>
-        <p class="muted small">Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros; Páscoa, Dia dos Namorados e Carnaval claros. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; cada um pode deixar o tempo todo ou desligar em Configurações → Aparência. No modo leve, ficam só as cores, o enfeite e a saudação.</p></div>`;
+        <p class="muted small">Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros; Páscoa, Dia dos Namorados e Carnaval claros. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; no modo leve ela não aparece. Quem não quiser o visual da data pode desligar só para si em Configurações → Aparência.</p></div>`;
   }
   function abaServidor(d) {
     const st = d.settings;

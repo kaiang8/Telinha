@@ -837,9 +837,12 @@ DICAS
     volta quando a data sai). Fica ligado até o admin trocar ou clicar em
     "Normal". A animação passa por uns 40 segundos ao abrir o site (ou
     ao voltar depois de 15 minutos fora) e some devagar, porque algo
-    se mexendo por cima da tela inteira gasta processador; cada um
-    escolhe em Configurações → Aparência: ao abrir, o tempo todo ou
-    desligada. No modo leve, fica sem animação.
+    se mexendo por cima da tela inteira gasta processador; no modo
+    leve ela não aparece. Quem não quiser o visual da data desmarca
+    "Usar o visual de ..." em Configurações → Aparência e fica com o
+    visual de sempre (vale só para aquela data: se o admin ligar
+    outra, ela aparece). A opção só existe com uma data ligada, para
+    não estragar a surpresa.
   - DJ (bot de música): numa sala de voz, .play <nome ou link>.
     Cada pessoa toca o vídeo direto do YouTube, no player oficial que
     aparece no cartão do DJ, todos no mesmo ponto da música (o olho
