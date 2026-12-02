@@ -7417,8 +7417,8 @@
         <div class="ap-leve"><span class="ap-rotulo">Desempenho</span>
           <label class="av-op"><input type="checkbox" id="apLeve"${MODO_LEVE ? ' checked' : ''}> Habilitar modo leve</label>
           <p>Gasta menos processador e memória: desliga as animações, o efeito de vidro desfocado, os emotes voando, os cartões de aviso por cima do jogo e o replay. Bom para computador mais fraco ou para jogar e conversar ao mesmo tempo.</p>
-          <label class="ap-festa-anim">Animação das datas comemorativas
-            <select id="apFestaAnim">${[['abrir', 'Ao abrir o site (uns 40 segundos)'], ['sempre', 'O tempo todo'], ['nunca', 'Desligada']].map(([v, n]) => `<option value="${v}"${modoFestaAnim() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
+          ${FESTA.atual ? `<label class="ap-festa-anim">Animação das datas comemorativas
+            <select id="apFestaAnim">${[['abrir', 'Ao abrir o site (uns 40 segundos)'], ['sempre', 'O tempo todo'], ['nunca', 'Desligada']].map(([v, n]) => `<option value="${v}"${modoFestaAnim() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>
       </div>`;
     const caixa = $('#aparencia');
     const aplicar = () => {
@@ -7458,7 +7458,7 @@
       for (const t of S.tiles.values()) atualizarBotaoLance(t);
       if (S.view && chan(S.view)?.type === 'text') rerenderMantendoScroll(); // roleta girando para de girar
     });
-    $('#apFestaAnim').addEventListener('change', () => {
+    $('#apFestaAnim')?.addEventListener('change', () => { // só aparece com uma data ligada (é surpresa)
       salvo.festaAnim = $('#apFestaAnim').value;
       salvar({ festaAnim: salvo.festaAnim });
       document.body.classList.toggle('sem-festa-anim', salvo.festaAnim === 'nunca');
@@ -8258,8 +8258,7 @@
   // ================= Botões fixos =================
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
-    { v: '1.4.12', data: '02/12', nome: 'Datas comemorativas', itens: [
-      { t: 'Datas comemorativas: o admin liga Natal, Ano Novo, Carnaval, Páscoa, Dia dos Namorados ou Halloween e o visual de todo mundo muda na hora: fundo e cores da data, figuras (abóboras, meia de Natal, coelhinho, taças, cupido, sombrinha de frevo…), pisca-pisca e varais, enfeite na estrela do logo, saudação e uma animação. A animação passa por uns 40 segundos ao abrir o site; em Configurações → Aparência dá para deixar o tempo todo ou desligar.' },
+    { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
       { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },
       { t: 'O jogador 2 (jogar na tela de quem transmite) saiu do programa. A sala Jogatina continua, como as outras salas.', p: true },
@@ -8322,7 +8321,7 @@
   const NV_RECURSOS = [
     { icone: 'chat', titulo: 'Conversar', itens: ['Canais de texto', 'Respostas, reações e menções', 'Editar e apagar as suas mensagens', 'Imagens e GIFs', 'Mensagens privadas', 'Buscar, fixar e enquetes', 'Spoiler e prévia de links'] },
     { icone: 'screen', titulo: 'Salas de tela', itens: ['Compartilhar a tela em grupo', 'Assistir junto', 'Câmera (no programa)', 'Voz e apertar-pra-falar', 'Caneta por cima da tela', 'Soundboard e som de entrada', 'Replay: salvar os últimos 30 s'] },
-    { icone: 'controle', titulo: 'No dia a dia', itens: ['Avisos quando te chamam', 'Datas comemorativas (Natal, Carnaval…)', 'Jogando agora (no programa)', 'Roleta de sorteio e X1 Otário?', 'Status: ausente e não perturbe', 'Jogo mais jogado do mês', 'Modo leve', 'Temas e cores', 'Visual do perfil: nome, foto/GIF e cartão'] },
+    { icone: 'controle', titulo: 'No dia a dia', itens: ['Avisos quando te chamam', 'Jogando agora (no programa)', 'Roleta de sorteio e X1 Otário?', 'Status: ausente e não perturbe', 'Jogo mais jogado do mês', 'Modo leve', 'Temas e cores', 'Visual do perfil: nome, foto/GIF e cartão'] },
   ];
   const NV = { aba: 'mudou', abertos: new Set([0]) };
   const versaoAtualNv = () => NV_MUDOU[0].v;
