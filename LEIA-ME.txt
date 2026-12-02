@@ -828,9 +828,12 @@ DICAS
     sozinho" desmarcado faz toda tela nova começar parada.
   - Datas comemorativas: Painel de admin → Datas. Um clique troca o
     visual de todo mundo na hora (as cores, um enfeite na estrela do
-    logo, uma saudação embaixo dele e uma animação: neve, confete,
-    ovinhos, corações, morcegos ou fogos). Halloween e Ano Novo deixam
-    todos no tema escuro. Fica ligado até o admin trocar ou clicar em
+    logo, uma saudação embaixo dele, enfeites fixos como pisca-pisca,
+    teias e serpentinas, uma estampa no fundo dos painéis e uma
+    animação: neve, confete, ovinhos, corações, morcegos ou fogos).
+    Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros;
+    Páscoa, Namorados e Carnaval claros (o claro/escuro de cada um
+    volta quando a data sai). Fica ligado até o admin trocar ou clicar em
     "Normal". A animação passa por uns 40 segundos ao abrir o site (ou
     ao voltar depois de 15 minutos fora) e some devagar, porque algo
     se mexendo por cima da tela inteira gasta processador; cada um

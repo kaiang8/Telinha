@@ -15,15 +15,20 @@
     { id: 'sakura', nome: 'Sakura', principal: '#d9488b', destaque: '#62bff0' },
     { id: 'rubi', nome: 'Rubi', principal: '#cf2638', destaque: '#98a6b5' },
   ];
-  // Datas comemorativas: o admin liga uma e todo mundo vê estas cores no lugar da paleta de cada
-  // um (o resto da decoração fica no app.js). Halloween e Ano Novo são de noite: sempre escuros.
+  // Datas comemorativas: o admin liga uma e todo mundo vê este visual no lugar do de cada um (o
+  // resto da decoração fica no app.js). Cada data tem o fundo fixo dela, claro ou escuro.
+  //   k: quanto de cor os painéis e o céu levam (1 = normal); vars: cores trocadas à mão
   const FESTAS = [
-    { id: 'ano-novo', nome: 'Ano Novo', principal: '#e5b23a', destaque: '#6a7cff', ceu: 232, modo: 'escuro', sobreEscuro: true },
-    { id: 'carnaval', nome: 'Carnaval', principal: '#7b3df0', destaque: '#f5b400', ceu: 268 },
-    { id: 'pascoa', nome: 'Páscoa', principal: '#9466d6', destaque: '#f2b33d', ceu: 318 },
-    { id: 'namorados', nome: 'Dia dos Namorados', principal: '#dc3a6d', destaque: '#ff7d5c', ceu: 346 },
-    { id: 'halloween', nome: 'Halloween', principal: '#f07318', destaque: '#8a4cf0', ceu: 268, modo: 'escuro', sobreEscuro: true },
-    { id: 'natal', nome: 'Natal', principal: '#cf2a3d', destaque: '#1f9a57', ceu: 206 },
+    { id: 'ano-novo', nome: 'Ano Novo', principal: '#e5b23a', destaque: '#5b6cff', ceu: 228, modo: 'escuro', k: 1.35, sobreEscuro: true },
+    { id: 'carnaval', nome: 'Carnaval', principal: '#8a3ffc', destaque: '#ff3d9a', ceu: 286, modo: 'claro', k: 1.2,
+      vars: { '--ceu-alto': '#b8f1ff', '--ceu': '#cdb4ff', '--ceu-fundo': '#ff9ed4', '--lateral-1': 'rgba(255, 255, 255, .86)', '--lateral-2': 'hsla(286, 95%, 95%, .74)',
+        '--vidro-1': 'rgba(255, 255, 255, .86)', '--vidro-2': 'hsla(196, 95%, 95%, .72)' } },
+    { id: 'pascoa', nome: 'Páscoa', principal: '#9a6ad8', destaque: '#f5a3c7', ceu: 160, modo: 'claro',
+      vars: { '--lateral-1': 'hsla(300, 85%, 98%, .9)', '--lateral-2': 'hsla(300, 70%, 93%, .78)', '--vidro-1': 'hsla(48, 100%, 98%, .88)', '--vidro-2': 'hsla(48, 95%, 93%, .74)' } },
+    { id: 'namorados', nome: 'Dia dos Namorados', principal: '#e0334f', destaque: '#ff8fab', ceu: 345, modo: 'claro', k: 1.15,
+      vars: { '--lateral-1': 'hsla(345, 100%, 98%, .9)', '--lateral-2': 'hsla(345, 90%, 93%, .78)', '--vidro-1': 'hsla(345, 100%, 98.5%, .88)', '--vidro-2': 'hsla(345, 85%, 95%, .76)' } },
+    { id: 'halloween', nome: 'Halloween', principal: '#f07318', destaque: '#8a4cf0', ceu: 272, modo: 'escuro', k: 1.6, sobreEscuro: true },
+    { id: 'natal', nome: 'Natal', principal: '#1f9150', destaque: '#e2b13c', ceu: 354, modo: 'escuro', k: 1.55 },
   ];
   const festaPorId = (id) => FESTAS.find((f) => f.id === id) || null;
   const PADRAO = { modo: 'claro', paleta: 'ceu', principal: '#1d93df', destaque: '#46b62b' };
@@ -91,9 +96,9 @@
       : PALETAS.find((p) => p.id === cfg.paleta));
     const P = paraHsl(pal.principal);
     const D = paraHsl(pal.destaque);
-    const esc = fe?.modo === 'escuro' || ehEscuro(cfg);
+    const esc = fe ? fe.modo === 'escuro' : ehEscuro(cfg); // a data tem o fundo dela
     const hc = pal.ceu ?? P.h; // tom do céu
-    const k = P.s < 15 ? 0.15 : 1; // cor principal cinza: céu quase neutro
+    const k = fe?.k ?? (P.s < 15 ? 0.15 : 1); // cor principal cinza: céu quase neutro
     const claroDemais = fe?.sobreEscuro ?? luminancia(pal.principal) > 0.45; // letra escura em cima do botão
 
     const v = {
@@ -166,6 +171,7 @@
       '--verde-faixa-1': esc ? 'rgba(120, 220, 90, .14)' : 'rgba(167, 232, 132, .32)',
       '--verde-faixa-2': esc ? 'rgba(120, 220, 90, .05)' : 'rgba(167, 232, 132, .14)',
     };
+    if (fe?.vars) Object.assign(v, fe.vars);
     return { escuro: esc, cfg, festa: fe ? fe.id : '', vars: v };
   }
 

@@ -7144,6 +7144,77 @@
       sd.textContent = FESTA.info[id].saudacao();
     }
   }
+  // ================= Datas comemorativas: enfeites fixos (sem animação, não gastam processador) =================
+  // varal pendurado: lâmpadas (pisca-pisca), corações, ovinhos ou estrelas, num fio com 4 barrigas
+  function varal(tipo, w) {
+    const sag = w / 4;
+    let fio = 'M0 3';
+    const pts = [];
+    for (let i = 0; i < 4; i++) {
+      const x0 = i * sag;
+      fio += `Q${n1(x0 + sag / 2)} 15 ${n1(x0 + sag)} 3`;
+      for (const t of [0.22, 0.5, 0.78]) pts.push([x0 + sag * t, 3 + 2 * (1 - t) * t * 12]);
+    }
+    const cores = {
+      pisca: ['#ff4b4b', '#ffd23f', '#3ddc84', '#4ba3ff', '#ff7ad9'],
+      coracoes: ['#ff4f86', '#e23d73', '#ff94b6'],
+      ovos: ['#f7c3d8', '#c4e4f7', '#d3efc0', '#fbe39e', '#e1cff6'],
+      estrelas: ['#ffd66b', '#fff0be', '#e5b23a'],
+    }[tipo];
+    const item = ([x, y], i) => {
+      const c = cores[i % cores.length];
+      x = n1(x); y = n1(y);
+      if (tipo === 'pisca') return `<circle cx="${x}" cy="${y + 6}" r="8" fill="${c}" opacity=".28"/><rect x="${x - 2}" y="${y - 1}" width="4" height="3.2" rx=".8" fill="#2c3b30"/><ellipse cx="${x}" cy="${y + 6.2}" rx="3.3" ry="4.6" fill="${c}"/><ellipse cx="${x - 1}" cy="${y + 4.6}" rx="1" ry="1.6" fill="#fff" opacity=".7"/>`;
+      if (tipo === 'coracoes') return `<path d="M${x} ${y}V${y + 3}" stroke="rgba(160,40,80,.5)" stroke-width=".8"/><g transform="translate(${x} ${y + 8}) scale(.55)"><path d="M0 9C-6 4.4-9 1-9-2.6-9-5.2-7-7-4.6-7-2.8-7-1.2-6 0-4.4 1.2-6 2.8-7 4.6-7 7-7 9-5.2 9-2.6 9 1 6 4.4 0 9Z" fill="${c}"/></g>`;
+      if (tipo === 'ovos') return `<path d="M${x} ${y}V${y + 2.5}" stroke="rgba(120,90,140,.45)" stroke-width=".8"/><ellipse cx="${x}" cy="${y + 7.5}" rx="3.8" ry="5" fill="${c}" stroke="rgba(255,255,255,.9)" stroke-width=".8"/><path d="M${x - 3.6} ${y + 7.6}l1.2-1 1.2 1 1.2-1 1.2 1 1.2-1 1.2 1" fill="none" stroke="#fff" stroke-width=".9"/>`;
+      return `<path d="M${x} ${y}V${y + 3}" stroke="rgba(255,214,107,.6)" stroke-width=".8"/><path transform="translate(${x} ${y + 8})" d="M0-5 1.5-1.6 5.2-1.5 2.3.8 3.3 4.4 0 2.3-3.3 4.4-2.3.8-5.2-1.5-1.5-1.6Z" fill="${c}"/>`;
+    };
+    const corFio = { pisca: '#1f3a28', coracoes: 'rgba(180,60,100,.55)', ovos: 'rgba(150,120,170,.5)', estrelas: 'rgba(255,214,107,.55)' }[tipo];
+    return `<svg viewBox="0 0 ${w} 24" width="${w}" height="24"><path d="${fio}" fill="none" stroke="${corFio}" stroke-width="1.3"/>${pts.map(item).join('')}</svg>`;
+  }
+  // teia num canto (de cima, à esquerda; à direita é a mesma espelhada no CSS)
+  function teiaDeCanto(t) {
+    const angs = [0, 22.5, 45, 67.5, 90].map((g) => (g * Math.PI) / 180);
+    const pt = (a, r) => `${n1(Math.cos(a) * r)} ${n1(Math.sin(a) * r)}`;
+    let d = angs.map((a) => `M0 0L${pt(a, t)}`).join('');
+    for (const r of [t * 0.22, t * 0.44, t * 0.68, t * 0.92]) {
+      for (let i = 0; i < angs.length - 1; i++) d += `M${pt(angs[i], r)}Q${pt((angs[i] + angs[i + 1]) / 2, r * 0.84)} ${pt(angs[i + 1], r)}`;
+    }
+    return `<svg viewBox="0 0 ${t} ${t}" width="${t}" height="${t}"><path d="${d}" fill="none" stroke="rgba(235,225,255,.38)" stroke-width="1"/></svg>`;
+  }
+  // serpentinas caindo (Carnaval)
+  const serpentinas = (cores) => `<svg viewBox="0 0 70 90" width="70" height="90">${cores.map((c, i) => {
+    const x = 10 + i * 18;
+    return `<path d="M${x} 0c8 8-8 14 0 22s-8 14 0 22 8 14 0 22" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
+  }).join('')}</svg>`;
+  // bolas de Natal penduradas (barra da esquerda)
+  const bolasDeNatal = () => `<svg viewBox="0 0 66 110" width="66" height="110"><defs>${['#e8323f', '#22a35a', '#e5b23a'].map((c, i) => `<radialGradient id="fxBola${i}" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></radialGradient>`).join('')}</defs>${[[16, 52, 9], [36, 82, 11], [52, 40, 8]].map(([x, fio, r], i) => `<path d="M${x} 0V${fio - r}" stroke="rgba(255,230,160,.55)" stroke-width="1"/><rect x="${x - 3}" y="${fio - r - 3}" width="6" height="4" rx="1" fill="#d8b44a"/><circle cx="${x}" cy="${fio}" r="${r}" fill="url(#fxBola${i})"/>`).join('')}</svg>`;
+  // onde vai cada enfeite: cabeça da barra lateral (com o logo), topo da lista de membros e a barra da esquerda
+  const DECO = {
+    natal: { cabeca: () => `<i class="fd fd-varal">${varal('pisca', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('pisca', 244)}</i>`, barra: () => `<i class="fd fd-bolas">${bolasDeNatal()}</i>` },
+    halloween: { cabeca: () => `<i class="fd fd-teia-e">${teiaDeCanto(74)}</i><i class="fd fd-teia-d">${teiaDeCanto(66)}</i>`, membros: () => `<i class="fd fd-teia-membros">${teiaDeCanto(84)}</i>` },
+    'ano-novo': { cabeca: () => `<i class="fd fd-varal">${varal('estrelas', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('estrelas', 244)}</i>` },
+    namorados: { cabeca: () => `<i class="fd fd-varal">${varal('coracoes', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('coracoes', 244)}</i>` },
+    pascoa: { cabeca: () => `<i class="fd fd-varal">${varal('ovos', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('ovos', 244)}</i>` },
+    carnaval: {
+      cabeca: () => `<i class="fd fd-serp-e">${serpentinas(['#ff3d7f', '#ffb800', '#2f8cff'])}</i><i class="fd fd-serp-d">${serpentinas(['#18c37e', '#a05cff', '#ff7a1a'])}</i>`,
+      membros: () => `<i class="fd fd-serp-membros">${serpentinas(['#ffb800', '#ff3d7f', '#18c37e'])}</i>`,
+    },
+  };
+  function montarDeco() {
+    const id = FESTA.atual;
+    const lugares = { cabeca: document.querySelector('.sidebar-header'), membros: document.querySelector('.main-body'), barra: document.querySelector('.rail') };
+    for (const [onde, el] of Object.entries(lugares)) {
+      if (!el) continue;
+      let d = el.querySelector(':scope > .festa-deco');
+      const html = id && DECO[id]?.[onde] ? DECO[id][onde]() : '';
+      if (!html) { d?.remove(); continue; }
+      if (d?.dataset.f === id) continue;
+      if (!d) { d = document.createElement('div'); d.className = `festa-deco fd-${onde}`; d.setAttribute('aria-hidden', 'true'); el.appendChild(d); }
+      d.dataset.f = id;
+      d.innerHTML = html;
+    }
+  }
   // aoVivo: o admin mudou agora (avisa quem está no site)
   function aplicarFesta(id, aoVivo = false) {
     const novo = FESTA.info[id] ? id : '';
@@ -7152,6 +7223,7 @@
     TEMA?.definirFesta?.(novo);
     montarFx();
     enfeitarLogo();
+    montarDeco();
     if (aoVivo && mudou) toast(novo ? `O servidor foi enfeitado: ${FESTA.info[novo].saudacao()}` : 'A decoração da data comemorativa saiu.', 5000);
   }
   document.body.classList.toggle('sem-festa-anim', modoFestaAnim() === 'nunca');
@@ -7300,9 +7372,9 @@
     const orbe = (a, b, id = '') => `<span class="orbe"${id ? ` id="${id}"` : ''} style="--a:${esc(a)};--b:${esc(b)}"></span>`;
     const modos = [['claro', 'Claro'], ['escuro', 'Escuro'], ['auto', 'Igual ao sistema']];
     const fe = FESTA.atual ? FESTA.info[FESTA.atual] : null;
-    const feEscura = fe && TEMA.FESTAS?.find((f) => f.id === FESTA.atual)?.modo === 'escuro';
+    const feModo = fe ? TEMA.FESTAS?.find((f) => f.id === FESTA.atual)?.modo : '';
     painel.innerHTML = tituloCfg('aparencia') + `<div class="aparencia" id="aparencia">
-        ${fe ? `<p class="ap-festa">${esc(fe.saudacao())} O admin ligou o visual de ${esc(fe.nome)}: as cores dele valem no lugar da sua paleta${feEscura ? ' (e no tema escuro)' : ''} até ele desligar. A sua escolha abaixo fica guardada para depois.</p>` : ''}
+        ${fe ? `<p class="ap-festa">${esc(fe.saudacao())} O admin ligou o visual de ${esc(fe.nome)}: as cores e o fundo ${feModo === 'escuro' ? 'escuro' : 'claro'} dele valem no lugar do seu tema e da sua paleta até ele desligar. A sua escolha abaixo fica guardada para depois.</p>` : ''}
         <div><span class="ap-rotulo">Tema</span>
           <div class="segmento" role="radiogroup" aria-label="Tema">
             ${modos.map(([v, n]) => `<label><input type="radio" name="modo" value="${v}"${cfg.modo === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}
@@ -9354,7 +9426,7 @@
           ${cartao('', 'Normal', 'sem data comemorativa', '<svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.6 4.1 1.7 5.6 8 0 4.6-5.6 8-4.1 1.7-9-2.6-2.6-3Z" fill="#ffd23f" stroke="#e0a400" stroke-width="1"/></svg>')}
           ${Object.entries(FESTA.info).map(([id, f]) => cartao(id, f.nome, f.quando, ENFEITES[id])).join('')}
         </div>
-        <p class="muted small">Halloween e Ano Novo deixam todo mundo no tema escuro. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; cada um pode deixar o tempo todo ou desligar em Configurações → Aparência. No modo leve, ficam só as cores, o enfeite e a saudação.</p></div>`;
+        <p class="muted small">Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros; Páscoa, Dia dos Namorados e Carnaval claros. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; cada um pode deixar o tempo todo ou desligar em Configurações → Aparência. No modo leve, ficam só as cores, o enfeite e a saudação.</p></div>`;
   }
   function abaServidor(d) {
     const st = d.settings;

@@ -268,7 +268,7 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .sidebar {
   width: 250px; flex: none; display: flex; flex-direction: column; min-height: 0;
   border-radius: var(--raio-painel); overflow: hidden;
-  background: linear-gradient(180deg, var(--lateral-1), var(--lateral-2));
+  background: var(--estampa, none), linear-gradient(180deg, var(--lateral-1), var(--lateral-2));
   border: 1px solid var(--borda-vidro); box-shadow: inset 0 1px 0 var(--realce), var(--sombra);
 }
 .sidebar-header {
@@ -372,7 +372,7 @@ html:not([data-tema="escuro"]) .ap-name > span:first-child { filter: brightness(
 .main {
   flex: 1; display: flex; flex-direction: column; min-width: 0;
   border-radius: var(--raio-painel); overflow: hidden;
-  background: linear-gradient(180deg, var(--vidro-1), var(--vidro-2));
+  background: var(--estampa, none), linear-gradient(180deg, var(--vidro-1), var(--vidro-2));
   border: 1px solid var(--borda-vidro); box-shadow: inset 0 1px 0 var(--realce), var(--sombra);
 }
 .main-header {
@@ -1939,11 +1939,11 @@ body.leve .nm { animation: none !important; }
    do céu. Fica igual ao desfoque ao vivo, mas sem refazer o desfoque a cada quadro. */
 html.vidro-pronto body:not(.leve) .sidebar {
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: linear-gradient(180deg, var(--lateral-1), var(--lateral-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
+  background: var(--estampa, none), linear-gradient(180deg, var(--lateral-1), var(--lateral-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
 }
 html.vidro-pronto body:not(.leve) .main {
   -webkit-backdrop-filter: none; backdrop-filter: none;
-  background: linear-gradient(180deg, var(--vidro-1), var(--vidro-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
+  background: var(--estampa, none), linear-gradient(180deg, var(--vidro-1), var(--vidro-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
 }
 /* janela sem foco (minimizada, atrás de um jogo): os enfeites param até ela voltar */
 body.sem-foco :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *), body.sem-foco .mf-brilho::before { animation-play-state: paused !important; }
@@ -2058,3 +2058,38 @@ html[data-festa] .lc-estrela { isolation: isolate; }
 }
 .fc-desenho { width: 46px; display: block; }
 .fc-desenho > svg { display: block; width: 100%; height: auto; }
+
+/* estampa de fundo de cada data (atrás do texto dos painéis) */
+html[data-festa="natal"] { --estampa: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22170%22 height=%22170%22 viewBox=%220 0 170 170%22 fill=%22none%22%3E%3Cpath d=%22M30.0 34.0l7.0 0.0M30.0 34.0l3.5 6.1M30.0 34.0l-3.5 6.1M30.0 34.0l-7.0 0.0M30.0 34.0l-3.5 -6.1M30.0 34.0l3.5 -6.1%22 stroke=%22rgba(255,255,255,0.13)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M118.0 22.0l5.0 0.0M118.0 22.0l2.5 4.3M118.0 22.0l-2.5 4.3M118.0 22.0l-5.0 0.0M118.0 22.0l-2.5 -4.3M118.0 22.0l2.5 -4.3%22 stroke=%22rgba(255,255,255,0.1)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M80.0 98.0l9.0 0.0M80.0 98.0l4.5 7.8M80.0 98.0l-4.5 7.8M80.0 98.0l-9.0 0.0M80.0 98.0l-4.5 -7.8M80.0 98.0l4.5 -7.8%22 stroke=%22rgba(255,255,255,0.11)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M150.0 128.0l6.0 0.0M150.0 128.0l3.0 5.2M150.0 128.0l-3.0 5.2M150.0 128.0l-6.0 0.0M150.0 128.0l-3.0 -5.2M150.0 128.0l3.0 -5.2%22 stroke=%22rgba(255,255,255,0.12)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M22.0 140.0l5.0 0.0M22.0 140.0l2.5 4.3M22.0 140.0l-2.5 4.3M22.0 140.0l-5.0 0.0M22.0 140.0l-2.5 -4.3M22.0 140.0l2.5 -4.3%22 stroke=%22rgba(255,255,255,0.09)%22 stroke-width=%221.6%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%2262%22 cy=%2258%22 r=%221.6%22 fill=%22rgba(255,255,255,.14)%22/%3E%3Ccircle cx=%22138%22 cy=%2274%22 r=%221.3%22 fill=%22rgba(255,255,255,.12)%22/%3E%3Ccircle cx=%22104%22 cy=%22154%22 r=%221.6%22 fill=%22rgba(255,255,255,.12)%22/%3E%3Ccircle cx=%2244%22 cy=%22104%22 r=%221.2%22 fill=%22rgba(255,255,255,.1)%22/%3E%3C/svg%3E") 0 0 / 170px 170px; }
+html[data-festa="halloween"] { --estampa: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22190%22 height=%22190%22 viewBox=%220 0 190 190%22 fill=%22none%22%3E%3Cpath d=%22M36 36C36.48 38.8 37.2 39.52 40 40C37.2 40.48 36.48 41.2 36 44C35.52 41.2 34.8 40.48 32 40C34.8 39.52 35.52 38.8 36 36Z%22 fill=%22rgba(255,255,255,.12)%22/%3E%3Cpath d=%22M150 107C150.36 109.1 150.9 109.64 153 110C150.9 110.36 150.36 110.9 150 113C149.64 110.9 149.1 110.36 147 110C149.1 109.64 149.64 109.1 150 107Z%22 fill=%22rgba(255,255,255,.1)%22/%3E%3Cpath d=%22M92 156.5C92.42 158.95 93.05 159.58 95.5 160C93.05 160.42 92.42 161.05 92 163.5C91.58 161.05 90.95 160.42 88.5 160C90.95 159.58 91.58 158.95 92 156.5Z%22 fill=%22rgba(255,200,120,.12)%22/%3E%3Ccircle cx=%22120%22 cy=%2230%22 r=%221.4%22 fill=%22rgba(255,255,255,.12)%22/%3E%3Ccircle cx=%2260%22 cy=%22120%22 r=%221.2%22 fill=%22rgba(255,160,70,.16)%22/%3E%3Ccircle cx=%22170%22 cy=%22170%22 r=%221.3%22 fill=%22rgba(255,255,255,.1)%22/%3E%3Cpath transform=%22translate(140 52) scale(.5)%22 d=%22M0-3.2c1.5 0 2.6 1 3 2.3l1.3-3 .3 3.7C9-4 15-6.2 23-3.4c-3 1.5-4 4-3.4 7-2.6-1.6-5.2-1-6.6 1-1.4-2-4-2.6-6-1.4C5.6 6.4 3 8.2 0 8.8-3 8.2-5.6 6.4-7 3.2c-2-1.2-4.6-.6-6 1.4-1.4-2-4-2.6-6.6-1 .6-3-.4-5.5-3.4-7C-15-6.2-9-4-4.6-.4l.3-3.7 1.3 3C-2.6-2.2-1.5-3.2 0-3.2Z%22 fill=%22rgba(0,0,0,.22)%22/%3E%3C/svg%3E") 0 0 / 190px 190px; }
+html[data-festa="ano-novo"] { --estampa: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22150%22 height=%22150%22 viewBox=%220 0 150 150%22 fill=%22none%22%3E%3Cpath d=%22M28 25C28.6 28.5 29.5 29.4 33 30C29.5 30.6 28.6 31.5 28 35C27.4 31.5 26.5 30.6 23 30C26.5 29.4 27.4 28.5 28 25Z%22 fill=%22rgba(255,214,107,.32)%22/%3E%3Cpath d=%22M112 58.5C112.42 60.95 113.05 61.58 115.5 62C113.05 62.42 112.42 63.05 112 65.5C111.58 63.05 110.95 62.42 108.5 62C110.95 61.58 111.58 60.95 112 58.5Z%22 fill=%22rgba(255,240,190,.28)%22/%3E%3Cpath d=%22M64 113.8C64.504 116.74 65.26 117.496 68.2 118C65.26 118.504 64.504 119.26 64 122.2C63.496 119.26 62.74 118.504 59.8 118C62.74 117.496 63.496 116.74 64 113.8Z%22 fill=%22rgba(255,214,107,.26)%22/%3E%3Cpath d=%22M134 129.2C134.336 131.16 134.84 131.664 136.8 132C134.84 132.336 134.336 132.84 134 134.8C133.664 132.84 133.16 132.336 131.2 132C133.16 131.664 133.664 131.16 134 129.2Z%22 fill=%22rgba(255,255,255,.22)%22/%3E%3Ccircle cx=%2284%22 cy=%2222%22 r=%221.4%22 fill=%22rgba(255,214,107,.35)%22/%3E%3Ccircle cx=%2220%22 cy=%2288%22 r=%221.2%22 fill=%22rgba(255,214,107,.3)%22/%3E%3Ccircle cx=%22104%22 cy=%22104%22 r=%221.1%22 fill=%22rgba(255,255,255,.25)%22/%3E%3C/svg%3E") 0 0 / 150px 150px; }
+html[data-festa="namorados"] { --estampa: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22150%22 height=%22150%22 viewBox=%220 0 150 150%22 fill=%22none%22%3E%3Cpath transform=%22translate(30 32) scale(0.9)%22 d=%22M0 9C-6 4.4-9 1-9-2.6-9-5.2-7-7-4.6-7-2.8-7-1.2-6-0-4.4 1.2-6 2.8-7 4.6-7 7-7 9-5.2 9-2.6 9 1 6 4.4 0 9Z%22 fill=%22hsla(345,85%25,58%25,.13)%22/%3E%3Cpath transform=%22translate(110 58) scale(0.6)%22 d=%22M0 9C-6 4.4-9 1-9-2.6-9-5.2-7-7-4.6-7-2.8-7-1.2-6-0-4.4 1.2-6 2.8-7 4.6-7 7-7 9-5.2 9-2.6 9 1 6 4.4 0 9Z%22 fill=%22hsla(345,85%25,58%25,.11)%22/%3E%3Cpath transform=%22translate(66 112) scale(0.75)%22 d=%22M0 9C-6 4.4-9 1-9-2.6-9-5.2-7-7-4.6-7-2.8-7-1.2-6-0-4.4 1.2-6 2.8-7 4.6-7 7-7 9-5.2 9-2.6 9 1 6 4.4 0 9Z%22 fill=%22hsla(330,85%25,62%25,.12)%22/%3E%3Cpath transform=%22translate(132 130) scale(0.5)%22 d=%22M0 9C-6 4.4-9 1-9-2.6-9-5.2-7-7-4.6-7-2.8-7-1.2-6-0-4.4 1.2-6 2.8-7 4.6-7 7-7 9-5.2 9-2.6 9 1 6 4.4 0 9Z%22 fill=%22hsla(345,85%25,58%25,.1)%22/%3E%3Ccircle cx=%2290%22 cy=%2220%22 r=%221.6%22 fill=%22hsla(345,85%25,58%25,.14)%22/%3E%3Ccircle cx=%2222%22 cy=%2292%22 r=%221.4%22 fill=%22hsla(345,85%25,58%25,.12)%22/%3E%3C/svg%3E") 0 0 / 150px 150px; }
+html[data-festa="pascoa"] { --estampa: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22170%22 height=%22170%22 viewBox=%220 0 170 170%22 fill=%22none%22%3E%3Ccircle cx=%2239.0%22 cy=%2236.0%22 r=%223.1%22 fill=%22rgba(255,170,205,.35)%22/%3E%3Ccircle cx=%2235.5%22 cy=%2240.8%22 r=%223.1%22 fill=%22rgba(255,170,205,.35)%22/%3E%3Ccircle cx=%2230.0%22 cy=%2238.9%22 r=%223.1%22 fill=%22rgba(255,170,205,.35)%22/%3E%3Ccircle cx=%2230.0%22 cy=%2233.1%22 r=%223.1%22 fill=%22rgba(255,170,205,.35)%22/%3E%3Ccircle cx=%2235.5%22 cy=%2231.2%22 r=%223.1%22 fill=%22rgba(255,170,205,.35)%22/%3E%3Ccircle cx=%2234%22 cy=%2236%22 r=%222.5%22 fill=%22rgba(255,214,90,.55)%22/%3E%3Cellipse cx=%22120%22 cy=%2240%22 rx=%225.0%22 ry=%226.6%22 transform=%22rotate(-18 120 40)%22 fill=%22rgba(170,215,245,.45)%22/%3E%3Ccircle cx=%22144.2%22 cy=%22120.0%22 r=%222.6%22 fill=%22rgba(196,170,240,.38)%22/%3E%3Ccircle cx=%22141.3%22 cy=%22124.0%22 r=%222.6%22 fill=%22rgba(196,170,240,.38)%22/%3E%3Ccircle cx=%22136.6%22 cy=%22122.5%22 r=%222.6%22 fill=%22rgba(196,170,240,.38)%22/%3E%3Ccircle cx=%22136.6%22 cy=%22117.5%22 r=%222.6%22 fill=%22rgba(196,170,240,.38)%22/%3E%3Ccircle cx=%22141.3%22 cy=%22116.0%22 r=%222.6%22 fill=%22rgba(196,170,240,.38)%22/%3E%3Ccircle cx=%22140%22 cy=%22120%22 r=%222.1%22 fill=%22rgba(255,214,90,.55)%22/%3E%3Cellipse cx=%2260%22 cy=%22124%22 rx=%224.5%22 ry=%225.9%22 transform=%22rotate(14 60 124)%22 fill=%22rgba(255,225,140,.5)%22/%3E%3Cellipse cx=%2296%22 cy=%2292%22 rx=%223.5%22 ry=%224.6%22 transform=%22rotate(-6 96 92)%22 fill=%22rgba(190,232,170,.5)%22/%3E%3C/svg%3E") 0 0 / 170px 170px; }
+html[data-festa="carnaval"] { --estampa: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22150%22 height=%22150%22 viewBox=%220 0 150 150%22 fill=%22none%22%3E%3Crect x=%2290%22 y=%2246%22 width=%225%22 height=%225%22 rx=%221%22 transform=%22rotate(101 90 46)%22 fill=%22rgba(255,61,127,.42)%22/%3E%3Crect x=%2220%22 y=%2226%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(137 20 26)%22 fill=%22rgba(255,184,0,.45)%22/%3E%3Crect x=%2232%22 y=%22101%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(149 32 101)%22 fill=%22rgba(24,195,126,.42)%22/%3E%3Crect x=%2222%22 y=%22137%22 width=%225%22 height=%225%22 rx=%221%22 transform=%22rotate(54 22 137)%22 fill=%22rgba(47,140,255,.42)%22/%3E%3Crect x=%2217%22 y=%2230%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(111 17 30)%22 fill=%22rgba(160,92,255,.42)%22/%3E%3Crect x=%22115%22 y=%2225%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(61 115 25)%22 fill=%22rgba(255,61,127,.42)%22/%3E%3Crect x=%2231%22 y=%22116%22 width=%225%22 height=%225%22 rx=%221%22 transform=%22rotate(15 31 116)%22 fill=%22rgba(255,184,0,.45)%22/%3E%3Crect x=%2239%22 y=%2265%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(161 39 65)%22 fill=%22rgba(24,195,126,.42)%22/%3E%3Crect x=%2223%22 y=%22109%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(12 23 109)%22 fill=%22rgba(47,140,255,.42)%22/%3E%3Crect x=%2264%22 y=%2219%22 width=%225%22 height=%225%22 rx=%221%22 transform=%22rotate(142 64 19)%22 fill=%22rgba(160,92,255,.42)%22/%3E%3Crect x=%2242%22 y=%2282%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(107 42 82)%22 fill=%22rgba(255,61,127,.42)%22/%3E%3Crect x=%2244%22 y=%2238%22 width=%224%22 height=%227%22 rx=%221%22 transform=%22rotate(146 44 38)%22 fill=%22rgba(255,184,0,.45)%22/%3E%3Ccircle cx=%2240%22 cy=%2270%22 r=%222.2%22 fill=%22rgba(255,184,0,.4)%22/%3E%3Ccircle cx=%22118%22 cy=%2220%22 r=%222%22 fill=%22rgba(47,140,255,.4)%22/%3E%3C/svg%3E") 0 0 / 150px 150px; }
+
+/* enfeites fixos: varais, teias, serpentinas e bolas (desenhados no app.js) */
+html[data-festa] .sidebar-header, html[data-festa] .main-body, html[data-festa] .rail { position: relative; }
+.festa-deco { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.festa-deco .fd { position: absolute; display: block; line-height: 0; }
+.festa-deco .fd > svg { display: block; overflow: visible; }
+.fd-cabeca .fd-varal { left: 0; bottom: -13px; }
+.fd-membros .fd-varal-membros { right: 0; top: -3px; }
+.main-body:not(:has(> .members:not([hidden]))) > .fd-membros { display: none; }
+.fd-cabeca .fd-teia-e { left: 0; top: 0; }
+.fd-cabeca .fd-teia-d { right: 0; top: 0; transform: scaleX(-1); }
+.fd-membros .fd-teia-membros { right: 0; top: 0; transform: scaleX(-1); }
+.fd-cabeca .fd-serp-e { left: 4px; top: -6px; }
+.fd-cabeca .fd-serp-d { right: 36px; top: -8px; transform: scaleX(-1); }
+.fd-membros .fd-serp-membros { right: 8px; top: -6px; transform: scaleX(-1); }
+.fd-barra .fd-bolas { left: 0; top: 214px; }
+@media (max-height: 560px) { .fd-barra { display: none; } }
+
+/* cada data com a sua cara */
+html[data-festa="natal"] .main-header { background: linear-gradient(180deg, #24a35d, #157a40); border-bottom-color: rgba(0, 0, 0, .25); }
+html[data-festa="natal"] .main-header, html[data-festa="natal"] .main-header .icon-btn { color: #fff; }
+html[data-festa="carnaval"] .channel.active {
+  background: linear-gradient(90deg, #ff3d7f, #ff9b1a 25%, #ffd400 45%, #18c37e 65%, #2f8cff 82%, #a05cff); border-color: rgba(120, 40, 160, .45);
+}
+/* letras do logo: douradas no Ano Novo, cor de abóbora no Halloween */
+html[data-festa="ano-novo"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) brightness(1.4) contrast(1.1); }
+html[data-festa="halloween"] .logo-ct :is(.lc-letras, .lc-base) { filter: hue-rotate(22deg) saturate(1.25) brightness(1.08); }
