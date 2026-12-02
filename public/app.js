@@ -95,7 +95,11 @@
     pascoa: `<svg viewBox="0 0 60 56">${orelha(20, -13)}${orelha(40, 13)}</svg>`,
     namorados: `<svg viewBox="0 0 40 40"><g transform="translate(0 6) scale(.86)">${formaDeCoracao('#ff4f86')}</g><g transform="translate(23 0) scale(.5)">${formaDeCoracao('#ff94b6')}</g></svg>`,
   };
-  const ENFEITE_ATRAS = new Set(['carnaval', 'pascoa']); // atrás da estrela (plumas e orelhas)
+  const ENFEITE_ATRAS = new Set(['pascoa']); // atrás da estrela (as orelhas)
+  // figuras da data (adesivos recortados, em public/festas): na estrela do logo, no cartão do painel
+  const figura = (nome, attrs = '') => `<img src="festas/${nome}.webp" alt="" draggable="false" decoding="async"${attrs}>`;
+  Object.assign(ENFEITES, { natal: figura('gorro'), pascoa: figura('orelhas'), carnaval: figura('mascara'), namorados: figura('coracao') });
+  const FIGURA_DO_CARTAO = { 'ano-novo': 'tacas', carnaval: 'mascara', pascoa: 'coelho', namorados: 'cupido', halloween: 'abobora', natal: 'gorro' };
 
   const CORES = ['#ffb23f', '#ff9a76', '#ff6b81', '#f78fd3', '#c39bff', '#9fa8ff', '#6cc6ff', '#4fe0d0', '#43d9a3', '#c3e86b'];
 
@@ -7187,18 +7191,38 @@
     const x = 10 + i * 18;
     return `<path d="M${x} 0c8 8-8 14 0 22s-8 14 0 22 8 14 0 22" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`;
   }).join('')}</svg>`;
-  // bolas de Natal penduradas (barra da esquerda)
-  const bolasDeNatal = () => `<svg viewBox="0 0 66 110" width="66" height="110"><defs>${['#e8323f', '#22a35a', '#e5b23a'].map((c, i) => `<radialGradient id="fxBola${i}" cx=".35" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".75"/></radialGradient>`).join('')}</defs>${[[16, 52, 9], [36, 82, 11], [52, 40, 8]].map(([x, fio, r], i) => `<path d="M${x} 0V${fio - r}" stroke="rgba(255,230,160,.55)" stroke-width="1"/><rect x="${x - 3}" y="${fio - r - 3}" width="6" height="4" rx="1" fill="#d8b44a"/><circle cx="${x}" cy="${fio}" r="${r}" fill="url(#fxBola${i})"/>`).join('')}</svg>`;
-  // onde vai cada enfeite: cabeça da barra lateral (com o logo), topo da lista de membros e a barra da esquerda
+  // figura num enfeite fixo: classe com o lugar e o tamanho (no CSS)
+  const fig = (nome, cls) => figura(nome, ` class="fd fd-fig ${cls}"`);
   const DECO = {
-    natal: { cabeca: () => `<i class="fd fd-varal">${varal('pisca', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('pisca', 244)}</i>`, barra: () => `<i class="fd fd-bolas">${bolasDeNatal()}</i>` },
-    halloween: { cabeca: () => `<i class="fd fd-teia-e">${teiaDeCanto(74)}</i><i class="fd fd-teia-d">${teiaDeCanto(66)}</i>`, membros: () => `<i class="fd fd-teia-membros">${teiaDeCanto(84)}</i>` },
-    'ano-novo': { cabeca: () => `<i class="fd fd-varal">${varal('estrelas', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('estrelas', 244)}</i>` },
-    namorados: { cabeca: () => `<i class="fd fd-varal">${varal('coracoes', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('coracoes', 244)}</i>` },
-    pascoa: { cabeca: () => `<i class="fd fd-varal">${varal('ovos', 250)}</i>`, membros: () => `<i class="fd fd-varal-membros">${varal('ovos', 244)}</i>` },
+    natal: {
+      cabeca: () => `<i class="fd fd-varal">${varal('pisca', 250)}</i>${fig('presente', 'fd-logo-d')}`,
+      membros: () => `<i class="fd fd-varal-membros">${varal('pisca', 244)}</i>${fig('meia', 'fd-canto')}`,
+      barra: () => fig('bolas', 'fd-pendurado'),
+    },
+    halloween: {
+      cabeca: () => `<i class="fd fd-teia-e">${teiaDeCanto(74)}</i><i class="fd fd-teia-d">${teiaDeCanto(66)}</i>${fig('morcego', 'fd-logo-voa')}${fig('abobora-pequena', 'fd-logo-d')}`,
+      membros: () => `<i class="fd fd-teia-membros">${teiaDeCanto(84)}</i>${fig('fantasma', 'fd-canto-2')}${fig('abobora', 'fd-canto')}`,
+      barra: () => fig('abobora-pequena', 'fd-barra-baixo'),
+    },
+    'ano-novo': {
+      cabeca: () => `<i class="fd fd-varal">${varal('estrelas', 250)}</i>${fig('fogos', 'fd-logo-d')}`,
+      membros: () => `<i class="fd fd-varal-membros">${varal('estrelas', 244)}</i>${fig('tacas', 'fd-canto')}`,
+      barra: () => fig('relogio', 'fd-barra-baixo'),
+    },
+    namorados: {
+      cabeca: () => `<i class="fd fd-varal">${varal('coracoes', 250)}</i>${fig('rosas', 'fd-logo-e')}`,
+      membros: () => `<i class="fd fd-varal-membros">${varal('coracoes', 244)}</i>${fig('cupido', 'fd-canto')}`,
+      barra: () => fig('balao', 'fd-barra-baixo'),
+    },
+    pascoa: {
+      cabeca: () => `<i class="fd fd-varal">${varal('ovos', 250)}</i>${fig('ovos', 'fd-logo-e')}`,
+      membros: () => `<i class="fd fd-varal-membros">${varal('ovos', 244)}</i>${fig('flores', 'fd-canto-2')}${fig('coelho', 'fd-canto')}`,
+      barra: () => fig('ovos', 'fd-barra-baixo'),
+    },
     carnaval: {
-      cabeca: () => `<i class="fd fd-serp-e">${serpentinas(['#ff3d7f', '#ffb800', '#2f8cff'])}</i><i class="fd fd-serp-d">${serpentinas(['#18c37e', '#a05cff', '#ff7a1a'])}</i>`,
-      membros: () => `<i class="fd fd-serp-membros">${serpentinas(['#ffb800', '#ff3d7f', '#18c37e'])}</i>`,
+      cabeca: () => `<i class="fd fd-serp-e">${serpentinas(['#ff3d7f', '#ffb800', '#2f8cff'])}</i><i class="fd fd-serp-d">${serpentinas(['#18c37e', '#a05cff', '#ff7a1a'])}</i>${fig('serpentinas', 'fd-logo-e')}`,
+      membros: () => `<i class="fd fd-serp-membros">${serpentinas(['#ffb800', '#ff3d7f', '#18c37e'])}</i>${fig('sombrinha', 'fd-canto')}`,
+      barra: () => fig('pandeiro', 'fd-barra-baixo'),
     },
   };
   function montarDeco() {
@@ -8235,7 +8259,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Datas comemorativas', itens: [
-      { t: 'Datas comemorativas: o admin liga Natal, Ano Novo, Carnaval, Páscoa, Dia dos Namorados ou Halloween e o visual de todo mundo muda na hora (cores, enfeite na estrela do logo, saudação e uma animação). A animação passa por uns 40 segundos ao abrir o site; em Configurações → Aparência dá para deixar o tempo todo ou desligar.' },
+      { t: 'Datas comemorativas: o admin liga Natal, Ano Novo, Carnaval, Páscoa, Dia dos Namorados ou Halloween e o visual de todo mundo muda na hora: fundo e cores da data, figuras (abóboras, meia de Natal, coelhinho, taças, cupido, sombrinha de frevo…), pisca-pisca e varais, enfeite na estrela do logo, saudação e uma animação. A animação passa por uns 40 segundos ao abrir o site; em Configurações → Aparência dá para deixar o tempo todo ou desligar.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
       { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },
       { t: 'O jogador 2 (jogar na tela de quem transmite) saiu do programa. A sala Jogatina continua, como as outras salas.', p: true },
@@ -9418,13 +9442,13 @@
       return `style="--fc-1:${esc(v['--ceu-alto'] || '#eaf6ff')};--fc-2:${esc(v['--ceu'] || '#bfe3fb')};--fc-onda:${esc(v['--onda-forte'] || '#46b62b')};--fc-p:${esc(v['--p2'] || '#1d93df')}"`;
     };
     const cartao = (id, nome, quando, desenho) => `<button type="button" class="festa-card${atual === id ? ' on' : ''}" data-act="festa" data-festa="${esc(id)}" aria-pressed="${atual === id}">
-        <span class="fc-ceu" ${previa(id)}><span class="fc-desenho${ENFEITE_ATRAS.has(id) ? ' atras' : ''}">${desenho}</span></span>
+        <span class="fc-ceu" ${previa(id)}><span class="fc-desenho">${desenho}</span></span>
         <b>${esc(nome)}</b><small>${esc(quando)}</small>${atual === id ? '<span class="ap-tag gold">ligado</span>' : ''}</button>`;
     return `<div class="ap-section"><h4>Datas comemorativas</h4>
-        <p>Um clique muda o visual de todo mundo, na hora: as cores do site, um enfeite na estrela do logo, uma saudação embaixo dele e uma animação leve por cima da tela. Fica ligado até você trocar ou voltar ao normal.</p>
+        <p>Um clique muda o visual de todo mundo, na hora: o fundo e as cores do site, figuras e enfeites nos cantos, um enfeite na estrela do logo, uma saudação embaixo dele e uma animação leve por cima da tela. Fica ligado até você trocar ou voltar ao normal.</p>
         <div class="festas">
           ${cartao('', 'Normal', 'sem data comemorativa', '<svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.6 4.1 1.7 5.6 8 0 4.6-5.6 8-4.1 1.7-9-2.6-2.6-3Z" fill="#ffd23f" stroke="#e0a400" stroke-width="1"/></svg>')}
-          ${Object.entries(FESTA.info).map(([id, f]) => cartao(id, f.nome, f.quando, ENFEITES[id])).join('')}
+          ${Object.entries(FESTA.info).map(([id, f]) => cartao(id, f.nome, f.quando, figura(FIGURA_DO_CARTAO[id]))).join('')}
         </div>
         <p class="muted small">Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros; Páscoa, Dia dos Namorados e Carnaval claros. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; cada um pode deixar o tempo todo ou desligar em Configurações → Aparência. No modo leve, ficam só as cores, o enfeite e a saudação.</p></div>`;
   }

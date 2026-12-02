@@ -2014,14 +2014,15 @@ body.leve #festaFx, body.sem-festa-anim #festaFx { display: none; }
 html[data-festa] .sidebar-header:has(.logo-ct) { padding-top: 22px; }
 html[data-festa] .lc-estrela { isolation: isolate; }
 .lc-festa { position: absolute; pointer-events: none; }
-.lc-festa > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lc-festa > :is(svg, img) { display: block; width: 100%; height: auto; overflow: visible; }
 .lc-festa.atras { z-index: -1; }
-.lc-festa-natal { left: 23px; top: -18px; width: 47px; transform: rotate(9deg); }
+.lc-festa:not(.atras) { z-index: 2; } /* na frente do corpo e dos olhos da estrela */
+.lc-festa-natal { left: 17px; top: -24px; width: 58px; transform: rotate(12deg); }
 .lc-festa-halloween { left: 15px; top: -26px; width: 52px; transform: rotate(-7deg); }
 .lc-festa-ano-novo { left: 28px; top: -28px; width: 25px; transform: rotate(-9deg); }
-.lc-festa-carnaval { left: 2px; top: -30px; width: 77px; }
-.lc-festa-pascoa { left: 16px; top: -38px; width: 49px; }
-.lc-festa-namorados { left: 60px; top: -13px; width: 27px; transform-origin: 50% 80%; animation: lcBate 1.7s ease-in-out infinite; }
+.lc-festa-carnaval { left: 12px; top: -33px; width: 58px; transform: rotate(-6deg); }
+.lc-festa-pascoa { left: 14px; top: -34px; width: 54px; }
+.lc-festa-namorados { left: 58px; top: -12px; width: 28px; transform-origin: 50% 80%; animation: lcBate 1.7s ease-in-out infinite; }
 @keyframes lcBate { 0%, 55%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(.97); } 36% { transform: scale(1.09); } }
 .festa-saudacao {
   display: block; width: max-content; max-width: 100%; margin: 1px auto 0; padding: 3px 13px 4px; border-radius: 999px;
@@ -2081,7 +2082,18 @@ html[data-festa] .sidebar-header, html[data-festa] .main-body, html[data-festa] 
 .fd-cabeca .fd-serp-e { left: 4px; top: -6px; }
 .fd-cabeca .fd-serp-d { right: 36px; top: -8px; transform: scaleX(-1); }
 .fd-membros .fd-serp-membros { right: 8px; top: -6px; transform: scaleX(-1); }
-.fd-barra .fd-bolas { left: 0; top: 214px; }
+/* figuras: canto de baixo da lista de membros, barra da esquerda e ao lado do logo */
+.festa-deco .fd-fig { height: auto; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .22)); }
+.fd-membros .fd-canto { right: 12px; bottom: 12px; width: 92px; transform: rotate(-5deg); }
+.fd-membros .fd-canto-2 { right: 104px; bottom: 16px; width: 58px; transform: rotate(7deg); }
+.fd-barra .fd-pendurado { left: 5px; top: 212px; width: 56px; }
+.fd-barra .fd-barra-baixo { left: 8px; bottom: 96px; width: 50px; }
+.fd-cabeca .fd-logo-d { right: 8px; bottom: 34px; width: 42px; transform: rotate(8deg); }
+.fd-cabeca .fd-logo-e { left: 6px; bottom: 34px; width: 44px; transform: rotate(-8deg); }
+.fd-cabeca .fd-logo-voa { left: 34px; top: 4px; width: 46px; transform: rotate(-10deg); }
+/* lista de membros: espaço no topo (varal) e no fim (a figura do canto não tampa o último nome ao rolar) */
+html[data-festa] .members { padding-top: 24px; padding-bottom: 116px; }
+.festa-card .fc-desenho > img { display: block; width: 100%; height: auto; }
 @media (max-height: 560px) { .fd-barra { display: none; } }
 
 /* cada data com a sua cara */
@@ -2092,4 +2104,4 @@ html[data-festa="carnaval"] .channel.active {
 }
 /* letras do logo: douradas no Ano Novo, cor de abóbora no Halloween */
 html[data-festa="ano-novo"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) brightness(1.4) contrast(1.1); }
-html[data-festa="halloween"] .logo-ct :is(.lc-letras, .lc-base) { filter: hue-rotate(22deg) saturate(1.25) brightness(1.08); }
+html[data-festa="halloween"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.15); }

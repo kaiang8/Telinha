@@ -828,8 +828,9 @@ DICAS
     sozinho" desmarcado faz toda tela nova começar parada.
   - Datas comemorativas: Painel de admin → Datas. Um clique troca o
     visual de todo mundo na hora (as cores, um enfeite na estrela do
-    logo, uma saudação embaixo dele, enfeites fixos como pisca-pisca,
-    teias e serpentinas, uma estampa no fundo dos painéis e uma
+    logo, uma saudação embaixo dele, figuras nos cantos (abóboras,
+    meia de Natal, coelhinho, taças, cupido, sombrinha de frevo...),
+    pisca-pisca, teias e serpentinas, uma estampa no fundo dos painéis e uma
     animação: neve, confete, ovinhos, corações, morcegos ou fogos).
     Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros;
     Páscoa, Namorados e Carnaval claros (o claro/escuro de cada um
@@ -1044,6 +1045,8 @@ ARQUIVOS
   public/style.css    visual
   public/app.js       lógica do site
   public/tema.js      tema claro/escuro e paletas de cores
+  public/festas/      figuras das datas comemorativas (recortadas de
+                      uma folha de adesivos gerada por IA)
   desktop/            o programa para Windows (Electron)
   desktop/nativo/     ajudante que pega o som de um programa só
                       (C++; o GitHub compila)
