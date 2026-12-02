@@ -2019,11 +2019,11 @@ html[data-festa] .lc-estrela { isolation: isolate; }
 .lc-festa > :is(svg, img) { display: block; width: 100%; height: auto; overflow: visible; }
 .lc-festa.atras { z-index: -1; }
 .lc-festa:not(.atras) { z-index: 2; } /* na frente do corpo e dos olhos da estrela */
-.lc-festa-natal { left: 20.5px; top: -16px; width: 58px; transform-origin: 37% 65%; transform: rotate(10deg); }
+.lc-festa-natal { left: 20.5px; top: -16px; width: 58px; transform-origin: 50% 50%; transform: translate(1.06px, 1.41px) rotate(2deg); } /* mesmo centro de antes, 8° a menos */
 .lc-festa-halloween { left: 10.5px; top: -21px; width: 60px; transform-origin: 50% 83%; transform: rotate(-5deg); }
 .lc-festa-ano-novo { left: 25.5px; top: -18px; width: 30px; transform-origin: 50% 87%; transform: rotate(-8deg); }
 .lc-festa-carnaval { left: 12.5px; top: -26px; width: 56px; transform-origin: 50% 90%; transform: rotate(-4deg); }
-.lc-festa-pascoa { left: 19.5px; top: -8px; width: 44px; }
+.lc-festa-pascoa { left: 19.5px; top: -13px; width: 44px; }
 .lc-festa-namorados { left: 58px; top: -12px; width: 28px; transform-origin: 50% 80%; animation: lcBate 1.7s ease-in-out infinite; }
 @keyframes lcBate { 0%, 55%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(.97); } 36% { transform: scale(1.09); } }
 .festa-saudacao {
