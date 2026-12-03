@@ -2102,3 +2102,11 @@ html[data-festa="carnaval"] .channel.active {
 /* letras do logo: douradas no Ano Novo, cor de abóbora no Halloween */
 html[data-festa="ano-novo"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) brightness(1.4) contrast(1.1); }
 html[data-festa="halloween"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.15); }
+
+/* ---------- Fundo da tela escolhido pela pessoa (Aparência) ---------- */
+:root { --fundo-veu: rgba(255, 255, 255, .22); }
+:root[data-tema="escuro"] { --fundo-veu: rgba(6, 10, 22, .42); }
+#fundoTela { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: center / cover no-repeat; }
+#fundoTela::after { content: ""; position: absolute; inset: 0; background: var(--fundo-veu); }
+body.com-fundo::before, body.com-fundo::after { display: none; }
+.ap-fundo p { margin: 4px 0 8px; font-size: 13px; color: var(--suave); line-height: 1.45; }

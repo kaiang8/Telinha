@@ -4503,8 +4503,92 @@
   // Sem animações, sem o desfoque de vidro, sem emotes voando, sem cartões por cima do jogo e
   // com o indicador de quem está falando conferido menos vezes.
   let MODO_LEVE = salvo.modoLeve === true;
+  // ---------- Fundo da tela (Aparência) ----------
+  // Foto ou GIF de até 3 MB atrás do chat e dos painéis. Só quem escolheu vê; fica guardado neste
+  // aparelho (IndexedDB), não vai para o servidor. Trocar grava por cima: o anterior não fica.
+  const FUNDO = { url: '', urlParado: '', bmp: null };
+  function guardaDoFundo(op, valor) {
+    return new Promise((ok, erro) => {
+      const r = indexedDB.open('caras-fundo', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('fundo');
+      r.onerror = () => erro(r.error);
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction('fundo', op === 'ler' ? 'readonly' : 'readwrite');
+        const st = tx.objectStore('fundo');
+        const q = op === 'ler' ? st.get('atual') : op === 'apagar' ? st.delete('atual') : st.put(valor, 'atual');
+        tx.oncomplete = () => { db.close(); ok(q.result); };
+        tx.onerror = tx.onabort = () => { db.close(); erro(tx.error || new Error('Não consegui guardar o fundo neste aparelho.')); };
+      };
+    });
+  }
+  function mostrarFundoDaTela() {
+    let el = document.getElementById('fundoTela');
+    const url = MODO_LEVE && FUNDO.urlParado ? FUNDO.urlParado : FUNDO.url; // GIF parado no modo leve
+    document.body.classList.toggle('com-fundo', !!url);
+    if (!url) { el?.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'fundoTela';
+      el.setAttribute('aria-hidden', 'true');
+      document.body.prepend(el);
+    }
+    el.style.backgroundImage = `url("${url}")`;
+  }
+  async function carregarFundoDaTela() {
+    let x = null;
+    try { x = await guardaDoFundo('ler'); } catch { x = null; }
+    for (const u of [FUNDO.url, FUNDO.urlParado]) if (u) URL.revokeObjectURL(u);
+    FUNDO.bmp?.close?.();
+    FUNDO.url = x?.imagem ? URL.createObjectURL(x.imagem) : '';
+    FUNDO.urlParado = x?.parado ? URL.createObjectURL(x.parado) : '';
+    try { FUNDO.bmp = x?.imagem ? await createImageBitmap(x.parado || x.imagem) : null; } catch { FUNDO.bmp = null; }
+    mostrarFundoDaTela();
+    atualizarVidro(); // o vidro dos painéis desfoca o fundo novo
+  }
+  // cores da interface a partir da imagem: a mais viva vira a principal, a média vira a do fundo
+  async function paletaDaImagem(blob) {
+    let bmp;
+    try { bmp = await createImageBitmap(blob); } catch { throw new Error('Não consegui abrir essa imagem. Use PNG, JPG, WebP ou GIF.'); }
+    const cv = document.createElement('canvas');
+    cv.width = 24;
+    cv.height = 24;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(bmp, 0, 0, 24, 24);
+    bmp.close?.();
+    const d = cx.getImageData(0, 0, 24, 24).data;
+    const t = [0, 0, 0];
+    let viva = null;
+    let nota = -1;
+    for (let i = 0; i < d.length; i += 4) {
+      const c = [d[i], d[i + 1], d[i + 2]];
+      t[0] += c[0]; t[1] += c[1]; t[2] += c[2];
+      const mx = Math.max(...c);
+      const mn = Math.min(...c);
+      const n = (mx - mn) * (1 - Math.abs((mx + mn) / 510 - 0.5)); // colorida e nem clara nem escura demais
+      if (n > nota) { nota = n; viva = c; }
+    }
+    const qtd = d.length / 4;
+    const media = t.map((v) => v / qtd);
+    const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+    const luz = (0.2126 * media[0] + 0.7152 * media[1] + 0.0722 * media[2]) / 255;
+    return { principal: hex(nota > 40 ? viva : media), destaque: hex(media), modo: luz < 0.5 ? 'escuro' : 'claro' };
+  }
+  async function quadroParado(blob) {
+    const bmp = await createImageBitmap(blob);
+    const s = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(bmp.width * s));
+    cv.height = Math.max(1, Math.round(bmp.height * s));
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    bmp.close?.();
+    return new Promise((ok) => cv.toBlob(ok, 'image/webp', 0.85));
+  }
+  carregarFundoDaTela();
+
   function aplicarModoLeve() {
     document.body.classList.toggle('leve', MODO_LEVE);
+    mostrarFundoDaTela();
     setTimeout(atualizarVidro, 0); // o vidro pronto não é usado no modo leve
     if (MODO_LEVE) for (const el of document.querySelectorAll('.emote-voa')) el.remove();
   }
@@ -7336,11 +7420,20 @@
     fx.fillRect(-fora, -fora, W + 2 * fora, H + 2 * fora);
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.drawImage(f, 0, 0);
+    if (FUNDO.bmp && document.body.classList.contains('com-fundo')) { // fundo escolhido: cobre o céu, como no CSS (center / cover)
+      const b = FUNDO.bmp;
+      const e = Math.max(W / b.width, H / b.height);
+      base();
+      x.drawImage(b, (W - b.width * e) / 2, (H - b.height * e) / 2, b.width * e, b.height * e);
+      x.fillStyle = corDoTema('--fundo-veu');
+      x.fillRect(-fora, -fora, W + 2 * fora, H + 2 * fora);
+      x.setTransform(1, 0, 0, 1, 0, 0);
+    }
     // o mesmo desfoque do vidro (18 px e saturação 1,4), uma vez só
     const d = document.createElement('canvas');
     d.width = c.width; d.height = c.height;
     const dx = d.getContext('2d');
-    dx.filter = `blur(${18 * k}px) saturate(1.4)`;
+    dx.filter = FUNDO.bmp && document.body.classList.contains('com-fundo') ? `blur(${4 * k}px)` : `blur(${18 * k}px) saturate(1.4)`; // fundo escolhido: desfoque leve, para a imagem aparecer
     dx.drawImage(c, 0, 0);
     const out = document.createElement('canvas');
     out.width = c.width - 2 * m; out.height = c.height - 2 * m;
@@ -7412,6 +7505,10 @@
           <label><input type="color" name="destaque" value="${esc(cfg.destaque)}"> Cor do fundo</label>
           <p>A cor principal vai nos botões, na seleção e nos links. A cor do fundo aparece nas ondas atrás dos painéis. O resto (céu, vidro e textos) se ajusta sozinho.</p>
         </div>
+        <div class="ap-fundo"><span class="ap-rotulo">Fundo da tela</span>
+          <p>Uma foto ou um GIF de até 3 MB dos seus arquivos, atrás do chat e dos painéis. Só você vê: fica guardado neste aparelho, não vai para o servidor. As cores acompanham a imagem (dá para mudar depois na paleta). Ao trocar, o fundo anterior é apagado.</p>
+          <div class="se-botoes"><button type="button" class="btn sm" id="apFundoEscolher">${FUNDO.url ? 'Trocar' : 'Escolher'} fundo</button><button type="button" class="btn sm ghost" id="apFundoTirar"${FUNDO.url ? '' : ' hidden'}>Tirar</button></div>
+          <input type="file" id="apFundoArq" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
         <button type="button" class="btn sm ghost ap-restaurar" id="apRestaurar">Voltar ao padrão</button>
         <div class="ap-leve"><span class="ap-rotulo">Desempenho</span>
           <label class="av-op"><input type="checkbox" id="apLeve"${MODO_LEVE ? ' checked' : ''}> Habilitar modo leve</label>
@@ -7454,6 +7551,42 @@
       if (MODO_LEVE) desligarTodosOsLances();
       for (const t of S.tiles.values()) atualizarBotaoLance(t);
       if (S.view && chan(S.view)?.type === 'text') rerenderMantendoScroll(); // roleta girando para de girar
+    });
+    const arqFundo = $('#apFundoArq');
+    const botoesDoFundo = () => {
+      $('#apFundoEscolher').textContent = FUNDO.url ? 'Trocar fundo' : 'Escolher fundo';
+      $('#apFundoTirar').hidden = !FUNDO.url;
+    };
+    $('#apFundoEscolher').addEventListener('click', () => { arqFundo.value = ''; arqFundo.click(); });
+    arqFundo.addEventListener('change', async () => {
+      const f = arqFundo.files?.[0];
+      if (!f) return;
+      const botao = $('#apFundoEscolher');
+      botao.disabled = true;
+      try {
+        if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) throw new Error('Escolha uma imagem (PNG, JPG, WebP) ou um GIF.');
+        if (f.size > 3 * 1024 * 1024) throw new Error(`O fundo pode ter até 3 MB (esse tem ${(f.size / 1048576).toFixed(1).replace('.', ',')} MB).`);
+        const imagem = new Blob([await f.arrayBuffer()], { type: f.type });
+        const pal = await paletaDaImagem(imagem);
+        const parado = f.type === 'image/gif' ? await quadroParado(imagem) : null;
+        await guardaDoFundo('gravar', { imagem, parado });
+        await carregarFundoDaTela();
+        cfg = { ...cfg, modo: pal.modo, paleta: 'propria', principal: pal.principal, destaque: pal.destaque };
+        for (const r of caixa.querySelectorAll('input[type=radio]')) r.checked = r.value === (r.name === 'modo' ? cfg.modo : cfg.paleta);
+        caixa.querySelector('input[name=principal]').value = cfg.principal;
+        caixa.querySelector('input[name=destaque]').value = cfg.destaque;
+        mostrarPropria();
+        aplicar();
+        toast('Fundo da tela trocado.');
+      } catch (err) { toast(err.message || 'Não consegui usar essa imagem.'); }
+      botao.disabled = false;
+      botoesDoFundo();
+    });
+    $('#apFundoTirar').addEventListener('click', async () => {
+      try { await guardaDoFundo('apagar'); } catch (err) { toast(err.message); return; }
+      await carregarFundoDaTela();
+      botoesDoFundo();
+      toast('Fundo da tela tirado.');
     });
     $('#apFesta')?.addEventListener('change', (e) => {
       salvo.festaRecusada = e.target.checked ? '' : FESTA.servidor;
@@ -8299,6 +8432,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
+      { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
       { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },

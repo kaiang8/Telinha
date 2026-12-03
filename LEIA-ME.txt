@@ -917,6 +917,13 @@ DICAS
     ARQUIVO_GITHUB_TOKEN = a chave. Quando a chave vencer, o painel
     avisa; é só gerar outra e trocar no Render. Nunca mande a chave para
     ninguém.
+  - Fundo da tela: em Configurações → Aparência, cada um escolhe uma
+    foto ou GIF de até 3 MB dos próprios arquivos, que fica atrás do chat
+    e dos painéis. Só a pessoa vê: fica guardado no aparelho dela
+    (IndexedDB do navegador/programa) e não passa pelo servidor, então
+    não gasta Upstash nem Render. Ao escolher, o tema e a paleta passam a
+    acompanhar as cores da imagem (dá para mudar depois). Trocar apaga o
+    fundo anterior; no modo leve o GIF fica parado.
   - Visual do perfil: em Configurações → Visual do perfil, cada um
     escolhe a fonte do nome (13 opções), o efeito (Sólido, Degradê,
     Neon, Contorno, 3D, Bala de goma, e os animados Brilho e Arco-íris),
