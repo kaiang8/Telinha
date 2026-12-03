@@ -921,8 +921,10 @@ DICAS
     escolhe a fonte do nome (13 opções), o efeito (Sólido, Degradê,
     Neon, Contorno, 3D, Bala de goma, e os animados Brilho e Arco-íris),
     as cores (uma ou duas, para o degradê), uma foto ou GIF no avatar, a
-    faixa do cartão (foto ou GIF), as cores do cartão (degradê de cima
-    para baixo) e uma moldura em volta do avatar no cartão (Estrelas,
+    faixa do cartão (foto ou GIF), o fundo do cartão (foto ou GIF de até
+    3 MB, dos arquivos da pessoa; as cores do cartão acompanham a imagem
+    e, ao trocar, o fundo anterior é apagado do servidor), as cores do
+    cartão (degradê de cima para baixo, quando não há fundo) e uma moldura em volta do avatar no cartão (Estrelas,
     Nuvens, Coroa, Chamas, Gatinho, Fone gamer). A prévia mostra tudo na
     hora; o nome, as cores e a moldura salvam no "Pronto", e a foto e a
     faixa já valem ao enviar. O nome estilizado aparece no chat, na

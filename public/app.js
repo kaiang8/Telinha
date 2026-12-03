@@ -2246,7 +2246,7 @@
     el.classList.toggle('pc-claro', tema.cls.includes('pc-claro'));
     el.classList.toggle('pc-escuro', tema.cls.includes('pc-escuro'));
     el.classList.toggle('pc-off', !u);
-    el.style.background = estCartao?.cartao ? `linear-gradient(180deg, ${estCartao.cartao[0]}, ${estCartao.cartao[1]})` : '';
+    el.style.background = fundoDoCartao(pidCartao, estCartao);
     posicionarMenuMembro();
     if (focoAntes) (el.querySelector(`[data-mm="${CSS.escape(focoAntes)}"]`) || el.querySelector('button'))?.focus();
   }
@@ -7665,10 +7665,20 @@
     return 0.299 * r + 0.587 * g + 0.114 * b > 160;
   }
   function temaDoCartao(e) {
-    if (!e?.cartao) return { cls: '', estilo: '' };
-    const [a, b] = e.cartao;
+    const par = e?.fd && e.fdCores ? e.fdCores : e?.cartao;
+    if (!par) return { cls: '', estilo: '' };
+    const [a, b] = par;
     const claro = corClara(a) && corClara(b) ? true : !corClara(a) && !corClara(b) ? false : corClara(b);
     return { cls: ` pc-tema ${claro ? 'pc-claro' : 'pc-escuro'}`, estilo: `background:linear-gradient(180deg, ${esc(a)}, ${esc(b)})` };
+  }
+  // fundo do cartão inteiro: a imagem (parada no modo leve) com um véu das cores dela em cima
+  function fundoDoCartao(pid, e) {
+    if (e?.fd && pid) {
+      const [a, b] = e.fdCores || ['#000000', '#000000'];
+      const url = urlImgPerfil(pid, e.fdp && leve() ? 'fdp' : 'fd', e.fd);
+      return `linear-gradient(180deg, ${a}59, ${b}b3), url("${url}") center / cover no-repeat`;
+    }
+    return e?.cartao ? `linear-gradient(180deg, ${e.cartao[0]}, ${e.cartao[1]})` : '';
   }
   function cartaoHtml({ pid, nome, cor, estilo, online, sub, previa }) {
     const e = estilo || {};
@@ -7696,7 +7706,7 @@
     };
   }
   function estiloSemImagens(e) {
-    const { av, avp, fx, fxp, ...resto } = e || {};
+    const { av, avp, fx, fxp, fd, fdp, fdCores, ...resto } = e || {};
     return { fonte: resto.fonte || 'padrao', efeito: resto.efeito || 'solido', cores: resto.cores || null, cartao: resto.cartao || null, moldura: resto.moldura || null };
   }
   async function salvarEstiloDoForm(fd) {
@@ -7729,7 +7739,37 @@
     if (!blob || blob.type !== 'image/webp') blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', q));
     return lerArquivoComoDataUrl(blob);
   }
+  // duas cores da imagem (média do terço de cima e do terço de baixo): o cartão acompanha o fundo
+  async function coresDaImagem(dataUrl) {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    const cv = document.createElement('canvas');
+    cv.width = 12;
+    cv.height = 18;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(img, 0, 0, 12, 18);
+    const media = (y0, y1) => {
+      const d = cx.getImageData(0, y0, 12, y1 - y0).data;
+      const t = [0, 0, 0];
+      for (let i = 0; i < d.length; i += 4) { t[0] += d[i]; t[1] += d[i + 1]; t[2] += d[i + 2]; }
+      return `#${t.map((v) => Math.round(v / (d.length / 4)).toString(16).padStart(2, '0')).join('')}`;
+    };
+    return [media(0, 6), media(12, 18)];
+  }
   async function prepararImagemDoPerfil(tipo, arquivo) {
+    if (tipo === 'fd') {
+      // fundo do cartão: GIF de até 3 MB como veio; foto vira WebP leve (bem menos que 3 MB)
+      if (arquivo.type === 'image/gif') {
+        if (arquivo.size > 3 * 1024 * 1024) throw new Error(`O GIF do fundo pode ter até 3 MB (esse tem ${(arquivo.size / 1048576).toFixed(1).replace('.', ',')} MB). Diminua ele num site de GIFs.`);
+        const capa = await imagemRecortada(arquivo, 480, 640, 0.82);
+        return { dados: await lerArquivoComoDataUrl(arquivo), capa, cores: await coresDaImagem(capa) };
+      }
+      if (!/^image\//.test(arquivo.type)) throw new Error('Escolha uma imagem (PNG, JPG, WebP) ou um GIF.');
+      if (arquivo.size > 3 * 1024 * 1024) throw new Error(`A imagem do fundo pode ter até 3 MB (essa tem ${(arquivo.size / 1048576).toFixed(1).replace('.', ',')} MB).`);
+      const dados = await imagemRecortada(arquivo, 480, 640, 0.84);
+      return { dados, cores: await coresDaImagem(dados) };
+    }
     const av = tipo === 'av';
     if (arquivo.type === 'image/gif') {
       const max = av ? 1024 * 1024 : 3 * 1024 * 1024;
@@ -7758,6 +7798,8 @@
           <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="av">${e.av ? 'Trocar' : 'Escolher'} foto ou GIF</button>${e.av ? '<button type="button" class="btn sm ghost" data-vis-tirar="av">Tirar</button>' : ''}</div></div>
         <div class="vis-bloco"><b>Faixa do cartão</b><p class="cfg-dica">A imagem no topo do seu cartão. Uma foto ou um GIF de até 3 MB.</p>
           <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="fx">${e.fx ? 'Trocar' : 'Escolher'} faixa</button>${e.fx ? '<button type="button" class="btn sm ghost" data-vis-tirar="fx">Tirar</button>' : ''}</div></div>
+        <div class="vis-bloco"><b>Fundo do cartão</b><p class="cfg-dica">Uma foto ou um GIF de até 3 MB, dos seus arquivos. As cores do cartão acompanham a imagem. Ao trocar, o fundo anterior é apagado.</p>
+          <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="fd">${e.fd ? 'Trocar' : 'Escolher'} fundo</button>${e.fd ? '<button type="button" class="btn sm ghost" data-vis-tirar="fd">Tirar</button>' : ''}</div></div>
         <div class="vis-bloco"><b>Cores do cartão</b><label class="av-op"><input type="checkbox" name="estCartaoLigar"${at.cartao ? ' checked' : ''}> Usar cores próprias (degradê de cima para baixo)</label>
           <div class="vis-cores" id="visCartao"><label><input type="color" name="estCartao1" value="${esc(at.cartao?.[0] || '#3b2a6b')}"> Em cima</label><label><input type="color" name="estCartao2" value="${esc(at.cartao?.[1] || '#16324f')}"> Embaixo</label></div></div>
         <div class="vis-bloco"><b>Moldura do avatar</b><div class="vis-grade vis-molduras">${radio('estMoldura', '', !at.moldura, '<span class="vis-sem">Nenhuma</span>', 'Sem moldura')}${Object.entries(MOLDURAS).map(([id, m]) => radio('estMoldura', id, at.moldura === id, `<span class="vis-mold"><i></i>${molduraHtml(id, 'vis-mold-img')}</span><small>${esc(m.nome)}</small>`, m.nome)).join('')}</div></div>
@@ -7765,7 +7807,7 @@
         <input type="file" id="visArquivo" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
       </div>
       <div class="vis-previa"><span class="ap-rotulo">Prévia</span><div id="visCartaoPrevia"></div><div class="vis-msg" id="visMsg"></div>
-        <p class="cfg-dica">Salva quando você clicar em <b>Pronto</b>. A foto e a faixa já valem na hora.</p></div>
+        <p class="cfg-dica">Salva quando você clicar em <b>Pronto</b>. A foto, a faixa e o fundo já valem na hora.</p></div>
     </div>`;
     const form = $('#modalForm');
     const raiz = p.querySelector('.vis'); // os ouvintes ficam nela: montar de novo não repete nenhum
@@ -7783,7 +7825,7 @@
       const tema = temaDoCartao(est);
       const caixa = $('#visCartaoPrevia');
       caixa.className = tema.cls.trim();
-      caixa.style.background = est.cartao ? `linear-gradient(180deg, ${est.cartao[0]}, ${est.cartao[1]})` : '';
+      caixa.style.background = fundoDoCartao(S.myPid, est);
       caixa.innerHTML = cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
       $('#visMsg').innerHTML = `${avatar({ pid: S.myPid, name: S.myName, color: S.myColor }, '', { estilo: est })}<div><div>${nomeHtml(S.myPid, String(fd.get('nome') || S.myName), String(fd.get('cor') || S.myColor), 'm-name', { estilo: est })} <span class="m-time">agora</span></div><div>Será que alguém lê isso?</div></div>`;
       for (const s of p.querySelectorAll('.vis-efeitos .nm')) { s.style.setProperty('--c1', est.cores[0]); s.style.setProperty('--c2', est.cores[1] || COR2_PADRAO[s.className.match(/ef-(\S+)/)?.[1]] || est.cores[0]); }
@@ -7809,6 +7851,7 @@
         const est = S.perfis[S.myPid].estilo || {};
         delete est[tirar.dataset.visTirar];
         delete est[`${tirar.dataset.visTirar}p`];
+        if (tirar.dataset.visTirar === 'fd') delete est.fdCores;
         montarAbaVisual(p);
       } catch (err) { toast(err.message); tirar.disabled = false; }
     });
@@ -7826,16 +7869,17 @@
         est[tipo] = r.v;
         if (r.gif) est[`${tipo}p`] = r.v;
         else delete est[`${tipo}p`];
+        if (tipo === 'fd') est.fdCores = corpo.cores;
         // guarda o que já foi escolhido no resto do editor e monta de novo
         const fd = new FormData(form);
         montarAbaVisual(p);
         for (const [k, v] of fd) { const i = p.querySelector(`[name="${k}"]`); if (i?.type === 'radio') { const r2 = p.querySelector(`[name="${k}"][value="${CSS.escape(v)}"]`); if (r2) r2.checked = true; } else if (i?.type === 'checkbox') i.checked = true; else if (i && i.type !== 'file') i.value = v; }
         previa();
-        toast(tipo === 'av' ? 'Foto do perfil trocada.' : 'Faixa do cartão trocada.');
+        toast(tipo === 'av' ? 'Foto do perfil trocada.' : tipo === 'fd' ? 'Fundo do cartão trocado.' : 'Faixa do cartão trocada.');
       } catch (err) {
         toast(err.message, 7000);
         botao.disabled = false;
-        botao.textContent = tipo === 'av' ? 'Escolher foto ou GIF' : 'Escolher faixa';
+        botao.textContent = tipo === 'av' ? 'Escolher foto ou GIF' : tipo === 'fd' ? 'Escolher fundo' : 'Escolher faixa';
       }
     });
     previa();
@@ -8255,6 +8299,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
+      { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
       { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },
       { t: 'O jogador 2 (jogar na tela de quem transmite) saiu do programa. A sala Jogatina continua, como as outras salas.', p: true },

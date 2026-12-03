@@ -1225,7 +1225,8 @@ const FONTES_NOME = ['padrao', 'gotica', 'pixel', 'bloco', 'script', 'lobster', 
 const EFEITOS_NOME = ['solido', 'degrade', 'neon', 'contorno', '3d', 'bala', 'brilho', 'arcoiris'];
 const MOLDURAS = ['estrelas', 'nuvens', 'coroa', 'chamas', 'gato', 'fone', 'flores', 'neon', 'gelo', 'diabinho', 'anjo', 'raio', 'coracoes', 'galaxia', 'bolhas', 'outono'];
 const COR_HEX = /^#[0-9a-f]{6}$/i;
-const IMG_LIMITES = { av: 1024 * 1024, avp: 80 * 1024, fx: 3 * 1024 * 1024, fxp: 160 * 1024 };
+// fd: fundo do cartão (foto ou GIF de até 3 MB); trocar grava por cima, o anterior não fica guardado
+const IMG_LIMITES = { av: 1024 * 1024, avp: 80 * 1024, fx: 3 * 1024 * 1024, fxp: 160 * 1024, fd: 3 * 1024 * 1024, fdp: 200 * 1024 };
 const ARQUIVO_IMGS = DATA_FILE.replace(/\.json$/i, '') + '-imagens.json';
 const IMGS_CACHE = new Map(); // `${pid}:${tipo}` -> { tipo, buf, v } (as mais usadas ficam na memória)
 const IMGS_LENDO = new Map();
@@ -1305,8 +1306,8 @@ function bytesDaImagem(dataUrl, max) {
   const tipo = buf.length <= max ? tipoDaImagem(buf) : null;
   return tipo ? { tipo, buf, b64: m[1] } : null;
 }
-// t = 'av' (avatar) ou 'fx' (faixa); capa = a primeira imagem do GIF, parada
-async function definirImagemDoPerfil(pid, t, dados, capa) {
+// t = 'av' (avatar), 'fx' (faixa) ou 'fd' (fundo); capa = a primeira imagem do GIF, parada; cores = do fundo
+async function definirImagemDoPerfil(pid, t, dados, capa, cores) {
   const p = data.perfis[pid];
   if (!p) return { status: 404, erro: 'Esse nome não existe mais' };
   const tc = `${t}p`;
@@ -1314,6 +1315,7 @@ async function definirImagemDoPerfil(pid, t, dados, capa) {
     if (p.estilo?.[t]) {
       delete p.estilo[t];
       delete p.estilo[tc];
+      if (t === 'fd') delete p.estilo.fdCores;
       if (!Object.keys(p.estilo).length) delete p.estilo;
       salvar();
       avisarPerfil(pid);
@@ -1337,6 +1339,10 @@ async function definirImagemDoPerfil(pid, t, dados, capa) {
   p.estilo[t] = v;
   if (c) p.estilo[tc] = v;
   else delete p.estilo[tc];
+  if (t === 'fd') {
+    if (Array.isArray(cores) && cores.length === 2 && cores.every((x) => COR_HEX.test(String(x)))) p.estilo.fdCores = cores.map((x) => String(x).toLowerCase());
+    else delete p.estilo.fdCores;
+  }
   salvar();
   avisarPerfil(pid);
   return { ok: true, v, gif: !!c };
@@ -1350,6 +1356,9 @@ function limparEstilo(b, atual = {}) {
   if (cores.length) e.cores = cores;
   if (Array.isArray(b?.cartao) && b.cartao.length === 2 && b.cartao.every((c) => COR_HEX.test(String(c)))) e.cartao = b.cartao.map((c) => String(c).toLowerCase());
   if (MOLDURAS.includes(b?.moldura)) e.moldura = b.moldura;
+  // cores tiradas do fundo (em cima e embaixo): o cartão acompanha a imagem; só valem com um fundo
+  const fc = Array.isArray(atual.fdCores) ? atual.fdCores : b?.fdCores;
+  if ((e.fd || b?.fd) && Array.isArray(fc) && fc.length === 2 && fc.every((c) => COR_HEX.test(String(c)))) e.fdCores = fc.map((c) => String(c).toLowerCase());
   return e;
 }
 
@@ -4247,13 +4256,13 @@ async function api(req, res, url) {
     }
 
     case 'imagem-perfil': {
-      // avatar ou faixa: { tipo: 'av' | 'fx', dados, capa } ou { tipo, remover: true }
+      // avatar, faixa ou fundo: { tipo: 'av' | 'fx' | 'fd', dados, capa, cores } ou { tipo, remover: true }
       if (!u.pid || !data.perfis[u.pid]) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
-      const t = body.tipo === 'fx' ? 'fx' : body.tipo === 'av' ? 'av' : null;
+      const t = ['av', 'fx', 'fd'].includes(body.tipo) ? body.tipo : null;
       if (!t) return json(res, 400, { error: 'Imagem inválida' });
       if (limiteDe(u, 'limImagem', 12, 10 * 60e3)) return json(res, 429, { error: 'Muitas trocas seguidas. Espere uns minutos.' });
       try {
-        const r = await definirImagemDoPerfil(u.pid, t, body.remover ? null : body.dados, body.capa);
+        const r = await definirImagemDoPerfil(u.pid, t, body.remover ? null : body.dados, body.capa, body.cores);
         if (r.erro) return json(res, r.status, { error: r.erro });
         return json(res, 200, r);
       } catch (e) {
@@ -4590,7 +4599,7 @@ const server = http.createServer((req, res) => {
   }
   const p = url.pathname;
   medirResposta(res, p === '/api/img' || p.startsWith('/perfil-img/') ? 'imagens' : p === '/api/events' || p === '/api/poll' ? 'tempoReal' : p.startsWith('/api/') ? 'api' : 'pagina');
-  const imgPedido = /^\/perfil-img\/([A-Za-z0-9_-]{4,64})\/(av|avp|fx|fxp)$/.exec(url.pathname);
+  const imgPedido = /^\/perfil-img\/([A-Za-z0-9_-]{4,64})\/(av|avp|fx|fxp|fd|fdp)$/.exec(url.pathname);
   if (imgPedido && (req.method === 'GET' || req.method === 'HEAD')) {
     lerImagemDoPerfil(imgPedido[1], imgPedido[2], url.searchParams.get('v') || '').then((s) => {
       if (!s) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
