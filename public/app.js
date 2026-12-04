@@ -5095,6 +5095,108 @@
   // oferta, o outro responde). O microfone passa pela porta de voz (voz-portao.js): ela abre
   // quando a pessoa fala, ou só com o apertar-para-falar. No mudo, o microfone é desligado
   // de verdade (o sistema nem mostra o microfone em uso).
+  // ---------- Mudar a voz (voice changer) ----------
+  // Tudo roda no computador de cada um (public/voz-efeito.js); nada passa pelo servidor.
+  // Cada voz é uma combinação de tom, timbre e efeitos (os nomes dos campos estão no voz-efeito.js).
+  const EFEITOS_VOZ = [
+    ['Clássicas', [
+      ['grave', 'Grave', { tom: -5, timbre: -4 }],
+      ['monstro', 'Monstro', { tom: -10, timbre: -7, drive: 1.5, lp: 4000, revTam: 0.5, revMix: 0.15 }],
+      ['esquilo', 'Esquilo / Desenho', { tom: 8, timbre: 8 }],
+      ['helio', 'Hélio', { tom: 12, timbre: 8, hp: 300 }],
+      ['feminina', 'Voz feminina', { tom: 7, timbre: 3 }],
+      ['masculina', 'Voz masculina', { tom: -6, timbre: -3 }],
+      ['crianca', 'Criança', { tom: 10, timbre: 5 }],
+      ['robo', 'Robô', { fixo: 120, combMs: 6, combFb: 0.5, combMix: 0.5 }],
+      ['alien', 'Alienígena', { tom: 3, ringHz: 380, ringMix: 0.7, ringLfoHz: 3, ringLfo: 0.3, vibHz: 7, vibSt: 0.6 }],
+      ['radio', 'Rádio / Telefone', { hp: 400, lp: 3200, drive: 2.5, chiado: 0.012, pkF: 1500, pkDb: 6 }],
+      ['caverna', 'Caverna / Eco', { ecoMs: 280, ecoFb: 0.45, ecoMix: 0.4, revTam: 0.8, revMix: 0.3 }],
+      ['fantasma', 'Fantasma', { tom: 2, timbre: 1, tremHz: 5, tremProf: 0.4, revTam: 0.9, revMix: 0.5, hp: 250, vibHz: 3, vibSt: 0.3 }],
+      ['demonio', 'Demônio', { principal: 0.55, vozes: [{ st: -12, ft: -6, g: 0.9 }], drive: 1.8, lp: 5000, revTam: 0.5, revMix: 0.2 }],
+      ['bebado', 'Bêbado / Lento', { vibHz: 0.35, vibSt: 2, lp: 6000 }],
+    ]],
+    ['Personagens', [
+      ['gigante', 'Gigante', { tom: -9, timbre: -6, revTam: 0.9, revMix: 0.35, ecoMs: 180, ecoFb: 0.2, ecoMix: 0.15 }],
+      ['duende', 'Duende / Gnomo', { tom: 9, timbre: 7, tremHz: 10, tremProf: 0.1 }],
+      ['vilao', 'Vilão de filme', { tom: -4, timbre: -3, tremHz: 4, tremProf: 0.15, revTam: 0.6, revMix: 0.25, drive: 1.3 }],
+      ['velhinho', 'Velhinho', { tom: 2, vibHz: 5.5, vibSt: 0.45, hp: 200, lp: 4500, tremHz: 5.5, tremProf: 0.15 }],
+      ['pato', 'Pato', { tom: 5, timbre: 7, pkF: 1300, pkQ: 4, pkDb: 12, hp: 500 }],
+      ['zumbi', 'Zumbi', { tom: -5, timbre: -2, drive: 3, lp: 2500, chiado: 0.02, vibHz: 1.2, vibSt: 0.4 }],
+      ['bruxa', 'Bruxa', { tom: 6, timbre: 3, vibHz: 9, vibSt: 0.7, ecoMs: 120, ecoFb: 0.3, ecoMix: 0.25 }],
+    ]],
+    ['Ficção e jogos', [
+      ['respirador', 'Respirador (vilão espacial)', { tom: -5, timbre: -4, lp: 3000, combMs: 2.5, combFb: 0.6, combMix: 0.4, revTam: 0.3, revMix: 0.1 }],
+      ['ia', 'Inteligência artificial', { combMs: 1.8, combFb: 0.35, combMix: 0.35, ecoMs: 70, ecoFb: 0.15, ecoMix: 0.15, hp: 120 }],
+      ['espacial', 'Transmissão espacial', { hp: 500, lp: 2800, drive: 2, chiado: 0.03, cortes: 0.12 }],
+      ['megafone', 'Megafone', { hp: 600, lp: 4000, pkF: 1800, pkDb: 9, drive: 5 }],
+      ['ciborgue', 'Ciborgue', { ringHz: 90, ringMix: 0.5, combMs: 4, combFb: 0.4, combMix: 0.3 }],
+      ['hacker', 'Hacker anônimo', { tom: -6, timbre: -5, ringHz: 35, ringMix: 0.55, drive: 3 }],
+    ]],
+    ['Ambientes', [
+      ['banheiro', 'Banheiro', { revTam: 0.35, revMix: 0.45, hp: 120 }],
+      ['estadio', 'Estádio / Show', { revTam: 0.95, revMix: 0.4, ecoMs: 420, ecoFb: 0.3, ecoMix: 0.25 }],
+      ['agua', 'Embaixo d\'água', { lp: 450, vibHz: 4, vibSt: 0.5, combMs: 8, combFb: 0.3, combMix: 0.2 }],
+      ['lata', 'Dentro de uma lata', { combMs: 3, combFb: 0.75, combMix: 0.7, hp: 400, lp: 5000 }],
+      ['comodo', 'Do outro cômodo', { lp: 700, ganho: 0.45, revTam: 0.5, revMix: 0.35 }],
+    ]],
+    ['Engraçadas', [
+      ['coral', 'Coral (três vozes)', { vozes: [{ st: 4, g: 0.7 }, { st: 7, g: 0.7 }] }],
+      ['desafinado', 'Desafinado', { desafina: 1.5 }],
+      ['camera-lenta', 'Câmera lenta', { tom: -12, timbre: -8, lp: 3500 }],
+      ['eco-infinito', 'Eco infinito', { ecoMs: 350, ecoFb: 0.72, ecoMix: 0.55 }],
+      ['estourado', 'Microfone estourado', { drive: 12, hp: 300, ganho: 0.8 }],
+    ]],
+    ['Autotune', [
+      ['autotune', 'Autotune T-Pain (na hora)', { auto: 1 }],
+      ['autotune-suave', 'Autotune suave', { auto: 2, autoVel: 0.08 }],
+    ]],
+  ];
+  const EFEITO_POR_ID = new Map(EFEITOS_VOZ.flatMap(([, l]) => l.map(([id, nome, prm]) => [id, { nome, prm }])));
+  const NOTAS_NOMES = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
+  const LIVRE_PADRAO = { tom: 0, timbre: 0, robo: 0, eco: 0, reverb: 0, distorcao: 0, radio: false, auto: 0 };
+  function validarEfeitoVoz(e) {
+    const x = e && typeof e === 'object' ? e : {};
+    const l = x.livre && typeof x.livre === 'object' ? x.livre : {};
+    const num = (v, a, b, pad) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : pad);
+    return {
+      id: x.id === 'livre' || EFEITO_POR_ID.has(x.id) ? x.id : 'nenhum',
+      escala: typeof x.escala === 'string' && /^(todas|([0-9]|1[01])-(maior|menor))$/.test(x.escala) ? x.escala : 'todas',
+      livre: {
+        tom: num(l.tom, -12, 12, 0), timbre: num(l.timbre, -8, 8, 0),
+        robo: num(l.robo, 0, 100, 0), eco: num(l.eco, 0, 100, 0), reverb: num(l.reverb, 0, 100, 0), distorcao: num(l.distorcao, 0, 100, 0),
+        radio: l.radio === true, auto: [0, 1, 2].includes(l.auto) ? l.auto : 0,
+      },
+    };
+  }
+  function escalaDaVoz(v) {
+    if (v === 'todas') return null;
+    const [t, tipo] = v.split('-');
+    const a = new Array(12).fill(0);
+    for (const i of tipo === 'menor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]) a[(Number(t) + i) % 12] = 1;
+    return a;
+  }
+  // o que vai para o processador de áudio ({} = voz normal, sem atraso nenhum)
+  function paramsDoEfeito(e) {
+    if (!e || e.id === 'nenhum') return {};
+    let prm;
+    if (e.id === 'livre') {
+      const l = e.livre;
+      const r = l.robo / 100; const ec = l.eco / 100; const rv = l.reverb / 100; const d = l.distorcao / 100;
+      prm = {
+        tom: l.tom, timbre: l.timbre, auto: l.auto,
+        ...(r ? { ringHz: 60, ringMix: r * 0.6, combMs: 5, combFb: 0.5 * r, combMix: 0.6 * r } : {}),
+        ...(ec ? { ecoMs: 300, ecoFb: 0.55 * ec, ecoMix: 0.5 * ec } : {}),
+        ...(rv ? { revTam: 0.4 + 0.5 * rv, revMix: 0.5 * rv } : {}),
+        ...(d ? { drive: d * 10 } : {}),
+        ...(l.radio ? { hp: 400, lp: 3200, chiado: 0.012, drive: Math.max(2, d * 10) } : {}),
+      };
+      if (!Object.values(prm).some(Boolean)) return {};
+    } else prm = { ...EFEITO_POR_ID.get(e.id).prm };
+    if (prm.auto) prm.escala = escalaDaVoz(e.escala);
+    return { ativo: true, ...prm };
+  }
+  const usaAutotune = (e) => (e.id === 'livre' ? e.livre.auto > 0 : !!EFEITO_POR_ID.get(e.id)?.prm.auto);
+
   function validarCfgVoz(c) {
     const x = c && typeof c === 'object' ? c : {};
     const sens = x.sensibilidade === 'auto' || (typeof x.sensibilidade === 'number' && x.sensibilidade >= -90 && x.sensibilidade <= 0) ? x.sensibilidade : 'auto';
@@ -5109,6 +5211,7 @@
       ruido: x.ruido !== false,
       atalhoMudo: atalhoDeVoz(x.atalhoMudo),
       atalhoSurdo: atalhoDeVoz(x.atalhoSurdo),
+      efeito: validarEfeitoVoz(x.efeito),
     };
   }
   const VOZ = {
@@ -5159,9 +5262,52 @@
     m.stream.getTracks().forEach((t) => t.stop());
     try { m.src.disconnect(); } catch { /* ok */ }
     try { m.portao.disconnect(); } catch { /* ok */ }
+    try { m.efeito?.disconnect(); } catch { /* ok */ }
+    pararMonitorDeVoz();
     m.faixa.stop();
     for (const v of VOZ.pcs.values()) trocarFaixaVoz(v, null);
     VOZ.aberto = false;
+  }
+
+  // a voz com efeito vai para a sala; nas Configurações dá para se ouvir (outra cópia, antes da porta de voz)
+  function aplicarEfeitoDeVoz() {
+    const prm = paramsDoEfeito(VOZ.cfg.efeito);
+    VOZ.mic?.efeito?.port.postMessage(prm);
+    VOZ.monitor?.efeito.port.postMessage(prm);
+  }
+  const novoMudador = (c) => {
+    const n = new AudioWorkletNode(c, 'mudador-de-voz', {
+      numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit',
+    });
+    n.onprocessorerror = () => console.warn('O mudador de voz parou.');
+    return n;
+  };
+  function pararMonitorDeVoz() {
+    const mo = VOZ.monitor;
+    if (!mo) return;
+    VOZ.monitor = null;
+    try { mo.src.disconnect(); mo.efeito.disconnect(); } catch { /* ok */ }
+    mo.el.pause();
+    mo.el.srcObject = null;
+  }
+  function ouvirMinhaVoz(ligar) {
+    VOZ.ouvindo = !!ligar;
+    pararMonitorDeVoz();
+    const m = VOZ.mic;
+    if (!ligar || !m?.efeito) return;
+    const c = audioCtx();
+    try {
+      const src = c.createMediaStreamSource(m.stream);
+      const efeito = novoMudador(c);
+      efeito.port.postMessage(paramsDoEfeito(VOZ.cfg.efeito));
+      const dest = c.createMediaStreamDestination();
+      src.connect(efeito).connect(dest);
+      const el = new Audio();
+      el.srcObject = dest.stream;
+      if (VOZ.cfg.saida && el.setSinkId) el.setSinkId(VOZ.cfg.saida).catch(() => {});
+      el.play().catch(() => {});
+      VOZ.monitor = { src, efeito, el };
+    } catch { VOZ.monitor = null; }
   }
 
   function aplicarPortao() {
@@ -5266,6 +5412,13 @@
       toast('Não consegui preparar o microfone. Recarregue a página.');
       return desligarPorErro();
     }
+    let efeito = null; // sem o mudador de voz (navegador antigo), a voz segue normal
+    try {
+      VOZ.moduloEfeito ||= c.audioWorklet.addModule('/voz-efeito.js');
+      await VOZ.moduloEfeito;
+      efeito = novoMudador(c);
+      efeito.port.postMessage(paramsDoEfeito(VOZ.cfg.efeito));
+    } catch { VOZ.moduloEfeito = null; efeito = null; }
     if (versao !== VOZ.versao) {
       stream.getTracks().forEach((t) => t.stop());
       return;
@@ -5277,10 +5430,12 @@
     });
     const destino = c.createMediaStreamDestination();
     destino.channelCount = 1;
-    src.connect(portao).connect(destino);
+    src.connect(portao);
+    (efeito ? portao.connect(efeito) : portao).connect(destino);
     portao.port.onmessage = (e) => medicaoVoz(e.data);
     const faixa = destino.stream.getAudioTracks()[0];
-    VOZ.mic = { stream, src, portao, destino, faixa, dispositivo: VOZ.cfg.dispositivo, ruido: VOZ.cfg.ruido };
+    VOZ.mic = { stream, src, portao, efeito, destino, faixa, dispositivo: VOZ.cfg.dispositivo, ruido: VOZ.cfg.ruido };
+    if (VOZ.ouvindo) ouvirMinhaVoz(true);
     stream.getAudioTracks()[0]?.addEventListener('ended', () => {
       if (VOZ.mic?.stream !== stream) return;
       soltarMicrofone();
@@ -5968,6 +6123,9 @@
 
   // ----- janela "Opções de áudio" -----
   function abrirOpcoesAudio() { abrirConfig('voz'); }
+  const htmlOpcoesDeVoz = (atual) => `<option value="nenhum"${atual === 'nenhum' ? ' selected' : ''}>Voz normal (sem efeito)</option>`
+    + EFEITOS_VOZ.map(([g, lista]) => `<optgroup label="${esc(g)}">${lista.map(([id, nome]) => `<option value="${id}"${atual === id ? ' selected' : ''}>${esc(nome)}</option>`).join('')}</optgroup>`).join('')
+    + `<optgroup label="Sua voz"><option value="livre"${atual === 'livre' ? ' selected' : ''}>Modo livre (você monta a sua)</option></optgroup>`;
   async function montarAudio(painel) {
     let cfg = { ...VOZ.cfg };
     const pct = (db) => Math.max(0, Math.min(100, ((db + 80) / 80) * 100));
@@ -5999,6 +6157,19 @@
           </div>
           <p class="vo-dica" id="voMedDica"></p>
         </div>
+        <div class="vo-efeito" id="voEfeitoCaixa"><span class="ap-rotulo">Mudar a voz</span>
+          <div class="vo-linha"><select id="voEfeito" aria-label="Voz">${htmlOpcoesDeVoz(cfg.efeito.id)}</select>
+            <button type="button" class="btn sm" id="voOuvir">Ouvir minha voz</button></div>
+          <div class="vo-livre" id="voLivre">
+            ${[['tom', 'Tom', -12, 12, 1], ['timbre', 'Timbre', -8, 8, 1], ['robo', 'Robô', 0, 100, 5], ['eco', 'Eco', 0, 100, 5], ['reverb', 'Reverberação', 0, 100, 5], ['distorcao', 'Distorção', 0, 100, 5]]
+              .map(([k, nome, a, b, st]) => `<label class="vo-deslizar"><span>${nome}</span><input type="range" data-livre="${k}" min="${a}" max="${b}" step="${st}" value="${cfg.efeito.livre[k]}"><output data-livre-txt="${k}"></output></label>`).join('')}
+            <label class="sons-check"><input type="checkbox" data-livre="radio"${cfg.efeito.livre.radio ? ' checked' : ''}> Rádio / telefone</label>
+            <label class="vo-deslizar"><span>Autotune</span><select data-livre="auto"><option value="0">Desligado</option><option value="1">T-Pain (na hora)</option><option value="2">Suave</option></select></label>
+          </div>
+          <label class="vo-deslizar" id="voEscalaCaixa"><span>Tom da música</span><select id="voEscala"><option value="todas">Todas as notas</option>
+            ${['maior', 'menor'].map((tipo) => NOTAS_NOMES.map((n, i) => `<option value="${i}-${tipo}">${n} ${tipo}</option>`).join('')).join('')}</select></label>
+          <p class="vo-dica">Quem está na sala ouve a sua voz com o efeito (só dentro do Caras E Telas). Para se ouvir sem eco, use fone. As vozes que mudam o tom atrasam a fala em uns 40 ms.</p>
+        </div>
         <label class="sons-check"><input type="checkbox" id="voRuido"${cfg.ruido ? ' checked' : ''}> Supressão de ruído (tira barulho de teclado, ventilador e fundo)</label>
         <div class="vo-atalhos"><span class="ap-rotulo">Atalhos</span>
           <div class="vo-atalho"><span>Ligar e desligar o microfone</span><kbd data-ver="atalhoMudo"></kbd>
@@ -6013,6 +6184,52 @@
       </div>`;
     const caixa = $('#vozOpcoes');
     const sel = $('#voDispositivo');
+    // mudar a voz: vale na hora (sem religar o microfone)
+    const efCaixa = $('#voEfeitoCaixa');
+    const mostrarEfeito = () => {
+      const e = cfg.efeito;
+      $('#voLivre').hidden = e.id !== 'livre';
+      $('#voEscalaCaixa').hidden = !usaAutotune(e);
+      $('#voEscala').value = e.escala;
+      efCaixa.querySelector('select[data-livre=auto]').value = String(e.livre.auto);
+      for (const o of efCaixa.querySelectorAll('[data-livre-txt]')) {
+        const k = o.dataset.livreTxt;
+        const v = e.livre[k];
+        o.textContent = k === 'tom' || k === 'timbre' ? `${v > 0 ? '+' : ''}${v}` : `${v}%`;
+      }
+      $('#voOuvir').textContent = VOZ.ouvindo ? 'Parar de ouvir' : 'Ouvir minha voz';
+      $('#voOuvir').classList.toggle('primary', !!VOZ.ouvindo);
+    };
+    const mudarEfeito = (salvarJa) => {
+      cfg.efeito = validarEfeitoVoz(cfg.efeito);
+      VOZ.cfg = { ...VOZ.cfg, efeito: cfg.efeito };
+      aplicarEfeitoDeVoz();
+      if (salvarJa) guardarVoz();
+      mostrarEfeito();
+    };
+    efCaixa.addEventListener('input', (e) => {
+      const k = e.target.dataset.livre;
+      if (!k || e.target.type !== 'range') return;
+      cfg.efeito = { ...cfg.efeito, livre: { ...cfg.efeito.livre, [k]: Number(e.target.value) } };
+      mudarEfeito(false);
+    });
+    efCaixa.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.id === 'voEfeito') cfg.efeito = { ...cfg.efeito, id: t.value };
+      else if (t.id === 'voEscala') cfg.efeito = { ...cfg.efeito, escala: t.value };
+      else if (t.dataset.livre) {
+        const k = t.dataset.livre;
+        const v = t.type === 'checkbox' ? t.checked : Number(t.value);
+        cfg.efeito = { ...cfg.efeito, livre: { ...cfg.efeito.livre, [k]: v } };
+      } else return;
+      mudarEfeito(true);
+    });
+    $('#voOuvir').addEventListener('click', () => {
+      if (!VOZ.ouvindo && !VOZ.mic?.efeito) { toast('O microfone ainda está ligando. Tente de novo em um instante.'); return; }
+      ouvirMinhaVoz(!VOZ.ouvindo);
+      mostrarEfeito();
+    });
+    mostrarEfeito();
     const nivel = caixa.querySelector('.medidor .nivel');
     const marca = caixa.querySelector('.medidor .marca');
     const limiar = $('#voLimiar');
@@ -6192,6 +6409,7 @@
       navigator.mediaDevices?.removeEventListener?.('devicechange', aoMudarDispositivos);
       VOZ.aoMedir = null;
       VOZ.teste = false;
+      ouvirMinhaVoz(false);
       VOZ.cancelarGravacao?.();
       if (SB.gravando) SB.gravando(null, true);
       atualizarMicrofone();
@@ -8434,6 +8652,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
+      { t: 'Mudar a voz: em Configurações → Voz e áudio, escolha entre 40 vozes (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },

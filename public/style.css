@@ -2125,3 +2125,11 @@ body.com-fundo :is(.sidebar, .main) :is(input, textarea, button, .btn) { text-sh
 .ap-fundo-alfa { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
 .ap-fundo-alfa input { flex: 1; max-width: 220px; }
 .ap-fundo-dica { margin-top: 2px !important; font-size: 12px !important; }
+
+/* ---------- Mudar a voz (Configurações → Voz e áudio) ---------- */
+.vo-efeito .vo-linha select { flex: 1; min-width: 0; }
+.vo-livre { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--campo-1); border: 1px solid var(--linha); }
+.vo-deslizar { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; }
+.vo-deslizar select { grid-column: 2 / 4; }
+.vo-deslizar output { text-align: right; font-variant-numeric: tabular-nums; color: var(--suave); }
+#voEscalaCaixa { margin-top: 10px; }
