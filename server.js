@@ -1849,9 +1849,12 @@ function limparItensDaRoleta(lista) {
 // medalha no nome durante o mês seguinte. Pontos: acertar em 1 = 6 pontos ... em 6 = 1 ponto.
 let TERMO_PALAVRAS = { RESPOSTAS: [], ACEITAS: [] };
 try { TERMO_PALAVRAS = require('./termo-palavras.js'); } catch { console.warn('  Termo desligado: não achei o termo-palavras.js'); }
+// palpites: qualquer palavra do dicionário (termo-dicionario.js, MPL-2.0); sem ele, valem só as listas
+let TERMO_DICIONARIO = [];
+try { TERMO_DICIONARIO = require('./termo-dicionario.js'); } catch { console.warn('  Termo: sem o termo-dicionario.js, só valem as palavras da lista.'); }
 const termoNorm = (t) => semAcento(t).toUpperCase().replace(/[^A-Z]/g, '');
 const TERMO_RESPOSTAS = TERMO_PALAVRAS.RESPOSTAS.filter((p) => termoNorm(p).length === 5);
-const TERMO_ACEITAS = new Set([...TERMO_PALAVRAS.ACEITAS, ...TERMO_RESPOSTAS].map(termoNorm));
+const TERMO_ACEITAS = new Set([...TERMO_DICIONARIO, ...TERMO_PALAVRAS.ACEITAS, ...TERMO_RESPOSTAS].map(termoNorm));
 const TERMO_TENTATIVAS = 6;
 const FMT_DIA_BR = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const diaNoBrasil = (t = Date.now()) => FMT_DIA_BR.format(t);
@@ -4065,7 +4068,7 @@ async function api(req, res, url) {
       if (body.dia && body.dia !== d.dia) return json(res, 409, { error: 'Virou o dia! Já tem palavra nova.', virou: true });
       const p = termoNorm(body.palpite);
       if (p.length !== 5) return json(res, 400, { error: 'A palavra precisa ter 5 letras.' });
-      if (!TERMO_ACEITAS.has(p)) return json(res, 400, { error: 'Essa palavra não está na lista.', naoExiste: true });
+      if (!TERMO_ACEITAS.has(p)) return json(res, 400, { error: 'Essa palavra não está no dicionário.', naoExiste: true });
       const j = (d.jogos[u.pid] ||= { p: [], fim: 0, t0: Date.now() });
       if (j.fim) return json(res, 409, { error: 'Você já jogou hoje. Volte amanhã!' });
       if (j.p.includes(p)) return json(res, 400, { error: 'Você já tentou essa palavra.' });

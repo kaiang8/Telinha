@@ -704,9 +704,13 @@ CHAT
     com TERMO em quadradinhos, desenhada em código) e uma borda dourada
     e verde em volta do miniperfil, no lugar da moldura que escolheu; e
     quem já foi campeão tem um troféu no cartão de perfil. As palavras ficam em
-    termo-palavras.js (1.134 que podem ser a do dia, sem repetir até
-    todas saírem, e 3.511 palpites aceitos); para pôr mais, é só
-    acrescentar no fim das listas. O jogo de cada dia fica guardado à
+    termo-palavras.js (1.134 palavras comuns que podem ser a do dia, sem
+    repetir até todas saírem); para pôr mais, é só acrescentar no fim
+    da lista. Como palpite vale qualquer palavra de 5 letras que existe
+    (16.720, com plurais e verbos conjugados): o termo-dicionario.js
+    vem da lista do corretor ortográfico do LibreOffice (VERO), via
+    github.com/pythonprobr/palavras, sob a licença MPL-2.0 (o aviso
+    fica no começo do arquivo). Palavras inventadas são recusadas. O jogo de cada dia fica guardado à
     parte no Upstash (poucos KB).
   - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
     embaixo do seu nome aparece o jogo que você está jogando. O programa
