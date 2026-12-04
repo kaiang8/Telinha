@@ -2104,9 +2104,24 @@ html[data-festa="ano-novo"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1
 html[data-festa="halloween"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.15); }
 
 /* ---------- Fundo da tela escolhido pela pessoa (Aparência) ---------- */
-:root { --fundo-veu: rgba(255, 255, 255, .22); }
-:root[data-tema="escuro"] { --fundo-veu: rgba(6, 10, 22, .42); }
+:root { --fundo-veu: rgba(255, 255, 255, .1); --sombra-texto-fundo: rgba(255, 255, 255, .55); }
+:root[data-tema="escuro"] { --fundo-veu: rgba(6, 10, 22, .2); --sombra-texto-fundo: rgba(0, 0, 0, .55); }
 #fundoTela { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: center / cover no-repeat; }
 #fundoTela::after { content: ""; position: absolute; inset: 0; background: var(--fundo-veu); }
 body.com-fundo::before, body.com-fundo::after { display: none; }
+/* com fundo: os painéis perdem o vidro desfocado e ficam translúcidos (Aparência → "Painéis por cima do fundo") */
+body.com-fundo .sidebar {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--estampa, none), linear-gradient(180deg, color-mix(in srgb, var(--lateral-1) var(--painel-alfa, 50%), transparent), color-mix(in srgb, var(--lateral-2) var(--painel-alfa, 50%), transparent)) !important;
+}
+body.com-fundo .main {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--estampa, none), linear-gradient(180deg, color-mix(in srgb, var(--vidro-1) var(--painel-alfa, 50%), transparent), color-mix(in srgb, var(--vidro-2) var(--painel-alfa, 50%), transparent)) !important;
+}
+body.com-fundo .members { background: transparent; }
+body.com-fundo :is(.sidebar, .main) { text-shadow: 0 1px 2px var(--sombra-texto-fundo); }
+body.com-fundo :is(.sidebar, .main) :is(input, textarea, button, .btn) { text-shadow: none; }
 .ap-fundo p { margin: 4px 0 8px; font-size: 13px; color: var(--suave); line-height: 1.45; }
+.ap-fundo-alfa { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+.ap-fundo-alfa input { flex: 1; max-width: 220px; }
+.ap-fundo-dica { margin-top: 2px !important; font-size: 12px !important; }

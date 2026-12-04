@@ -4506,7 +4506,8 @@
   // ---------- Fundo da tela (Aparência) ----------
   // Foto ou GIF de até 3 MB atrás do chat e dos painéis. Só quem escolheu vê; fica guardado neste
   // aparelho (IndexedDB), não vai para o servidor. Trocar grava por cima: o anterior não fica.
-  const FUNDO = { url: '', urlParado: '', bmp: null };
+  const FUNDO = { url: '', urlParado: '' };
+  const alfaDoPainel = () => (Number.isFinite(salvo.fundoAlfa) ? Math.min(90, Math.max(15, salvo.fundoAlfa)) : 50);
   function guardaDoFundo(op, valor) {
     return new Promise((ok, erro) => {
       const r = indexedDB.open('caras-fundo', 1);
@@ -4526,6 +4527,7 @@
     let el = document.getElementById('fundoTela');
     const url = MODO_LEVE && FUNDO.urlParado ? FUNDO.urlParado : FUNDO.url; // GIF parado no modo leve
     document.body.classList.toggle('com-fundo', !!url);
+    document.documentElement.style.setProperty('--painel-alfa', `${alfaDoPainel()}%`);
     if (!url) { el?.remove(); return; }
     if (!el) {
       el = document.createElement('div');
@@ -4539,12 +4541,10 @@
     let x = null;
     try { x = await guardaDoFundo('ler'); } catch { x = null; }
     for (const u of [FUNDO.url, FUNDO.urlParado]) if (u) URL.revokeObjectURL(u);
-    FUNDO.bmp?.close?.();
     FUNDO.url = x?.imagem ? URL.createObjectURL(x.imagem) : '';
     FUNDO.urlParado = x?.parado ? URL.createObjectURL(x.parado) : '';
-    try { FUNDO.bmp = x?.imagem ? await createImageBitmap(x.parado || x.imagem) : null; } catch { FUNDO.bmp = null; }
     mostrarFundoDaTela();
-    atualizarVidro(); // o vidro dos painéis desfoca o fundo novo
+    atualizarVidro(); // com fundo, os painéis ficam sem o vidro desfocado
   }
   // cores da interface a partir da imagem: a mais viva vira a principal, a média vira a do fundo
   async function paletaDaImagem(blob) {
@@ -7420,20 +7420,11 @@
     fx.fillRect(-fora, -fora, W + 2 * fora, H + 2 * fora);
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.drawImage(f, 0, 0);
-    if (FUNDO.bmp && document.body.classList.contains('com-fundo')) { // fundo escolhido: cobre o céu, como no CSS (center / cover)
-      const b = FUNDO.bmp;
-      const e = Math.max(W / b.width, H / b.height);
-      base();
-      x.drawImage(b, (W - b.width * e) / 2, (H - b.height * e) / 2, b.width * e, b.height * e);
-      x.fillStyle = corDoTema('--fundo-veu');
-      x.fillRect(-fora, -fora, W + 2 * fora, H + 2 * fora);
-      x.setTransform(1, 0, 0, 1, 0, 0);
-    }
     // o mesmo desfoque do vidro (18 px e saturação 1,4), uma vez só
     const d = document.createElement('canvas');
     d.width = c.width; d.height = c.height;
     const dx = d.getContext('2d');
-    dx.filter = FUNDO.bmp && document.body.classList.contains('com-fundo') ? `blur(${4 * k}px)` : `blur(${18 * k}px) saturate(1.4)`; // fundo escolhido: desfoque leve, para a imagem aparecer
+    dx.filter = `blur(${18 * k}px) saturate(1.4)`;
     dx.drawImage(c, 0, 0);
     const out = document.createElement('canvas');
     out.width = c.width - 2 * m; out.height = c.height - 2 * m;
@@ -7444,7 +7435,7 @@
     clearTimeout(VIDRO.timer);
     VIDRO.timer = setTimeout(() => {
       const raiz = document.documentElement;
-      if (MODO_LEVE) { raiz.classList.remove('vidro-pronto'); return; } // o modo leve já não usa desfoque
+      if (MODO_LEVE || document.body.classList.contains('com-fundo')) { raiz.classList.remove('vidro-pronto'); return; } // modo leve e fundo escolhido: sem desfoque
       let cv = null;
       try { cv = desenharFundoDesfocado(); } catch { cv = null; }
       if (!cv) { raiz.classList.remove('vidro-pronto'); return; } // sem canvas: fica o desfoque ao vivo
@@ -7508,6 +7499,8 @@
         <div class="ap-fundo"><span class="ap-rotulo">Fundo da tela</span>
           <p>Uma foto ou um GIF de até 3 MB dos seus arquivos, atrás do chat e dos painéis. Só você vê: fica guardado neste aparelho, não vai para o servidor. As cores acompanham a imagem (dá para mudar depois na paleta). Ao trocar, o fundo anterior é apagado.</p>
           <div class="se-botoes"><button type="button" class="btn sm" id="apFundoEscolher">${FUNDO.url ? 'Trocar' : 'Escolher'} fundo</button><button type="button" class="btn sm ghost" id="apFundoTirar"${FUNDO.url ? '' : ' hidden'}>Tirar</button></div>
+          <label class="ap-fundo-alfa" id="apFundoAlfaCaixa"${FUNDO.url ? '' : ' hidden'}>Painéis por cima do fundo <input type="range" id="apFundoAlfa" min="15" max="90" step="5" value="${alfaDoPainel()}"> <span id="apFundoAlfaTxt">${alfaDoPainel()}%</span></label>
+          <p class="ap-fundo-dica" id="apFundoAlfaDica"${FUNDO.url ? '' : ' hidden'}>Menos = mais fundo aparecendo. Mais = texto mais fácil de ler.</p>
           <input type="file" id="apFundoArq" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
         <button type="button" class="btn sm ghost ap-restaurar" id="apRestaurar">Voltar ao padrão</button>
         <div class="ap-leve"><span class="ap-rotulo">Desempenho</span>
@@ -7556,7 +7549,16 @@
     const botoesDoFundo = () => {
       $('#apFundoEscolher').textContent = FUNDO.url ? 'Trocar fundo' : 'Escolher fundo';
       $('#apFundoTirar').hidden = !FUNDO.url;
+      $('#apFundoAlfaCaixa').hidden = !FUNDO.url;
+      $('#apFundoAlfaDica').hidden = !FUNDO.url;
     };
+    $('#apFundoAlfa').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      salvo.fundoAlfa = v;
+      $('#apFundoAlfaTxt').textContent = `${v}%`;
+      document.documentElement.style.setProperty('--painel-alfa', `${v}%`);
+    });
+    $('#apFundoAlfa').addEventListener('change', () => salvar({ fundoAlfa: salvo.fundoAlfa }));
     $('#apFundoEscolher').addEventListener('click', () => { arqFundo.value = ''; arqFundo.click(); });
     arqFundo.addEventListener('change', async () => {
       const f = arqFundo.files?.[0];

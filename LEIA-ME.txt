@@ -923,7 +923,9 @@ DICAS
     (IndexedDB do navegador/programa) e não passa pelo servidor, então
     não gasta Upstash nem Render. Ao escolher, o tema e a paleta passam a
     acompanhar as cores da imagem (dá para mudar depois). Trocar apaga o
-    fundo anterior; no modo leve o GIF fica parado.
+    fundo anterior; no modo leve o GIF fica parado. Com um fundo, os
+    painéis perdem o vidro desfocado e ficam translúcidos; a barra "Painéis
+    por cima do fundo" (15% a 90%) escolhe quanto da imagem aparece.
   - Visual do perfil: em Configurações → Visual do perfil, cada um
     escolhe a fonte do nome (13 opções), o efeito (Sólido, Degradê,
     Neon, Contorno, 3D, Bala de goma, e os animados Brilho e Arco-íris),
