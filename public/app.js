@@ -1478,6 +1478,44 @@
     const i = pid && S.termo?.premios?.top ? S.termo.premios.top.indexOf(pid) : -1;
     return i < 0 ? '' : `<span class="termo-medalha" title="${i + 1}º lugar no Termo de ${esc(nomeDoMes(S.termo.premios.mes))}">${MEDALHAS[i]}</span>`;
   }
+  // Prêmio do campeão do mês passado (durante este mês): moldura exclusiva na foto e borda no miniperfil
+  const campeaoDoTermo = (pid) => !!pid && S.termo?.premios?.top?.[0] === pid;
+  let SVG_CAMPEAO = '';
+  function molduraDoCampeaoHtml() {
+    if (!SVG_CAMPEAO) {
+      const c = 76;
+      const pt = (r, g) => [c + r * Math.cos((g * Math.PI) / 180), c + r * Math.sin((g * Math.PI) / 180)];
+      let folhas = '';
+      // louros: dos dois lados, de baixo até em cima, alternando por dentro e por fora
+      for (const lado of [1, -1]) {
+        for (let k = 0, g = 104; g <= 222; g += 11, k++) {
+          const ang = lado === 1 ? g : 180 - g;
+          const [x, y] = pt(k % 2 ? 57 : 52, ang);
+          const giro = ang + 90 + (k % 2 ? 28 : -28) * lado;
+          folhas += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="7.2" ry="3" transform="rotate(${giro.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="url(#tmLouro)" stroke="#8a6410" stroke-width=".6"/>`;
+        }
+      }
+      // TERMO em quadradinhos, num arco em cima da foto
+      const cores = ['#2e9e57', '#d9a521', '#2e9e57', '#2e9e57', '#2e9e57'];
+      const casas = [...'TERMO'].map((l, i) => {
+        const ang = 238 + i * 16;
+        const [x, y] = pt(61, ang);
+        return `<g class="mfc-casa" style="animation-delay:${(i * 0.16).toFixed(2)}s" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang + 90).toFixed(1)})">
+          <rect x="-8" y="-8" width="16" height="16" rx="3.5" fill="${cores[i]}" stroke="#fff" stroke-width="1.3"/>
+          <text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="system-ui, sans-serif">${l}</text></g>`;
+      }).join('');
+      const [ex, ey] = pt(55, 90);
+      SVG_CAMPEAO = `<svg class="pc-moldura mf-campeao" viewBox="0 0 152 152" aria-hidden="true">
+        <defs><linearGradient id="tmOuro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#e6b422"/><stop offset="1" stop-color="#9c6b06"/></linearGradient>
+          <linearGradient id="tmLouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#c58f12"/></linearGradient></defs>
+        <circle cx="${c}" cy="${c}" r="45.5" fill="none" stroke="url(#tmOuro)" stroke-width="4.5"/>
+        <circle cx="${c}" cy="${c}" r="48.6" fill="none" stroke="#fff6cf" stroke-opacity=".7" stroke-width="1"/>
+        ${folhas}${casas}
+        <path class="mfc-estrela" transform="translate(${ex.toFixed(1)} ${ey.toFixed(1)})" d="M0-8 2.3-2.6 8-2.4 3.6 1.2 5 7 0 3.8-5 7-3.6 1.2-8-2.4-2.3-2.6z" fill="url(#tmOuro)" stroke="#8a6410" stroke-width=".7"/>
+      </svg>`;
+    }
+    return SVG_CAMPEAO;
+  }
   function premiosDoTermoHtml(pid) {
     const i = pid && S.termo?.premios?.top ? S.termo.premios.top.indexOf(pid) : -1;
     const n = S.termo?.titulos?.[pid] || 0;
@@ -1511,7 +1549,7 @@
     const resto = top.slice(1, 5).map((x, i) => `<span>${MEDALHAS[i + 1] || `${i + 2}º`} <b style="color:${esc(corP(x.pid))}">${esc(nomeP(x.pid))}</b> <small>${x.pts} pts</small></span>`).join('');
     return `<div class="msg boas-vindas jogo-mes${cls}" ${attrs}>${STICKERS[m.figura] || STICKERS[0]}
       <div class="bv-texto"><div class="bv-frase">🏆 Campeão do Termo de ${esc(nomeDoMes(t.mes))}: <span class="jm-jogo">${esc(nomeP(top[0].pid))}</span> <small class="jm-tempo">(${top[0].pts} pontos, ${top[0].v} ${top[0].v === 1 ? 'acerto' : 'acertos'})</small></div>
-        ${resto ? `<div class="jm-podio">${resto}</div>` : ''}<div class="tm-premio-aviso">Os 3 primeiros ganharam medalha no nome durante este mês. 🥇🥈🥉</div>
+        ${resto ? `<div class="jm-podio">${resto}</div>` : ''}<div class="tm-premio-aviso">Os 3 primeiros ganharam medalha no nome durante este mês 🥇🥈🥉, e o campeão, moldura e borda exclusivas no miniperfil.</div>
         <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
   }
 
@@ -1622,7 +1660,7 @@
     const ganhadores = pr?.top?.length ? `<p class="tm-premio-atual">Medalhas de ${esc(nomeDoMes(pr.mes))}: ${pr.top.map((pid, i) => `${MEDALHAS[i]} ${esc(nomeP(pid))}`).join(' · ')}</p>` : '';
     return `${linhas ? `<ol class="tm-ranking">${linhas}</ol>` : '<p class="tm-aviso">Ninguém jogou este mês ainda.</p>'}
       <div class="tm-regra"><b>Pontos:</b> acertar em 1 tentativa vale 6 pontos, em 2 vale 5, e assim até 1 ponto em 6 tentativas. Errar não perde ponto.
-      <br><b>Prêmio:</b> no fim de ${esc(nomeDoMes(st.mes))}, os 3 primeiros ganham medalha (🥇🥈🥉) ao lado do nome durante o mês seguinte, e o campeão ganha um troféu no cartão de perfil.</div>${ganhadores}`;
+      <br><b>Prêmio:</b> no fim de ${esc(nomeDoMes(st.mes))}, os 3 primeiros ganham medalha (🥇🥈🥉) ao lado do nome durante o mês seguinte. O campeão ganha também, durante o mês seguinte, uma moldura exclusiva na foto e uma borda exclusiva no miniperfil, além de um troféu no cartão que fica para sempre.</div>${ganhadores}`;
   }
   async function teclaDoTermo(tecla) {
     const st = TERMO.estado;
@@ -2465,6 +2503,7 @@
     el.classList.toggle('pc-claro', tema.cls.includes('pc-claro'));
     el.classList.toggle('pc-escuro', tema.cls.includes('pc-escuro'));
     el.classList.toggle('pc-off', !u);
+    el.classList.toggle('pc-campeao', campeaoDoTermo(pidCartao));
     el.style.background = fundoDoCartao(pidCartao, estCartao);
     posicionarMenuMembro();
     if (focoAntes) (el.querySelector(`[data-mm="${CSS.escape(focoAntes)}"]`) || el.querySelector('button'))?.focus();
@@ -8291,7 +8330,7 @@
     const fundoFaixa = e.cartao ? `background:linear-gradient(135deg, ${esc(e.cartao[0])}, ${esc(e.cartao[1])})` : `background:linear-gradient(135deg, ${esc(cor)}, color-mix(in srgb, ${esc(cor)} 45%, #1b2433))`;
     return `<div class="pc${previa ? ' pc-previa' : ''}">
       <div class="pc-faixa" style="${fundoFaixa}">${faixa}</div>
-      <div class="pc-av${MOLDURAS[e.moldura] ? ' pc-com-moldura' : ''}">${avatar({ pid, name: nome, color: cor }, `pc-avatar${online ? ' dotted' : ''}`, { estilo: e, animar: true })}${molduraHtml(e.moldura, 'pc-moldura', true)}</div>
+      <div class="pc-av${MOLDURAS[e.moldura] || campeaoDoTermo(pid) ? ' pc-com-moldura' : ''}">${avatar({ pid, name: nome, color: cor }, `pc-avatar${online ? ' dotted' : ''}`, { estilo: e, animar: true })}${campeaoDoTermo(pid) ? molduraDoCampeaoHtml() : molduraHtml(e.moldura, 'pc-moldura', true)}</div>
       <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}${previa ? '' : premiosDoTermoHtml(pid)}</div>
     </div>`;
   }
@@ -8406,7 +8445,7 @@
           <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="fd">${e.fd ? 'Trocar' : 'Escolher'} fundo</button>${e.fd ? '<button type="button" class="btn sm ghost" data-vis-tirar="fd">Tirar</button>' : ''}</div></div>
         <div class="vis-bloco"><b>Cores do cartão</b><label class="av-op"><input type="checkbox" name="estCartaoLigar"${at.cartao ? ' checked' : ''}> Usar cores próprias (degradê de cima para baixo)</label>
           <div class="vis-cores" id="visCartao"><label><input type="color" name="estCartao1" value="${esc(at.cartao?.[0] || '#3b2a6b')}"> Em cima</label><label><input type="color" name="estCartao2" value="${esc(at.cartao?.[1] || '#16324f')}"> Embaixo</label></div></div>
-        <div class="vis-bloco"><b>Moldura do avatar</b><div class="vis-grade vis-molduras">${radio('estMoldura', '', !at.moldura, '<span class="vis-sem">Nenhuma</span>', 'Sem moldura')}${Object.entries(MOLDURAS).map(([id, m]) => radio('estMoldura', id, at.moldura === id, `<span class="vis-mold"><i></i>${molduraHtml(id, 'vis-mold-img')}</span><small>${esc(m.nome)}</small>`, m.nome)).join('')}</div></div>
+        <div class="vis-bloco"><b>Moldura do avatar</b>${campeaoDoTermo(S.myPid) ? '<p class="cfg-dica">🏆 Você é o campeão do Termo do mês passado: até o fim deste mês, seu miniperfil usa a moldura e a borda exclusivas do campeão. A moldura que você escolher aqui volta depois.</p>' : ''}<div class="vis-grade vis-molduras">${radio('estMoldura', '', !at.moldura, '<span class="vis-sem">Nenhuma</span>', 'Sem moldura')}${Object.entries(MOLDURAS).map(([id, m]) => radio('estMoldura', id, at.moldura === id, `<span class="vis-mold"><i></i>${molduraHtml(id, 'vis-mold-img')}</span><small>${esc(m.nome)}</small>`, m.nome)).join('')}</div></div>
         <button type="button" class="btn sm ghost" id="visPadrao">Voltar o nome ao padrão</button>
         <input type="file" id="visArquivo" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
       </div>
@@ -8428,7 +8467,7 @@
       const sub = st ? textoDoStatus(st) : 'Online';
       const tema = temaDoCartao(est);
       const caixa = $('#visCartaoPrevia');
-      caixa.className = tema.cls.trim();
+      caixa.className = `${tema.cls}${campeaoDoTermo(S.myPid) ? ' pc-campeao' : ''}`.trim();
       caixa.style.background = fundoDoCartao(S.myPid, est);
       caixa.innerHTML = cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
       $('#visMsg').innerHTML = `${avatar({ pid: S.myPid, name: S.myName, color: S.myColor }, '', { estilo: est })}<div><div>${nomeHtml(S.myPid, String(fd.get('nome') || S.myName), String(fd.get('cor') || S.myColor), 'm-name', { estilo: est })} <span class="m-time">agora</span></div><div>Será que alguém lê isso?</div></div>`;

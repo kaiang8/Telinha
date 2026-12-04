@@ -2176,3 +2176,21 @@ body.leve .tm-casa.vira, body.leve .tm-linha.treme { animation: none; }
   .tm-casa { width: 46px; height: 46px; font-size: 22px; }
   .tm-tecla { height: 44px; font-size: 14px; }
 }
+/* prêmio do campeão do Termo: moldura na foto e borda no miniperfil (durante o mês seguinte) */
+@property --tm-giro { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.menu-membro.pc-campeao, .vis-previa #visCartaoPrevia.pc-campeao { border-color: transparent; }
+.vis-previa #visCartaoPrevia.pc-campeao { position: relative; }
+.menu-membro.pc-campeao::before, .vis-previa #visCartaoPrevia.pc-campeao::before {
+  content: ""; position: absolute; inset: -3px; border-radius: 17px; padding: 3px; pointer-events: none; z-index: 6;
+  background: conic-gradient(from var(--tm-giro), #ffe27a, #2e9e57, #e6b422, #fff1a8, #2e9e57, #d9a521, #ffe27a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: tmGiro 7s linear infinite;
+}
+@keyframes tmGiro { to { --tm-giro: 360deg; } }
+.mf-campeao { overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+.mfc-casa { animation: mfcPulo 2.6s ease-in-out infinite; }
+@keyframes mfcPulo { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -2.5px; } }
+.mfc-estrela { animation: mfcBrilho 3s ease-in-out infinite; transform-box: fill-box; }
+@keyframes mfcBrilho { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+body.leve :is(.menu-membro.pc-campeao, #visCartaoPrevia.pc-campeao)::before, body.leve .mfc-casa, body.leve .mfc-estrela,
+body.sem-foco :is(.mfc-casa, .mfc-estrela) { animation: none; }

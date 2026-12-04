@@ -699,8 +699,11 @@ CHAT
     em 1 tentativa vale 6 pontos, em 2 vale 5... em 6 vale 1. Na virada
     do dia, uma telinha mostra a palavra de ontem e o ranking; na virada
     do mês, o campeão. Prêmio: os 3 primeiros do mês ganham medalha
-    (🥇🥈🥉) ao lado do nome durante o mês seguinte, e quem já foi
-    campeão tem um troféu no cartão de perfil. As palavras ficam em
+    (🥇🥈🥉) ao lado do nome durante o mês seguinte; o campeão ganha
+    também, nesse mês, uma moldura exclusiva na foto (louros dourados
+    com TERMO em quadradinhos, desenhada em código) e uma borda dourada
+    e verde em volta do miniperfil, no lugar da moldura que escolheu; e
+    quem já foi campeão tem um troféu no cartão de perfil. As palavras ficam em
     termo-palavras.js (1.134 que podem ser a do dia, sem repetir até
     todas saírem, e 3.511 palpites aceitos); para pôr mais, é só
     acrescentar no fim das listas. O jogo de cada dia fica guardado à
