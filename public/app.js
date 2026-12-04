@@ -32,6 +32,7 @@
     link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
     logout: '<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 17l5-5-5-5M21 12H9"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
+    vozMagica: '<rect x="6.5" y="4" width="6" height="10" rx="3"/><path d="M3.5 11.5a6 6 0 0 0 12 0M9.5 17.5V21M6.5 21h6M19 2.5v5M16.5 5h5M19.5 11v3M18 12.5h3"/>',
     micOff: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7M4 4l16 16"/>',
     fone: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.5"/>',
     foneOff: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.5"/><path d="M3 3l18 18"/>',
@@ -2471,6 +2472,8 @@
     $('#leaveBtn').innerHTML = `${icon('logout')}<span class="rot">Sair</span>`;
     $('#ajustesBtn').hidden = !(naSala && S.live);
     $('#sonsBtn').hidden = !naSala;
+    $('#vozBtn').hidden = !naSala;
+    if (!naSala && !$('#vozPanel').hidden) fecharPainelDeVoz();
     $('#camBtn').hidden = !naSala || S.live || !S.sala;
     if (!naSala) $('#sonsPanel').hidden = true;
     $('#canetaBtn').hidden = !(naSala && S.live);
@@ -5195,6 +5198,103 @@
     if (prm.auto) prm.escala = escalaDaVoz(e.escala);
     return { ativo: true, ...prm };
   }
+  // ----- painel "Voz" na barra da sala: escolher a voz no meio da chamada -----
+  function fecharPainelDeVoz() {
+    const pn = document.getElementById('vozPanel');
+    if (!pn || pn.hidden) return;
+    pn.hidden = true;
+    if (VOZ.ouvindo) { ouvirMinhaVoz(false); atualizarMicrofone(); }
+  }
+  function pintarBotaoDeVoz() {
+    const e = VOZ.cfg.efeito;
+    const nome = e.id === 'livre' ? 'Modo livre' : EFEITO_POR_ID.get(e.id)?.nome;
+    const b = $('#vozBtn');
+    b.innerHTML = `${icon('vozMagica')}<span class="rot">${nome ? 'Voz: ligada' : 'Voz'}</span>`;
+    b.classList.toggle('ligado', !!nome);
+    b.title = nome ? `Sua voz está com o efeito "${nome}". Clique para trocar ou desligar.` : 'Mudar a voz: efeitos na sua voz para quem está na sala';
+  }
+  function renderPainelDeVoz() {
+    const pn = $('#vozPanel');
+    const e = VOZ.cfg.efeito;
+    const chip = (id, nome) => `<button type="button" class="ve-chip" data-voz-ef="${id}" aria-pressed="${e.id === id}">${esc(nome)}</button>`;
+    const valor = (k) => (k === 'tom' || k === 'timbre' ? `${e.livre[k] > 0 ? '+' : ''}${e.livre[k]}` : `${e.livre[k]}%`);
+    pn.innerHTML = `<div class="ve-topo"><strong>Mudar a voz</strong>
+        <button type="button" class="btn sm${VOZ.ouvindo ? ' primary' : ''}" id="veOuvir">${VOZ.ouvindo ? 'Parar de ouvir' : 'Ouvir minha voz'}</button></div>
+      <div class="ve-lista">
+        <div class="ve-grupo"><div class="ve-chips">${chip('nenhum', 'Voz normal')}${chip('livre', 'Modo livre')}</div></div>
+        <div class="vo-livre" id="veLivre"${e.id === 'livre' ? '' : ' hidden'}>
+          ${[['tom', 'Tom', -12, 12, 1], ['timbre', 'Timbre', -8, 8, 1], ['robo', 'Robô', 0, 100, 5], ['eco', 'Eco', 0, 100, 5], ['reverb', 'Reverberação', 0, 100, 5], ['distorcao', 'Distorção', 0, 100, 5]]
+            .map(([k, nome, a, b, st]) => `<label class="vo-deslizar"><span>${nome}</span><input type="range" data-livre="${k}" min="${a}" max="${b}" step="${st}" value="${e.livre[k]}"><output data-livre-txt="${k}">${valor(k)}</output></label>`).join('')}
+          <label class="sons-check"><input type="checkbox" data-livre="radio"${e.livre.radio ? ' checked' : ''}> Rádio / telefone</label>
+          <label class="vo-deslizar"><span>Autotune</span><select data-livre="auto">${[['0', 'Desligado'], ['1', 'T-Pain (na hora)'], ['2', 'Suave']].map(([v, n]) => `<option value="${v}"${String(e.livre.auto) === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        </div>
+        <label class="vo-deslizar" id="veEscalaCaixa"${usaAutotune(e) ? '' : ' hidden'}><span>Tom da música</span><select id="veEscala"><option value="todas">Todas as notas</option>
+          ${['maior', 'menor'].map((tipo) => NOTAS_NOMES.map((n, i) => `<option value="${i}-${tipo}"${e.escala === `${i}-${tipo}` ? ' selected' : ''}>${n} ${tipo}</option>`).join('')).join('')}</select></label>
+        ${EFEITOS_VOZ.map(([g, lista]) => `<div class="ve-grupo"><span class="ve-titulo">${esc(g)}</span><div class="ve-chips">${lista.map(([id, nome]) => chip(id, nome)).join('')}</div></div>`).join('')}
+      </div>
+      <p class="ajustes-dica">Quem está na sala ouve a sua voz com o efeito (só dentro do Caras E Telas). Para se ouvir sem eco, use fone. As vozes que mudam o tom atrasam a fala em uns 40 ms.</p>`;
+  }
+  function mudarEfeitoDeVoz(novo, salvarJa, redesenhar) {
+    VOZ.cfg = { ...VOZ.cfg, efeito: validarEfeitoVoz(novo) };
+    aplicarEfeitoDeVoz();
+    if (salvarJa) guardarVoz();
+    pintarBotaoDeVoz();
+    if (redesenhar) {
+      const lista = $('#vozPanel .ve-lista');
+      const rolagem = lista ? lista.scrollTop : 0;
+      renderPainelDeVoz();
+      if ($('#vozPanel .ve-lista')) $('#vozPanel .ve-lista').scrollTop = rolagem;
+    } else {
+      const e = VOZ.cfg.efeito;
+      for (const o of document.querySelectorAll('#vozPanel [data-livre-txt]')) {
+        const k = o.dataset.livreTxt;
+        o.textContent = k === 'tom' || k === 'timbre' ? `${e.livre[k] > 0 ? '+' : ''}${e.livre[k]}` : `${e.livre[k]}%`;
+      }
+    }
+  }
+  function montarPainelDeVoz() {
+    const pn = $('#vozPanel');
+    pintarBotaoDeVoz();
+    $('#vozBtn').addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (!pn.hidden) return fecharPainelDeVoz();
+      $('#sonsPanel').hidden = true;
+      $('#canetaPanel').hidden = true;
+      renderPainelDeVoz();
+      pn.hidden = false;
+    });
+    pn.addEventListener('click', (ev) => {
+      const c = ev.target.closest('[data-voz-ef]');
+      if (c) return mudarEfeitoDeVoz({ ...VOZ.cfg.efeito, id: c.dataset.vozEf }, true, true);
+      if (ev.target.closest('#veOuvir')) {
+        const ligar = !VOZ.ouvindo;
+        ouvirMinhaVoz(ligar);
+        atualizarMicrofone(); // mudo na sala: liga o microfone só para você se ouvir
+        renderPainelDeVoz();
+      }
+    });
+    pn.addEventListener('input', (ev) => {
+      const k = ev.target.dataset.livre;
+      if (!k || ev.target.type !== 'range') return;
+      const e = VOZ.cfg.efeito;
+      mudarEfeitoDeVoz({ ...e, livre: { ...e.livre, [k]: Number(ev.target.value) } }, false, false);
+    });
+    pn.addEventListener('change', (ev) => {
+      const t = ev.target;
+      const e = VOZ.cfg.efeito;
+      if (t.id === 'veEscala') return mudarEfeitoDeVoz({ ...e, escala: t.value }, true, false);
+      const k = t.dataset.livre;
+      if (!k) return;
+      const v = t.type === 'checkbox' ? t.checked : Number(t.value);
+      mudarEfeitoDeVoz({ ...e, livre: { ...e.livre, [k]: v } }, true, k === 'auto');
+    });
+    document.addEventListener('click', (ev) => {
+      if (!pn.hidden && ev.target.isConnected && !ev.target.closest('#vozPanel, #vozBtn, #modal')) fecharPainelDeVoz(); // (o painel se redesenha ao clicar)
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && !pn.hidden && $('#modal').hidden) { fecharPainelDeVoz(); ev.preventDefault(); }
+    });
+  }
   const usaAutotune = (e) => (e.id === 'livre' ? e.livre.auto > 0 : !!EFEITO_POR_ID.get(e.id)?.prm.auto);
 
   function validarCfgVoz(c) {
@@ -5339,7 +5439,7 @@
 
 
   async function atualizarMicrofone() {
-    const quer = VOZ.teste || transmitindoVoz();
+    const quer = VOZ.teste || VOZ.ouvindo || transmitindoVoz();
     if (!quer) {
       VOZ.versao++;
       VOZ.pedido = null;
@@ -6123,9 +6223,6 @@
 
   // ----- janela "Opções de áudio" -----
   function abrirOpcoesAudio() { abrirConfig('voz'); }
-  const htmlOpcoesDeVoz = (atual) => `<option value="nenhum"${atual === 'nenhum' ? ' selected' : ''}>Voz normal (sem efeito)</option>`
-    + EFEITOS_VOZ.map(([g, lista]) => `<optgroup label="${esc(g)}">${lista.map(([id, nome]) => `<option value="${id}"${atual === id ? ' selected' : ''}>${esc(nome)}</option>`).join('')}</optgroup>`).join('')
-    + `<optgroup label="Sua voz"><option value="livre"${atual === 'livre' ? ' selected' : ''}>Modo livre (você monta a sua)</option></optgroup>`;
   async function montarAudio(painel) {
     let cfg = { ...VOZ.cfg };
     const pct = (db) => Math.max(0, Math.min(100, ((db + 80) / 80) * 100));
@@ -6157,19 +6254,6 @@
           </div>
           <p class="vo-dica" id="voMedDica"></p>
         </div>
-        <div class="vo-efeito" id="voEfeitoCaixa"><span class="ap-rotulo">Mudar a voz</span>
-          <div class="vo-linha"><select id="voEfeito" aria-label="Voz">${htmlOpcoesDeVoz(cfg.efeito.id)}</select>
-            <button type="button" class="btn sm" id="voOuvir">Ouvir minha voz</button></div>
-          <div class="vo-livre" id="voLivre">
-            ${[['tom', 'Tom', -12, 12, 1], ['timbre', 'Timbre', -8, 8, 1], ['robo', 'Robô', 0, 100, 5], ['eco', 'Eco', 0, 100, 5], ['reverb', 'Reverberação', 0, 100, 5], ['distorcao', 'Distorção', 0, 100, 5]]
-              .map(([k, nome, a, b, st]) => `<label class="vo-deslizar"><span>${nome}</span><input type="range" data-livre="${k}" min="${a}" max="${b}" step="${st}" value="${cfg.efeito.livre[k]}"><output data-livre-txt="${k}"></output></label>`).join('')}
-            <label class="sons-check"><input type="checkbox" data-livre="radio"${cfg.efeito.livre.radio ? ' checked' : ''}> Rádio / telefone</label>
-            <label class="vo-deslizar"><span>Autotune</span><select data-livre="auto"><option value="0">Desligado</option><option value="1">T-Pain (na hora)</option><option value="2">Suave</option></select></label>
-          </div>
-          <label class="vo-deslizar" id="voEscalaCaixa"><span>Tom da música</span><select id="voEscala"><option value="todas">Todas as notas</option>
-            ${['maior', 'menor'].map((tipo) => NOTAS_NOMES.map((n, i) => `<option value="${i}-${tipo}">${n} ${tipo}</option>`).join('')).join('')}</select></label>
-          <p class="vo-dica">Quem está na sala ouve a sua voz com o efeito (só dentro do Caras E Telas). Para se ouvir sem eco, use fone. As vozes que mudam o tom atrasam a fala em uns 40 ms.</p>
-        </div>
         <label class="sons-check"><input type="checkbox" id="voRuido"${cfg.ruido ? ' checked' : ''}> Supressão de ruído (tira barulho de teclado, ventilador e fundo)</label>
         <div class="vo-atalhos"><span class="ap-rotulo">Atalhos</span>
           <div class="vo-atalho"><span>Ligar e desligar o microfone</span><kbd data-ver="atalhoMudo"></kbd>
@@ -6184,59 +6268,13 @@
       </div>`;
     const caixa = $('#vozOpcoes');
     const sel = $('#voDispositivo');
-    // mudar a voz: vale na hora (sem religar o microfone)
-    const efCaixa = $('#voEfeitoCaixa');
-    const mostrarEfeito = () => {
-      const e = cfg.efeito;
-      $('#voLivre').hidden = e.id !== 'livre';
-      $('#voEscalaCaixa').hidden = !usaAutotune(e);
-      $('#voEscala').value = e.escala;
-      efCaixa.querySelector('select[data-livre=auto]').value = String(e.livre.auto);
-      for (const o of efCaixa.querySelectorAll('[data-livre-txt]')) {
-        const k = o.dataset.livreTxt;
-        const v = e.livre[k];
-        o.textContent = k === 'tom' || k === 'timbre' ? `${v > 0 ? '+' : ''}${v}` : `${v}%`;
-      }
-      $('#voOuvir').textContent = VOZ.ouvindo ? 'Parar de ouvir' : 'Ouvir minha voz';
-      $('#voOuvir').classList.toggle('primary', !!VOZ.ouvindo);
-    };
-    const mudarEfeito = (salvarJa) => {
-      cfg.efeito = validarEfeitoVoz(cfg.efeito);
-      VOZ.cfg = { ...VOZ.cfg, efeito: cfg.efeito };
-      aplicarEfeitoDeVoz();
-      if (salvarJa) guardarVoz();
-      mostrarEfeito();
-    };
-    efCaixa.addEventListener('input', (e) => {
-      const k = e.target.dataset.livre;
-      if (!k || e.target.type !== 'range') return;
-      cfg.efeito = { ...cfg.efeito, livre: { ...cfg.efeito.livre, [k]: Number(e.target.value) } };
-      mudarEfeito(false);
-    });
-    efCaixa.addEventListener('change', (e) => {
-      const t = e.target;
-      if (t.id === 'voEfeito') cfg.efeito = { ...cfg.efeito, id: t.value };
-      else if (t.id === 'voEscala') cfg.efeito = { ...cfg.efeito, escala: t.value };
-      else if (t.dataset.livre) {
-        const k = t.dataset.livre;
-        const v = t.type === 'checkbox' ? t.checked : Number(t.value);
-        cfg.efeito = { ...cfg.efeito, livre: { ...cfg.efeito.livre, [k]: v } };
-      } else return;
-      mudarEfeito(true);
-    });
-    $('#voOuvir').addEventListener('click', () => {
-      if (!VOZ.ouvindo && !VOZ.mic?.efeito) { toast('O microfone ainda está ligando. Tente de novo em um instante.'); return; }
-      ouvirMinhaVoz(!VOZ.ouvindo);
-      mostrarEfeito();
-    });
-    mostrarEfeito();
     const nivel = caixa.querySelector('.medidor .nivel');
     const marca = caixa.querySelector('.medidor .marca');
     const limiar = $('#voLimiar');
 
     const aplicar = () => {
       VOZ.teste = document.body.contains(caixa);
-      VOZ.cfg = validarCfgVoz(cfg);
+      VOZ.cfg = validarCfgVoz({ ...cfg, efeito: VOZ.cfg.efeito });
       cfg = { ...VOZ.cfg };
       guardarVoz();
       atualizarMicrofone();
@@ -6409,7 +6447,6 @@
       navigator.mediaDevices?.removeEventListener?.('devicechange', aoMudarDispositivos);
       VOZ.aoMedir = null;
       VOZ.teste = false;
-      ouvirMinhaVoz(false);
       VOZ.cancelarGravacao?.();
       if (SB.gravando) SB.gravando(null, true);
       atualizarMicrofone();
@@ -7286,6 +7323,7 @@
       const abrir = $('#canetaPanel').hidden;
       $('#canetaPanel').hidden = !abrir;
       $('#sonsPanel').hidden = true;
+      if (abrir) fecharPainelDeVoz();
       if (abrir) {
         renderCanetaPainel();
         estadoDaCamada();
@@ -8652,7 +8690,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
-      { t: 'Mudar a voz: em Configurações → Voz e áudio, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
+      { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
@@ -10696,12 +10734,14 @@
   function montarSons() {
     dicaSons();
     sincronizarAtalhos();
+    montarPainelDeVoz();
     $('#sonsBtn').innerHTML = `${icon('vol')}<span class="rot">Sons</span>`;
     $('#sonsBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       const abrir = $('#sonsPanel').hidden;
       $('#sonsPanel').hidden = !abrir;
       $('#canetaPanel').hidden = true;
+      if (abrir) fecharPainelDeVoz();
       if (abrir) {
         renderSons();
         for (const s of SB.slots) carregarBuffer(s).catch(() => {}); // deixa pronto para tocar sem atraso

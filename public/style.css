@@ -2127,9 +2127,16 @@ body.com-fundo :is(.sidebar, .main) :is(input, textarea, button, .btn) { text-sh
 .ap-fundo-dica { margin-top: 2px !important; font-size: 12px !important; }
 
 /* ---------- Mudar a voz (Configurações → Voz e áudio) ---------- */
-.vo-efeito .vo-linha select { flex: 1; min-width: 0; }
 .vo-livre { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--campo-1); border: 1px solid var(--linha); }
 .vo-deslizar { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 8px; font-size: 13px; }
 .vo-deslizar select { grid-column: 2 / 4; }
 .vo-deslizar output { text-align: right; font-variant-numeric: tabular-nums; color: var(--suave); }
-#voEscalaCaixa { margin-top: 10px; }
+.voz-painel { width: min(560px, calc(100% - 24px)); max-height: min(560px, 70vh); grid-template-rows: auto minmax(0, 1fr) auto; }
+.ve-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ve-lista { display: grid; gap: 10px; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.ve-titulo { display: block; margin-bottom: 5px; font-size: 12.5px; font-weight: 600; color: var(--suave); }
+.ve-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ve-chip { height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px; border: 1px solid var(--linha-forte); background: linear-gradient(180deg, var(--campo-1), var(--campo-2)); }
+.ve-chip:hover { border-color: var(--p-borda); }
+.ve-chip[aria-pressed="true"] { background: var(--gel-principal); border-color: var(--p-borda); color: var(--p-sobre); text-shadow: 0 1px 1px var(--p-sobre-sombra); font-weight: 600; }
+#vozBtn.ligado { border-color: var(--p-borda); color: var(--p-texto); box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-borda) 35%, transparent); }
