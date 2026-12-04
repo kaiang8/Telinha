@@ -276,6 +276,7 @@ let data = {
   nomesLegados: [], // nomes (normalizados) que aparecem nas mensagens de antes dos perfis
   fixadas: {}, // canal -> mensagens fixadas (uma cópia de cada, até 25)
   dms: {}, // conversas privadas: id -> { a, b, ultima, de } (as mensagens ficam guardadas como as dos canais)
+  pedidos: {}, // nomes novos esperando um admin aprovar: id -> { nome, cor, criado, segredo (resumo), rede, device, aparelho, aprovado }
 };
 let podeSalvar = true;
 
@@ -292,6 +293,7 @@ function aplicarDados(raw) {
   if (Array.isArray(raw.nomesLegados)) data.nomesLegados = raw.nomesLegados;
   if (raw.fixadas && typeof raw.fixadas === 'object' && !Array.isArray(raw.fixadas)) data.fixadas = raw.fixadas;
   if (raw.dms && typeof raw.dms === 'object' && !Array.isArray(raw.dms)) data.dms = raw.dms;
+  if (raw.pedidos && typeof raw.pedidos === 'object' && !Array.isArray(raw.pedidos)) data.pedidos = raw.pedidos;
 }
 
 async function upstash(comando, { semContar = false } = {}) {
@@ -1703,6 +1705,37 @@ function donoDoNome(nome) {
   for (const [id, p] of Object.entries(data.perfis)) if (nomeNormal(p.nome) === k) return id;
   return null;
 }
+// ---------- Nomes novos com aprovação ----------
+// Ligado, quem escolhe um nome novo fica esperando um admin aprovar: assim ninguém cria
+// contas reservas à vontade. Quem já tem nome, quem entra com código de acesso e admins entram
+// direto. O admin vê, em cada pedido, outros nomes que já usaram a mesma internet ou o mesmo aparelho.
+const PEDIDO_VALIDADE = 7 * 864e5;
+// padrão: ligado no site de verdade (Upstash); desligado no modo arquivo (testes e uso no próprio PC)
+const aprovarNovos = () => (typeof data.settings.aprovarNovos === 'boolean' ? data.settings.aprovarNovos : USA_UPSTASH);
+const redeDe = (ip) => resumoDe(`rede:${ip}`).slice(0, 16); // só o resumo do IP, para comparar
+function limparPedidos() {
+  for (const [id, p] of Object.entries(data.pedidos)) if (Date.now() - p.criado > PEDIDO_VALIDADE) delete data.pedidos[id];
+}
+const pedidoDoNome = (nome) => Object.entries(data.pedidos).find(([, p]) => !p.recusado && nomeNormal(p.nome) === nomeNormal(nome))?.[0] || null;
+function parecidosCom(p) {
+  // outros nomes que já entraram da mesma internet ou do mesmo aparelho
+  return Object.entries(data.perfis)
+    .filter(([, x]) => (p.rede && (x.redes || []).includes(p.rede)) || (p.device && (x.aparelhos || []).includes(p.device)))
+    .map(([id, x]) => ({ pid: id, nome: x.nome, mesmoAparelho: !!(p.device && (x.aparelhos || []).includes(p.device)) }))
+    .slice(0, 8);
+}
+function pedidosParaAdmin() {
+  limparPedidos();
+  return Object.entries(data.pedidos).filter(([, p]) => !p.aprovado && !p.recusado)
+    .map(([id, p]) => ({ id, nome: p.nome, cor: p.cor, criado: p.criado, aparelho: p.aparelho, parecidos: parecidosCom(p) }))
+    .sort((a, b) => a.criado - b.criado);
+}
+function avisarPedido(p) {
+  const parecidos = parecidosCom(p);
+  avisarAdmins(`${p.nome} quer entrar com um nome novo.${parecidos.length ? ` Atenção: ${parecidos.map((x) => x.nome).join(', ')} já ${parecidos.length === 1 ? 'entrou' : 'entraram'} desta mesma internet ou aparelho.` : ''} Aprove ou recuse no painel de admin (aba Pessoas).`);
+  for (const x of users.values()) if (x.admin && x.joined && !x.kicked) enviar(x, { type: 'pedidos', n: pedidosParaAdmin().length });
+}
+
 // O que todo mundo vê de cada nome: a cor, quando foi visto pela última vez (para a lista de quem
 // está offline) e se está fora da lista (banido, ou tirado por um admin). Nada de IP.
 // ---------- Status personalizado (Ausente, Não perturbe e um texto curto; some na hora marcada) ----------
@@ -2122,6 +2155,7 @@ function visaoAdmin() {
     users: [...users.values()].filter((u) => u.joined && !u.kicked).map((u) => ({ ...publicUser(u), ip: u.ip, muted: silencioDe(u) })),
     bans: data.bans,
     problemasNovos: RELATOS.todos().filter((r) => !r.lido).length,
+    pedidos: pedidosParaAdmin(),
     aparelhos: (limparLembretes(), data.lembretes.map((r) => ({ id: r.id, nome: r.nome, aparelho: r.aparelho, criado: r.criado, usado: r.usado }))),
     trafego: trafegoParaAdmin(),
     espaco: espacoParaAdmin(),
@@ -2129,6 +2163,7 @@ function visaoAdmin() {
     settings: {
       ...configPublica(),
       adminFromEnv: !!ADMIN_ENV_HASH,
+      aprovarNovos: aprovarNovos(),
       storage: USA_UPSTASH ? 'upstash' : 'arquivo',
       ligadoDesde: LIGADO_DESDE,
       acordado: ESTADO_ACORDADO,
@@ -3116,6 +3151,19 @@ async function acaoAdmin(u, body, res, req) {
     case 'list':
       return json(res, 200, visaoAdmin());
 
+    case 'pedido-aprovar':
+    case 'pedido-recusar': {
+      const p = data.pedidos[String(body.id || '')];
+      if (!p || p.aprovado || p.recusado) return json(res, 404, { error: 'Esse pedido não existe mais' });
+      if (body.action === 'pedido-recusar') p.recusado = Date.now(); // a página da pessoa fica sabendo na próxima vez que perguntar
+      else if (donoDoNome(p.nome)) { delete data.pedidos[body.id]; salvar(); return json(res, 409, { error: `Alguém já pegou o nome "${p.nome}" enquanto ele esperava.` }); }
+      else p.aprovado = Date.now(); // a página da pessoa entra sozinha na próxima vez que perguntar
+      salvar();
+      console.log(`! ${u.name} ${body.action === 'pedido-aprovar' ? 'aprovou' : 'recusou'} o nome ${p.nome}`);
+      for (const x of users.values()) if (x.admin && x.joined && !x.kicked) enviar(x, { type: 'pedidos', n: pedidosParaAdmin().length });
+      return json(res, 200, { ok: true });
+    }
+
     case 'esquecer-aparelho':
       data.lembretes = data.lembretes.filter((r) => r.id !== String(body.id));
       salvar();
@@ -3417,6 +3465,7 @@ async function acaoAdmin(u, body, res, req) {
         data.settings.senhaHash = s ? hashSenha(s.slice(0, 100)) : null;
       }
       if (body.locked !== undefined) data.settings.locked = !!body.locked;
+      if (body.aprovarNovos !== undefined) data.settings.aprovarNovos = !!body.aprovarNovos;
       if (body.festa !== undefined) {
         if (body.festa && !FESTAS.has(body.festa)) return json(res, 400, { error: 'Data comemorativa desconhecida' });
         data.settings.festa = body.festa || null;
@@ -3902,6 +3951,37 @@ async function api(req, res, url) {
       }
       pid = pedido.id;
       chaveUsada = resumoDe(pedido.chave);
+    } else if (body.pedido && typeof body.pedido === 'object' && typeof body.pedido.id === 'string' && !admin) {
+      // nome novo esperando aprovação: a página pergunta de tempos em tempos
+      limparPedidos();
+      const ped = data.pedidos[body.pedido.id];
+      if (!ped || ped.segredo !== resumoDe(String(body.pedido.segredo || ''))) {
+        return json(res, 404, { error: 'Esse pedido não existe mais (foi recusado ou venceu). Escolha o nome de novo.', campo: 'pedido' });
+      }
+      if (ped.recusado || body.cancelar) {
+        const recusado = !!ped.recusado && !body.cancelar;
+        delete data.pedidos[body.pedido.id];
+        if (recusado) {
+          salvar();
+          return json(res, 403, { error: `Um admin recusou o nome "${ped.nome}". Se você já tem um nome aqui, entre com ele (ou com um código de acesso).`, campo: 'pedido' });
+        }
+        salvar();
+        for (const x of users.values()) if (x.admin && x.joined && !x.kicked) enviar(x, { type: 'pedidos', n: pedidosParaAdmin().length });
+        return json(res, 200, { ok: true, cancelado: true });
+      }
+      if (!ped.aprovado) return json(res, 202, { pendente: { id: body.pedido.id, nome: ped.nome } });
+      if (donoDoNome(ped.nome)) {
+        delete data.pedidos[body.pedido.id];
+        salvar();
+        return json(res, 409, { error: `O nome "${ped.nome}" já foi pego por outra pessoa. Escolha outro.`, campo: 'pedido' });
+      }
+      delete data.pedidos[body.pedido.id];
+      pid = crypto.randomBytes(6).toString('hex');
+      chaveNova = crypto.randomBytes(24).toString('hex');
+      nomeNovo = true;
+      data.perfis[pid] = { nome: ped.nome, cor: ped.cor, criado: Date.now(), visto: 0, chaves: [], aparelhos: [] };
+      const k = nomeNormal(ped.nome);
+      if (data.nomesLegados.includes(k) && !data.nomesAntigos[k]) data.nomesAntigos[k] = pid;
     } else if (body.codigo) {
       const k = codigoNormal(body.codigo);
       const c = CODIGOS.get(k);
@@ -3926,6 +4006,26 @@ async function api(req, res, url) {
         return json(res, 409, { error: `O nome "${data.perfis[dono].nome}" já é de outra pessoa. Se é você entrando de outro aparelho, clique em "Já tenho um nome" e use um código de acesso.`, campo: 'nome' });
       } else if (Object.keys(data.perfis).length >= MAX_PERFIS) {
         return json(res, 507, { error: 'O servidor chegou ao limite de nomes. Peça para um admin.' });
+      } else if (aprovarNovos() && !admin) {
+        // nome novo: fica esperando um admin aprovar
+        limparPedidos();
+        const rede = redeDe(ip);
+        const ja = pedidoDoNome(nome);
+        if (ja && data.pedidos[ja].device !== device) return json(res, 409, { error: `O nome "${nome}" já está esperando aprovação. Escolha outro.`, campo: 'nome' });
+        if (Object.keys(data.pedidos).length >= 30) return json(res, 429, { error: 'Tem muitos pedidos esperando. Tente mais tarde.' });
+        if (Object.values(data.pedidos).filter((p) => p.rede === rede && !p.recusado).length >= 3) return json(res, 429, { error: 'Já tem pedidos demais desta internet esperando aprovação.' });
+        for (const [id, p] of Object.entries(data.pedidos)) if (device && p.device === device) delete data.pedidos[id]; // um pedido por aparelho
+        const id = crypto.randomBytes(6).toString('hex');
+        const segredo = crypto.randomBytes(18).toString('hex');
+        const ped = {
+          nome, cor: /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : CORES[Math.floor(Math.random() * CORES.length)],
+          criado: Date.now(), segredo: resumoDe(segredo), rede, device, aparelho: aparelhoDe(req), aprovado: false,
+        };
+        data.pedidos[id] = ped;
+        salvar();
+        registrarRecusa(req, ip, nome, 'nome novo esperando aprovação');
+        avisarPedido(ped);
+        return json(res, 202, { pendente: { id, segredo, nome } });
       } else {
         pid = crypto.randomBytes(6).toString('hex');
         chaveNova = crypto.randomBytes(24).toString('hex');
@@ -3946,6 +4046,8 @@ async function api(req, res, url) {
       perfil.chaves = [...perfil.chaves, chaveUsada].slice(-10);
     }
     if (device && !(perfil.aparelhos ||= []).includes(device)) perfil.aparelhos = [...perfil.aparelhos, device].slice(-10);
+    const rede = redeDe(ip);
+    if (!(perfil.redes ||= []).includes(rede)) perfil.redes = [...perfil.redes, rede].slice(-8);
     let mudouCor = false;
     if (/^#[0-9a-f]{6}$/i.test(body.color) && body.color !== perfil.cor) { perfil.cor = body.color; mudouCor = true; }
     perfil.visto = Date.now();

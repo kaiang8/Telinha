@@ -360,7 +360,10 @@
         if (FESTA.atual) $('#loginSub').textContent = `${FESTA.info[FESTA.atual].saudacao()} ${$('#loginSub').textContent}`;
         $('#passField').hidden = !cfg.needsPassword;
         if (cfg.locked) $('#loginSub').textContent = 'O servidor está trancado agora: só admins conseguem entrar.';
-        if (!semAuto && salvo.name && (lembreteAdmin() || salvo.adminPassword || !cfg.needsPassword || salvo.password)) {
+        if (!semAuto && pedidoSalvo() && !perfilSalvo()) {
+          mostrarEspera(pedidoSalvo().nome);
+          entrar(pedidoSalvo().nome, S.myColor, salvo.password || '', true);
+        } else if (!semAuto && salvo.name && (lembreteAdmin() || salvo.adminPassword || !cfg.needsPassword || salvo.password)) {
           entrar(salvo.name, S.myColor, salvo.password || '', true, salvo.adminPassword || '');
         } else {
           $('#nameInput').focus();
@@ -418,6 +421,28 @@
     S.adminPassword = '';
     if (l && S.token) api('esquecer-lembrete', { token: l.token }).catch(() => {});
   }
+  // Nome novo esperando aprovação de um admin
+  const ESPERA = { timer: 0 };
+  function pedidoSalvo() {
+    const p = lerSalvo().pedido;
+    return p && typeof p.id === 'string' && typeof p.segredo === 'string' ? p : null;
+  }
+  function mostrarEspera(nome) {
+    const caixa = $('#loginEspera');
+    caixa.hidden = !nome;
+    $('#loginForm').classList.toggle('esperando', !!nome);
+    if (!nome) { clearTimeout(ESPERA.timer); $('#loginBtn').disabled = false; return; }
+    $('#loginEsperaTexto').innerHTML = `⏳ Pedido enviado! O nome <b>${esc(nome)}</b> é novo e precisa ser aprovado por um admin. Pode deixar esta página aberta: assim que aprovarem, você entra sozinho.`;
+    $('#loginBtn').disabled = true;
+    $('#loginError').textContent = '';
+  }
+  $('#loginEsperaCancelar').addEventListener('click', async () => {
+    const p = pedidoSalvo();
+    clearTimeout(ESPERA.timer);
+    salvar({ pedido: null });
+    mostrarEspera(null);
+    if (p) fetch('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pedido: p, cancelar: true, password: lerSalvo().password || '', device: salvo.device }) }).catch(() => {});
+  });
   let tentativasDeEntrada = 0;
   async function entrar(name, color, password, auto, adminPassword = '', codigo = '') {
     if (!name && !codigo) return;
@@ -432,16 +457,27 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name, color, password, adminPassword, lembrete: lembrete?.token, device: salvo.device,
-          ...(codigo ? { codigo } : { perfil: perfilSalvo() || undefined }),
+          ...(codigo ? { codigo } : { perfil: perfilSalvo() || undefined, pedido: !perfilSalvo() ? pedidoSalvo() || undefined : undefined }),
         }),
       });
       const j = await r.json().catch(() => ({}));
+      if (r.status === 202 && j.pendente) {
+        // nome novo: espera um admin aprovar (a página pergunta sozinha de tempos em tempos)
+        if (j.pendente.segredo) salvar({ pedido: { id: j.pendente.id, segredo: j.pendente.segredo, nome: j.pendente.nome } });
+        salvar({ name, color, password });
+        mostrarEspera(j.pendente.nome);
+        clearTimeout(ESPERA.timer);
+        ESPERA.timer = setTimeout(() => entrar(name, color, password, true, adminPassword), 6000);
+        return;
+      }
       if (!r.ok) {
         const err = new Error(j.error || 'Erro ao entrar');
         err.status = r.status;
         err.campo = j.campo;
         throw err;
       }
+      if (pedidoSalvo()) salvar({ pedido: null });
+      mostrarEspera(null);
       // o nome e a cor vêm do perfil (é sempre o mesmo nome)
       if (j.perfil?.id) {
         if (j.perfil.chave) salvar({ perfil: { id: j.perfil.id, chave: j.perfil.chave } });
@@ -472,7 +508,10 @@
         setTimeout(() => entrar(name, color, password, true, adminPassword), 3000);
         return;
       }
-      if (e.campo === 'perfil') {
+      if (e.campo === 'pedido') {
+        salvar({ pedido: null });
+        mostrarEspera(null);
+      } else if (e.campo === 'perfil') {
         // o aparelho foi esquecido: volta a escolher nome (ou a usar um código)
         salvar({ perfil: null });
         travarNome();
@@ -650,6 +689,9 @@
       case 'recarregar':
         toast(m.texto || 'Recarregando…', 4000);
         return setTimeout(() => location.reload(), 1500);
+      case 'pedidos':
+        S.pedidosN = m.n;
+        return atualizarPainel();
       case 'avisoAdmin':
         toast(m.texto, 10000);
         if (P.aberto && P.aba === 'problemas') carregarProblemas();
@@ -9994,7 +10036,7 @@
     if (!P.aberto) return;
     const d = P.dados;
     const abas = [
-      ['pessoas', 'Pessoas', d ? d.users.length : ''],
+      ['pessoas', 'Pessoas', d ? d.users.length + (d.pedidos?.length ? ` · ${d.pedidos.length} esperando` : '') : ''],
       ['nomes', 'Nomes', ''],
       ['conexoes', 'Conexões', ''],
       ['problemas', 'Problemas', d?.problemasNovos ? d.problemasNovos : ''],
@@ -10064,9 +10106,17 @@
       ${linhas || '<div class="ap-empty">Ninguém entrou ainda.</div>'}`;
   }
 
+  function pedidosHtml(d) {
+    const ps = d.pedidos || [];
+    if (!ps.length) return d.settings?.aprovarNovos ? '<p class="ap-hint">Nenhum nome novo esperando aprovação.</p>' : '';
+    return `<div class="ap-section ap-pedidos"><h4>Nomes novos esperando aprovação <span class="ap-tag gold">${ps.length}</span></h4>
+      ${ps.map((p) => `<div class="ap-pedido"><div><b style="color:${esc(p.cor)}">${esc(p.nome)}</b> <span class="muted small">pediu ${esc(quandoCurto(p.criado))}${p.aparelho ? ` · ${esc(p.aparelho)}` : ''}</span>
+        ${p.parecidos.length ? `<div class="ap-alerta">⚠️ ${p.parecidos.some((x) => x.mesmoAparelho) ? 'Do mesmo aparelho' : 'Da mesma internet'} que: ${p.parecidos.map((x) => esc(x.nome)).join(', ')}. Pode ser a mesma pessoa (ou alguém da mesma casa).</div>` : '<div class="muted small">Nenhum outro nome entrou desta internet ou aparelho.</div>'}</div>
+        <div class="ap-actions"><button class="btn sm primary" data-act="pedido-aprovar" data-id="${esc(p.id)}">Aprovar</button><button class="btn sm danger" data-act="pedido-recusar" data-id="${esc(p.id)}">Recusar</button></div></div>`).join('')}</div>`;
+  }
   function abaPessoas(d) {
     const us = [...d.users].sort((a, b) => (a.id === S.myId ? -1 : b.id === S.myId ? 1 : a.name.localeCompare(b.name, 'pt-BR')));
-    return `<p class="ap-hint">Dica: clique (ou clique com o botão direito) em alguém na lista de membros, online ou offline, para moderar direto de lá. No chat, digite <b>.</b> para ver os comandos rápidos.</p>` + us.map((u) => {
+    return pedidosHtml(d) + `<p class="ap-hint">Dica: clique (ou clique com o botão direito) em alguém na lista de membros, online ou offline, para moderar direto de lá. No chat, digite <b>.</b> para ver os comandos rápidos.</p>` + us.map((u) => {
       const eu = u.id === S.myId;
       const tags = [
         u.admin && '<span class="ap-tag gold">admin</span>',
@@ -10149,6 +10199,9 @@
         <p>${st.needsPassword ? 'Quem tiver o link precisa da senha para entrar.' : 'Qualquer pessoa com o link consegue entrar.'} Trocar a senha não derruba quem já está conectado.</p>
         <div class="ap-row"><input id="apSenha" data-keep maxlength="100" placeholder="Nova senha" autocomplete="off"><button class="btn sm primary" data-act="salvar-senha">Salvar senha</button>
         ${st.needsPassword ? '<button class="btn sm" data-act="tirar-senha">Tirar senha</button>' : ''}</div></div>
+      <div class="ap-section"><h4>Nomes novos ${st.aprovarNovos ? '<span class="ap-tag gold">precisam de aprovação</span>' : '<span class="ap-tag">entram direto</span>'}</h4>
+        <p>${st.aprovarNovos ? 'Quem escolhe um nome novo espera um admin aprovar (aba Pessoas). Quem já tem nome, quem entra com código de acesso e admins entram direto. Evita contas reservas.' : 'Qualquer pessoa com o link (e a senha, se tiver) cria um nome novo na hora.'}</p>
+        <button class="btn sm ${st.aprovarNovos ? '' : 'primary'}" data-act="${st.aprovarNovos ? 'novos-direto' : 'novos-aprovar'}">${st.aprovarNovos ? 'Deixar entrar direto' : 'Exigir aprovação'}</button></div>
       <div class="ap-section"><h4>Entrada ${st.locked ? '<span class="ap-tag gold">trancada</span>' : '<span class="ap-tag">aberta</span>'}</h4>
         <p>Com a entrada trancada, ninguém novo consegue entrar (só admins). Quem já está continua.</p>
         <button class="btn sm ${st.locked ? 'primary' : 'warn'}" data-act="${st.locked ? 'destrancar' : 'trancar'}">${st.locked ? 'Destrancar' : 'Trancar entrada'}</button></div>
@@ -10459,6 +10512,10 @@
           return feito('Senha de entrada trocada.');
         case 'tirar-senha': await adm('settings', { senha: '' }); return feito('Senha de entrada removida.');
         case 'trancar': await adm('settings', { locked: true }); return feito('Entrada trancada.');
+        case 'novos-aprovar': await adm('settings', { aprovarNovos: true }); return feito('Nomes novos agora precisam de aprovação.');
+        case 'novos-direto': await adm('settings', { aprovarNovos: false }); return feito('Nomes novos entram direto.');
+        case 'pedido-aprovar': b.disabled = true; await adm('pedido-aprovar', { id: b.dataset.id }); return feito('Aprovado: a pessoa entra sozinha em alguns segundos.');
+        case 'pedido-recusar': b.disabled = true; await adm('pedido-recusar', { id: b.dataset.id }); return feito('Pedido recusado.');
         case 'festa': {
           const id = b.dataset.festa || '';
           await adm('settings', { festa: id });

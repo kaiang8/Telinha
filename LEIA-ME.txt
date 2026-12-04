@@ -274,6 +274,22 @@ OUTRAS COISAS DE ADMIN
     lixeira. Segure Shift para apagar sem confirmação. Cada pessoa
     também pode apagar as próprias mensagens.
 
+NOMES NOVOS PRECISAM DE APROVAÇÃO (contra contas reservas)
+  Quem escolhe um nome novo fica numa tela de espera ("Pedido
+  enviado!") até um admin aprovar. Os admins online recebem um aviso, e
+  o pedido aparece no painel de admin, aba Pessoas, com Aprovar e
+  Recusar. Se outro nome já entrou da mesma internet ou do mesmo
+  aparelho, o pedido mostra um alerta (pode ser a mesma pessoa, ou
+  alguém da mesma casa). Aprovado, a pessoa entra sozinha em alguns
+  segundos; recusado, ela vê o aviso. Quem já tem nome, quem entra num
+  aparelho novo com código de acesso e admins entram direto. Cada
+  pessoa deve usar UM nome em todos os aparelhos: no aparelho novo,
+  "Já tenho um nome (entrar com código)", com o código gerado em
+  Configurações → Conta e aparelhos. Liga e desliga no painel de
+  admin, aba Servidor ("Nomes novos"). Padrão: ligado no site de
+  verdade (com Upstash) e desligado no modo arquivo (testes no PC).
+  Pedidos não respondidos somem em 7 dias.
+
 SOBRE O BANIMENTO
   Não existe cadastro com e-mail. Por isso, o banimento bloqueia o IP
   e o navegador da pessoa. Quem trocar de rede (4G, VPN) e usar outro
