@@ -2200,3 +2200,7 @@ body.sem-foco :is(.mfc-casa, .mfc-estrela) { animation: none; }
 .ap-pedido { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linha); }
 .ap-pedido:first-of-type { border-top: 0; }
 .ap-alerta { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--gel-laranja, #c76a00); }
+.tm-linha.atual .tm-casa { cursor: pointer; }
+.tm-linha.atual .tm-casa { border-color: var(--linha-forte); }
+.tm-linha.atual .tm-casa.cheia { border-color: var(--texto); }
+.tm-linha.atual .tm-casa.cursor { border-color: var(--p-borda); border-width: 3px; background: color-mix(in srgb, var(--p-borda) 14%, var(--campo-1)); box-shadow: 0 4px 0 -1px var(--p-borda); }

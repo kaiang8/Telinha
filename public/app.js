@@ -1502,7 +1502,9 @@
   $('#x1Btn').addEventListener('click', () => desafiarX1());
 
   // ----- Termo: a palavra do dia (o servidor guarda a palavra; aqui só chegam as cores) -----
-  const TERMO = { estado: null, aba: 'jogar', digitado: '', enviando: false, revelar: -1, erro: '' };
+  // letras: as 5 casas da linha atual ('' = vazia); cursor: a casa onde a próxima letra entra (clique numa casa ou use as setas)
+  const TERMO = { estado: null, aba: 'jogar', letras: ['', '', '', '', ''], cursor: 0, enviando: false, revelar: -1, erro: '' };
+  const limparLinhaDoTermo = () => { TERMO.letras = ['', '', '', '', '']; TERMO.cursor = 0; };
   const MEDALHAS = ['🥇', '🥈', '🥉'];
   const nomeDoMes = (mes) => {
     const [a, m] = String(mes || '').split('-').map(Number);
@@ -1611,6 +1613,8 @@
       if (e.target === el || e.target.closest('[data-termo-fechar]')) return fecharTermo();
       const aba = e.target.closest('[data-termo-aba]');
       if (aba) { TERMO.aba = aba.dataset.termoAba; return renderTermo(); }
+      const casa = e.target.closest('[data-casa]');
+      if (casa) { TERMO.cursor = Number(casa.dataset.casa); TERMO.erro = ''; return renderTermo(); }
       const k = e.target.closest('[data-tecla]');
       if (k) teclaDoTermo(k.dataset.tecla);
     });
@@ -1631,7 +1635,7 @@
   async function carregarTermo() {
     try {
       const novo = await api('termo');
-      if (TERMO.estado && novo.dia !== TERMO.estado.dia) TERMO.digitado = '';
+      if (TERMO.estado && novo.dia !== TERMO.estado.dia) limparLinhaDoTermo();
       TERMO.estado = novo;
     } catch (err) { TERMO.erro = err.message; }
     renderTermo();
@@ -1666,11 +1670,12 @@
     for (let r = 0; r < st.max; r++) {
       const g = st.palpites[r];
       const atual = !g && r === st.palpites.length && !st.fim;
-      const letras = g ? g.p : atual ? TERMO.digitado.padEnd(5) : '     ';
+      const letras = g ? [...g.p] : atual ? TERMO.letras.map((l) => l || ' ') : [...'     '];
       const anima = g && r === TERMO.revelar && !leve();
       linhas.push(`<div class="tm-linha${atual ? ' atual' : ''}${atual && TERMO.erro ? ' treme' : ''}">${[...letras].map((l, i) => {
         const cor = g ? ` tm-${g.c[i]}` : l.trim() ? ' cheia' : '';
-        return `<span class="tm-casa${cor}${anima ? ' vira' : ''}"${anima ? ` style="animation-delay:${i * 0.18}s"` : ''}>${esc(l.trim())}</span>`;
+        const aqui = atual && i === TERMO.cursor ? ' cursor' : '';
+        return `<span class="tm-casa${cor}${aqui}${anima ? ' vira' : ''}"${anima ? ` style="animation-delay:${i * 0.18}s"` : ''}${atual ? ` data-casa="${i}" role="button" tabindex="-1" aria-label="Casa ${i + 1}${l.trim() ? `: ${l}` : ''}"` : ''}>${esc(l.trim())}</span>`;
       }).join('')}</div>`);
     }
     let fim = '';
@@ -1685,7 +1690,7 @@
       return `<button type="button" class="tm-tecla${especial ? ' larga' : ''}${usadas[k] ? ` tm-${usadas[k]}` : ''}" data-tecla="${nome}" aria-label="${nome}">${k}</button>`;
     }).join('')}</div>`).join('')}</div>`;
     return `<div class="tm-tabuleiro">${linhas.join('')}</div>
-      <p class="tm-aviso${TERMO.erro ? ' erro' : ''}" aria-live="polite">${esc(TERMO.erro || (st.fim ? '' : st.palpites.length ? `Tentativa ${st.palpites.length + 1} de 6` : 'Digite uma palavra de 5 letras e aperte Enter. Acentos não precisam.'))}</p>
+      <p class="tm-aviso${TERMO.erro ? ' erro' : ''}" aria-live="polite">${esc(TERMO.erro || (st.fim ? '' : st.palpites.length ? `Tentativa ${st.palpites.length + 1} de 6` : 'Digite uma palavra de 5 letras e aperte Enter. Clique numa casa (ou use as setas) para escrever nela. Acentos não precisam.'))}</p>
       ${fim}${teclado}`;
   }
   function termoRankingHojeHtml(st) {
@@ -1708,23 +1713,35 @@
     const st = TERMO.estado;
     if (!st || st.fim || TERMO.aba !== 'jogar' || TERMO.enviando) return;
     TERMO.erro = '';
-    if (tecla === 'Apagar') TERMO.digitado = TERMO.digitado.slice(0, -1);
+    const L = TERMO.letras;
+    if (tecla === 'Apagar') {
+      // apaga a casa selecionada; se ela já está vazia, volta uma casa e apaga essa
+      if (!L[TERMO.cursor] && TERMO.cursor > 0) TERMO.cursor--;
+      L[TERMO.cursor] = '';
+    } else if (tecla === 'Delete') L[TERMO.cursor] = '';
+    else if (tecla === 'Esquerda') TERMO.cursor = Math.max(0, TERMO.cursor - 1);
+    else if (tecla === 'Direita') TERMO.cursor = Math.min(4, TERMO.cursor + 1);
     else if (tecla === 'Enter') {
-      if (TERMO.digitado.length < 5) { TERMO.erro = 'Faltam letras.'; renderTermo(); return; }
+      if (L.some((l) => !l)) { TERMO.erro = 'Faltam letras.'; TERMO.cursor = L.findIndex((l) => !l); renderTermo(); return; }
       TERMO.enviando = true;
       try {
-        const novo = await api('termo-palpite', { palpite: TERMO.digitado, dia: st.dia });
+        const novo = await api('termo-palpite', { palpite: L.join(''), dia: st.dia });
         TERMO.estado = novo;
-        TERMO.digitado = '';
+        limparLinhaDoTermo();
         TERMO.enviando = false;
         renderTermoRevelando(novo.palpites.length - 1);
         return;
       } catch (err) {
         TERMO.erro = err.message;
-        if (/Virou o dia/.test(err.message)) { TERMO.digitado = ''; await carregarTermo(); }
+        if (/Virou o dia/.test(err.message)) { limparLinhaDoTermo(); await carregarTermo(); }
       }
       TERMO.enviando = false;
-    } else if (/^[A-Z]$/.test(tecla) && TERMO.digitado.length < 5) TERMO.digitado += tecla;
+    } else if (/^[A-Z]$/.test(tecla)) {
+      // a letra entra na casa selecionada; o cursor vai para a próxima casa vazia à direita (ou fica no fim)
+      L[TERMO.cursor] = tecla;
+      const prox = L.findIndex((l, i) => i > TERMO.cursor && !l);
+      TERMO.cursor = prox >= 0 ? prox : Math.min(4, TERMO.cursor + 1);
+    } else return;
     renderTermo();
   }
   function renderTermoRevelando(linha) {
@@ -1739,9 +1756,11 @@
     if (e.key === 'Escape') { fecharTermo(); e.preventDefault(); return; }
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     let k = e.key;
-    if (k === 'Backspace') k = 'Apagar';
-    else if (k !== 'Enter') k = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
-    if (k !== 'Apagar' && k !== 'Enter' && !/^[A-Z]$/.test(k)) return;
+    const especiais = { Backspace: 'Apagar', Delete: 'Delete', ArrowLeft: 'Esquerda', ArrowRight: 'Direita', Enter: 'Enter' };
+    if (especiais[k]) k = especiais[k];
+    else if (k === 'Home' || k === 'End') { if (TERMO.estado && !TERMO.estado.fim) { TERMO.cursor = k === 'Home' ? 0 : 4; renderTermo(); } e.preventDefault(); return; }
+    else k = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    if (!Object.values(especiais).includes(k) && !/^[A-Z]$/.test(k)) return;
     e.preventDefault();
     e.stopPropagation();
     teclaDoTermo(k);

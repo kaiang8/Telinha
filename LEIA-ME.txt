@@ -707,7 +707,9 @@ CHAT
     hoje" abre o jogo: uma palavra de 5 letras por dia (horário de
     Brasília), a mesma para todo mundo, com 6 tentativas. Verde: letra
     certa no lugar certo; amarelo: a letra existe em outro lugar; cinza:
-    não tem. Acentos não precisam. A palavra fica só no servidor (o
+    não tem. Acentos não precisam. Dá para escrever em qualquer casa da
+    linha: clique nela (ou use as setas ← →); o Backspace apaga a casa
+    selecionada. A palavra fica só no servidor (o
     navegador recebe só as cores), e quem termina aparece no canal só
     com as cores, sem as letras. Escrever a palavra do dia no chat do
     #termo vira spoiler sozinho. Ranking do dia: menos tentativas na
