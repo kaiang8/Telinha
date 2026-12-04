@@ -918,7 +918,7 @@ DICAS
     avisa; é só gerar outra e trocar no Render. Nunca mande a chave para
     ninguém.
   - Mudar a voz (voice changer): em Configurações → Voz e áudio → "Mudar
-    a voz". São 40 vozes prontas em grupos (Clássicas, Personagens,
+    a voz". São 39 vozes prontas em grupos (Clássicas, Personagens,
     Ficção e jogos, Ambientes, Engraçadas, Autotune) e o modo livre (tom,
     timbre, robô, eco, reverberação, distorção, rádio e autotune). O
     autotune tem "Tom da música" (todas as notas ou uma escala maior ou
