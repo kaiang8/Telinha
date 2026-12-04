@@ -1084,7 +1084,7 @@
         ? 'Você foi silenciado por um admin'
         : `Você foi silenciado por um admin até ${hhmm(ate)}${mesmoDia(ate, Date.now()) ? '' : ' de ' + ate.toLocaleDateString('pt-BR')}`;
     } else {
-      input.placeholder = c.dm ? `Mensagem para ${c.name}` : (c.type === 'sala' ? `Conversar na ${c.name}` : `Conversar em #${c.name}`) + ' · . para comandos';
+      input.placeholder = c.dm ? `Mensagem para ${c.name}` : (c.type === 'sala' ? `Conversar na ${c.name}` : `Conversar em #${c.name}`) + (innerWidth > 720 ? ' · . para comandos' : ''); // no celular não cabe
     }
   }
   setInterval(() => { if (S.mutedUntil && S.mutedUntil < Date.now()) { S.mutedUntil = 0; atualizarComposer(); } }, 5000);
@@ -4676,9 +4676,6 @@
       </g>
     </svg>`,
   ];
-  // as três telinhas acenando (feitas com o Creative Claw); a animação é pelo CSS
-  const TELINHAS = ['verde', 'azul', 'rosa'];
-  const telinhaDeBoasVindas = (n) => { const t = TELINHAS[n] || TELINHAS[0]; return `<img class="sticker telinha tl-${t}" src="telinhas/${t}.png" alt="" width="88" height="88" draggable="false">`; };
   const FRASES_BOAS_VINDAS = [
     (n) => `Que bom te ver por aqui, ${n}!`,
     (n) => `Olha só quem chegou: ${n}! Fica à vontade.`,
@@ -6222,7 +6219,6 @@
   }, true);
 
   // ----- janela "Opções de áudio" -----
-  function abrirOpcoesAudio() { abrirConfig('voz'); }
   async function montarAudio(painel) {
     let cfg = { ...VOZ.cfg };
     const pct = (db) => Math.max(0, Math.min(100, ((db + 80) / 80) * 100));
@@ -7728,7 +7724,6 @@
   const modalEl = document.getElementById('modal');
   if (modalEl) new MutationObserver(() => document.body.classList.toggle('com-modal', !modalEl.hidden)).observe(modalEl, { attributes: true, attributeFilter: ['hidden'] });
 
-  function abrirAparencia() { abrirConfig('aparencia'); }
   function montarAparencia(painel) {
     if (!TEMA) { painel.innerHTML = tituloCfg('aparencia') + '<p class="cfg-dica">Não consegui carregar os temas. Recarregue a página.</p>'; return; }
     let cfg = TEMA.atual();
@@ -9198,7 +9193,6 @@
   }
 
   // ----- Seu nome: trocar o nome e a cor, e entrar em outro aparelho -----
-  function abrirPerfil() { abrirConfig('perfil'); }
   const SOM_DE_ENTRADA_HTML = () => `<div class="pf-secao" id="pfSom"><b>Som ao entrar na sala</b>
           <p class="muted small" id="seEstado"></p>
           <div class="se-botoes"><button type="button" class="btn sm" id="seEscolher">Escolher um .mp3</button>

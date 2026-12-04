@@ -452,7 +452,6 @@ html:not([data-tema="escuro"]) .ap-name > span:first-child { filter: brightness(
 .members h3 { margin: 6px 8px 8px; font-size: 13px; font-weight: 600; color: var(--fraco); }
 .member { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: var(--raio); }
 .member:hover { background: var(--hover); }
-.member.clickable { cursor: pointer; }
 .member .mn { min-width: 0; line-height: 1.3; }
 .member .mn > div:first-child { color: var(--texto); font-weight: 600; }
 .member .mn .small { display: flex; align-items: center; gap: 4px; }
@@ -778,7 +777,7 @@ html:not([data-tema="escuro"]) .ap-name > span:first-child { filter: brightness(
   .msg { padding-left: 66px; padding-right: 12px; }
   .msg .avatar { left: 14px; }
   .stage-grid.n2, .stage-grid.n3, .stage-grid.n4, .stage-grid.nmany { grid-template-columns: minmax(0, 1fr); }
-  .quality, #ajustesBtn, .ajustes { display: none !important; }
+  .quality, #ajustesBtn, .ajustes:not(.voz-painel) { display: none !important; }
   .login-card { padding: 28px 20px 22px; }
   .login-card h1 { font-size: 34px; }
   .admin-body { padding: 12px; }
@@ -861,7 +860,6 @@ body.com-video :is(.sidebar, .main) { background: linear-gradient(180deg, var(--
 @media (max-width: 720px) { #sonsBtn, .sons { display: none !important; } }
 
 /* ---------- Voz ---------- */
-.voz-botoes { display: flex; gap: 6px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--linha); }
 .btn.redondo { width: 40px; padding: 0; }
 .btn.desligado { color: #fff; border-color: #a5161f; text-shadow: 0 1px 1px rgba(80, 0, 0, .4); background: var(--gel-vermelho); }
 .icon-btn.desligado { color: var(--ao-vivo); }
@@ -895,7 +893,6 @@ body.com-video :is(.sidebar, .main) { background: linear-gradient(180deg, var(--
 #voLimiar { width: 100%; accent-color: var(--p2); }
 #voLimiar:disabled { opacity: .5; }
 .vo-dica { margin: 6px 0 0; font-size: 12.5px; color: var(--suave); line-height: 1.45; }
-@media (max-width: 720px) { .voz-botoes { border-right: 0; padding-right: 0; } }
 
 /* ---------- Caneta ---------- */
 .tile .t-tinta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -1247,13 +1244,6 @@ html[data-tema="escuro"] .cs-todos { color: #3b2700; }
   background: linear-gradient(180deg, var(--pop-1), var(--pop-2)); border: 1px solid var(--borda-vidro);
   box-shadow: inset 0 1px 0 var(--realce), var(--sombra-flutuante);
 }
-.mm-topo { display: flex; align-items: center; gap: 10px; padding: 6px 8px 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(127, 140, 160, .25); min-width: 0; }
-.mm-topo .avatar { width: 34px; height: 34px; font-size: 14px; flex: none; }
-.mm-topo .avatar.mm-off { filter: grayscale(.85); opacity: .6; }
-.mm-quem { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
-.mm-quem strong { font-size: 14px; }
-.mm-quem span { font-size: 12px; color: var(--fraco); }
-html:not([data-tema="escuro"]) .mm-quem strong { filter: brightness(.72) saturate(1.25); }
 .mm-item {
   display: block; width: 100%; text-align: left; padding: 7px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
   font: inherit; font-size: 13.5px; font-weight: 600; color: var(--texto);
@@ -1340,8 +1330,6 @@ html[data-tema="escuro"] .member.offline .name-line { opacity: .78; }
   82% { transform: translateY(0) rotate(-2.5deg) scale(1, 1); animation-timing-function: ease-in-out; }
   100% { transform: translateY(0) rotate(-2deg) scale(1, 1); }
 }
-}
-}
 @keyframes lcPisca { 0%, 89%, 93%, 100% { transform: scaleY(1); } 91% { transform: scaleY(.1); } }
 @keyframes lcOlha {
   0%, 20% { transform: translate(0, 0); }
@@ -1378,24 +1366,6 @@ html[data-tema="escuro"] .member.offline .name-line { opacity: .78; }
   25% { transform: translateY(-2px) rotate(var(--r, 1deg)); }
   50% { transform: translateY(0) rotate(0deg); }
   75% { transform: translateY(1px) rotate(calc(var(--r, 1deg) * -1)); }
-}
-/* ===== Telinhas das boas-vindas (imagens): pulinho com balanço, cada uma no seu ritmo ===== */
-img.telinha { object-fit: contain; transform-origin: 50% 100%; animation: tlPulo 2.4s ease-in-out infinite; }
-img.tl-azul { animation-duration: 2.1s; animation-delay: -.6s; }
-img.tl-rosa { animation-name: tlPuloRosa; animation-duration: 2.6s; animation-delay: -1.1s; }
-@keyframes tlPulo {
-  0%, 100% { transform: translateY(0) rotate(0) scale(1, 1); }
-  12% { transform: translateY(0) rotate(0) scale(1.05, .94); }
-  30% { transform: translateY(-9px) rotate(-5deg) scale(.97, 1.04); }
-  48% { transform: translateY(0) rotate(0) scale(1.04, .96); }
-  62% { transform: translateY(0) rotate(4deg); }
-  78% { transform: translateY(0) rotate(-3deg); }
-}
-@keyframes tlPuloRosa {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  25% { transform: translateY(-6px) rotate(4deg); }
-  50% { transform: translateY(0) rotate(0) scale(1.03, .97); }
-  70% { transform: translateY(-3px) rotate(-4deg); }
 }
 /* ===== Som ao entrar na sala (janela do perfil) ===== */
 .se-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
@@ -1539,8 +1509,6 @@ body.leve :is(.sidebar, .main) { background: linear-gradient(180deg, var(--pop-1
 .mb-jogo .i { width: 14px; height: 14px; flex: none; }
 .mb-jogo-sala { display: block; }
 /* novidades */
-.rail-novidades { position: relative; }
-.rail-novidades.tem-novo::after { content: ""; position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 2px var(--rail-fundo, #fff); }
 .nv-card { max-width: 620px; height: min(620px, 92vh); }
 .nv-body { padding: 14px 18px 22px; }
 .nv-intro { margin: 0 0 14px; font-size: 13px; color: var(--suave); line-height: 1.5; }
@@ -1946,8 +1914,8 @@ html.vidro-pronto body:not(.leve) .main {
   background: var(--estampa, none), linear-gradient(180deg, var(--vidro-1), var(--vidro-2)), var(--vidro-img) 0 0 / 100vw 100vh fixed;
 }
 /* janela sem foco (minimizada, atrás de um jogo): os enfeites param até ela voltar */
-body.sem-foco :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *), body.sem-foco .mf-brilho::before { animation-play-state: paused !important; }
-body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, img.telinha, .nm, .mf, .mf *):not(#modal *) { animation-play-state: paused !important; }
+body.sem-foco :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, .nm, .mf, .mf *), body.sem-foco .mf-brilho::before { animation-play-state: paused !important; }
+body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, .nm, .mf, .mf *):not(#modal *) { animation-play-state: paused !important; }
 /* o que muda o tempo todo não força a tela inteira a se refazer */
 .dj-card { contain: layout paint; }
 /* janela com prévia animada (molduras, efeitos de nome): cada quadro da prévia obrigava a refazer o
@@ -2140,3 +2108,6 @@ body.com-fundo :is(.sidebar, .main) :is(input, textarea, button, .btn) { text-sh
 .ve-chip:hover { border-color: var(--p-borda); }
 .ve-chip[aria-pressed="true"] { background: var(--gel-principal); border-color: var(--p-borda); color: var(--p-sobre); text-shadow: 0 1px 1px var(--p-sobre-sombra); font-weight: 600; }
 #vozBtn.ligado { border-color: var(--p-borda); color: var(--p-texto); box-shadow: 0 0 0 2px color-mix(in srgb, var(--p-borda) 35%, transparent); }
+@media (max-width: 720px) { /* celular: o painel de voz vira uma folha presa embaixo */
+  .voz-painel { position: fixed; left: 8px; right: 8px; bottom: 84px; width: auto; transform: none; max-height: 62vh; z-index: 30; }
+}

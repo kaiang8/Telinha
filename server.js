@@ -4346,6 +4346,8 @@ async function api(req, res, url) {
     }
 
     case 'state': {
+      // cada mudança avisa todo mundo: limite folgado contra excesso (uso normal fica bem abaixo)
+      if (limiteDe(u, 'limState', 60, 10e3)) return json(res, 429, { error: 'Muitas mudanças seguidas. Espere um instante.' });
       const sala = body.sala == null ? null : canal(body.sala);
       if (body.sala != null && (!sala || sala.type !== 'sala')) return json(res, 400, { error: 'sala inválida' });
       u.sala = sala ? sala.id : null;
@@ -4430,6 +4432,7 @@ async function api(req, res, url) {
 
     case 'caneta': {
       // quem transmite escolhe quem pode desenhar na tela dele
+      if (limiteDe(u, 'limCaneta', 30, 10e3)) return json(res, 429, { error: 'Muitas mudanças seguidas. Espere um instante.' });
       if (!u.live) return json(res, 409, { error: 'Você não está transmitindo' });
       const padrao = body.padrao === 'todos' ? 'todos' : 'ninguem';
       const excecoes = Array.isArray(body.excecoes)

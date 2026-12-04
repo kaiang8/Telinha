@@ -13,16 +13,22 @@ O que tem:
     Todo mundo na sala vê. Várias pessoas podem transmitir ao mesmo
     tempo.
   - Voz: microfone com "quando eu falo" ou apertar-para-falar, mudo,
-    mutar a sala e o contorno verde em quem está falando. Veja
-    "Voz" nas DICAS. Dá também para mandar o som da aba ou do
-    sistema junto com a tela.
+    mutar a sala e o contorno verde em quem está falando. Veja "Voz"
+    em "O QUE O CARAS E TELAS TEM". Dá também para mandar o som da aba
+    ou do sistema junto com a tela.
   - Qualidade: 720p, 1080p 30 fps, 1080p 60 fps ou "texto nítido".
   - Destacar uma transmissão, tela cheia, janela flutuante e volume
     separado para cada transmissão.
   - Caneta: quem assiste pode circular e desenhar na tela de quem
-    transmite, se essa pessoa liberar. Veja "Caneta" nas DICAS.
+    transmite, se essa pessoa liberar. Veja "Caneta" em "O QUE O CARAS
+    E TELAS TEM".
   - Reações: emotes animados que sobem flutuando na transmissão.
   - Chat dentro de cada sala.
+  - E mais: câmera, mudar a voz (39 vozes e autotune), sons
+    (soundboard), DJ com música e notícias, replay dos últimos 30 s,
+    mensagens privadas, GIFs, enquetes, roleta, X1, mensagens fixadas,
+    busca, visual do perfil (nome, avatar, faixa e fundo do cartão) e
+    fundo da tela. Tudo explicado em "O QUE O CARAS E TELAS TEM".
   - PAINEL DE ADMIN e COMANDOS NO CHAT: expulsar, banir, silenciar,
     encerrar transmissões, apagar mensagens, limpar canais, criar,
     renomear e apagar canais, trocar o nome e a senha do servidor,
@@ -503,8 +509,11 @@ gasta uns 2 GB.
 
 
 =====================================================================
-DICAS
+O QUE O CARAS E TELAS TEM (por assunto)
 =====================================================================
+---------------------------------------------------------------------
+PRIMEIROS PASSOS
+---------------------------------------------------------------------
 
   - Onde fica cada coisa: embaixo à esquerda, ao lado do seu nome, ficam
     o microfone, o fone (mutar a sala) e a engrenagem, que abre as
@@ -518,12 +527,184 @@ DICAS
     embaixo da transmissão ficam os botões da sala, só os que fazem
     sentido na hora (transmitindo: Parar, Trocar tela, Caneta, Sons,
     Transmissão e Sair).
-  - Aparência: em Configurações → Aparência você escolhe o tema (Claro,
-    Escuro ou Igual ao sistema) e as cores. Tem 7 paletas prontas (Céu,
-    Oceano, Aurora, Floresta, Pôr do sol, Sakura e Rubi) e a "Sua
-    paleta", em que você escolhe a cor principal (botões e seleção) e a
-    do fundo (as ondas atrás dos painéis). A escolha fica guardada só no
-    seu navegador ou programa: cada amigo usa a que quiser.
+
+  - SEU NOME: o primeiro nome que você escolhe fica sendo o seu neste
+    servidor, e o aparelho entra sempre com ele (ninguém mais consegue
+    entrar com esse nome, nem com variações como letras maiúsculas ou
+    acentos). Para trocar: Configurações → Perfil. As suas mensagens
+    antigas passam a mostrar o nome novo. Para entrar em outro aparelho
+    (ou depois de limpar o navegador), gere um código de acesso em
+    Configurações → Conta e aparelhos, ou peça para um admin, e use "Já
+    tenho um nome" na tela de entrada. Cada código vale 15 minutos e uma
+    vez só.
+
+  - Status: clique no seu nome (embaixo à esquerda) e escolha Online,
+    Ausente (bolinha amarela) ou Não perturbe (bolinha vermelha), em
+    "Editar perfil e recado", escreva um recado curto se quiser ("volto
+    às 22h") e quando ele some sozinho (1 hora, 4 horas, hoje à meia-
+    noite ou nunca). O recado aparece embaixo do seu nome na lista. Em
+    Não perturbe, os seus avisos, notificações e o som de menção ficam
+    desligados.
+
+  - Atalhos: Enter envia, Shift+Enter pula linha, duplo clique deixa a
+    transmissão em tela cheia, Esc sai do destaque e fecha o painel.
+
+  - Monitor na vertical: quando a janela fica bem mais alta que larga
+    (monitor virado em pé), o chat da sala vai para baixo do vídeo, que
+    passa a usar a largura toda, e duas transmissões ficam uma embaixo
+    da outra. Muda sozinho ao virar o monitor ou arrastar a janela para
+    ele. Em monitor deitado, nada muda.
+
+  - Boas-vindas: a primeira vez que alguém entra (nome novo), aparece
+    no #geral uma mensagem como "Que bom te ver por aqui, Fulano!" com
+    uma telinha acenando. São 3 frases e 3 telinhas, sorteadas. Se o
+    canal #geral não existir, vai para o primeiro canal de texto.
+    Quem entra de novo com o mesmo nome não ganha outra.
+
+  - Lista de membros: embaixo de quem está online aparece todo mundo
+    que já entrou alguma vez, com "offline há 3 h", "há 2 dias"...
+    (sem IP de ninguém). Quando a pessoa entra, ela sobe para o
+    online. Clicar (ou clicar com o botão direito) num nome abre um
+    menu: todo mundo pode mencionar a pessoa e, se estiver na mesma
+    sala, ajustar o volume dela. Para admins, o mesmo menu tem os
+    comandos de moderação, que funcionam até com a pessoa offline:
+    silenciar (vale quando ela entrar), renomear, gerar código de
+    acesso, esquecer aparelhos, tirar da lista (ela volta quando
+    entrar de novo) e banir (sem IP, bloqueia o nome e os aparelhos
+    que ele já usou). Online, também dá para expulsar, dar admin,
+    parar transmissão e tirar da sala. Quem é banido some da lista
+    até ser desbanido.
+
+  - Versão: aparece pequena no canto de baixo da tela de entrada e no
+    pé da coluna da esquerda. No navegador é a do site; no programa é
+    a do programa instalado, em laranja quando ele está desatualizado
+    (clique nela para ver o que fazer).
+
+  - Versão nova: quando o site é atualizado, aparece uma faixa amarela
+    "O Caras E Telas foi atualizado" para quem está com ele aberto.
+    Clique em Recarregar quando puder.
+
+  - Relatar problema: o ponto de interrogação no canto de baixo, à
+    esquerda → "Relatar um problema". Conte o que aconteceu; dá para mandar junto (ou não) as
+    informações técnicas: versões, navegador, rede, voz e os últimos
+    erros. Vai só para os admins.
+
+  - Privacidade: o vídeo vai criptografado direto entre os
+    navegadores. O chat passa pelo servidor, que guarda as mensagens
+    para sempre (até um admin apagar ou limpar o canal).
+
+---------------------------------------------------------------------
+CHAT
+---------------------------------------------------------------------
+
+  - Mensagens antigas: o chat abre com as 100 mais recentes; subindo
+    até o topo (ou clicando em "Carregar mensagens anteriores"), as
+    mais antigas vão aparecendo. O plano grátis do Upstash guarda 256
+    MB, o que dá para centenas de milhares de mensagens de texto.
+
+  - Menções: digite @ e o começo do nome; aparece a lista de pessoas
+    (setas para escolher, Enter ou Tab para colocar). Vale para nomes
+    com espaço e sem acento ("@joao" acha o João). A mensagem fica
+    destacada em amarelo para quem foi mencionado, com um "@" vermelho
+    no canal. Se a pessoa trocar de nome, a menção acompanha.
+    @everyone (ou @todos) menciona todo mundo e pode ser usado por
+    qualquer pessoa.
+
+  - Responder: passe o mouse na mensagem e clique na setinha. A
+    resposta mostra um pedacinho da mensagem original em cima;
+    clicando nele, o chat volta até a original (buscando as mais
+    antigas, se precisar) e ela pisca. Quem recebeu a resposta vê a
+    mensagem destacada, como numa menção. Esc cancela a resposta.
+
+  - Editar: passe o mouse na sua mensagem e clique no lápis (ou
+    aperte a seta para cima com a caixa de texto vazia para editar a
+    última). Enter salva, Esc cancela, Shift+Enter pula linha. Todo
+    mundo passa a ver "(editada)" ao lado do horário. Só dá para
+    editar as próprias mensagens. Se a mensagem respondida for
+    editada ou apagada, as respostas acompanham.
+
+  - Spoiler: escreva o texto entre duas barras de cada lado, ||assim||,
+    e ele aparece tampado até alguém clicar. Funciona também com links
+    de imagem (a imagem fica borrada). Nos avisos, nas respostas e na
+    busca aparece só [spoiler].
+
+  - Prévia de links: quando alguém manda um link (https), aparece
+    embaixo um cartão com o título, um resumo e a imagem da página; para
+    vídeos do YouTube, o título e a capa do vídeo. Quem abre a página é
+    o servidor, então o site de fora não vê o IP de ninguém. Links
+    dentro de spoiler não ganham prévia.
+
+  - GIFs: o botão "GIF" na caixa de mensagem busca GIFs no GIPHY (o
+    Tenor, do Google, encerrou o serviço em 2026). Para ligar: crie uma
+    conta em developers.giphy.com, clique em "Create an API Key" (tipo
+    API, uso pessoal), copie a chave e, no Render, em Environment, crie
+    a variável GIPHY_CHAVE com ela. A chave grátis aceita 100 buscas por
+    hora; o servidor guarda as buscas repetidas por 15 minutos e avisa
+    se o limite da hora acabar. As imagens passam pelo servidor, então o
+    GIPHY não vê o IP de ninguém. A marca "Powered by GIPHY" no seletor
+    é exigência do GIPHY: não tire.
+
+  - Enquete: o botão de gráfico, à esquerda da caixa de mensagem, cria
+    uma pergunta com até 10 opções (uma por linha). Cada pessoa vota uma
+    vez (ou em várias, se marcar a opção) e clicar de novo tira o voto.
+    Quem criou ou um admin pode encerrar.
+
+  - Mensagens fixadas: passe o mouse numa mensagem e clique no alfinete.
+    O alfinete no topo do canal mostra as fixadas (até 25 por canal).
+    Qualquer um fixa; desafixa quem fixou, quem escreveu ou um admin.
+
+  - Buscar mensagens: a lupa no topo (ou Ctrl+F) procura nos canais de
+    texto, sem ligar para acentos nem maiúsculas. Clique num resultado
+    para ir até a mensagem.
+
+  - Mensagens privadas: o ícone de conversa no alto da barra da esquerda
+    (acima do CT) abre a aba das conversas privadas. Para começar uma,
+    clique no + dessa aba ou no nome da pessoa na lista de membros →
+    "Mandar mensagem privada". O CT volta para o servidor.
+
+  - Avisos: quando alguém entra na sala em que você está, ou te menciona
+    ou responde, aparece um cartão no canto da tela, por cima do jogo
+    (programa 1.4.4 ou mais novo, com o jogo em "janela sem bordas"; em
+    "tela cheia exclusiva" o Windows não deixa nada por cima, e aí só
+    pisca o ícone na barra de tarefas). No navegador, vira notificação
+    do sistema, se você permitir. Escolha o que quer receber, ou "Não
+    perturbe", em Configurações → Avisos e privacidade (tem um botão
+    "Testar aviso").
+
+  - Roleta: no canal #roleta, clique em "Criar roleta" (ou no botão de
+    roda, ao lado da caixa de mensagem), dê um nome ao sorteio e escreva
+    as opções, uma por linha (de 2 a 20). Cada opção tem a mesma chance.
+    Quem sorteia é o servidor, então todo mundo vê o mesmo resultado: a
+    roda gira na tela de todos e uma telinha anuncia quem ganhou. "Girar
+    de novo" repete com as mesmas opções. O canal é criado uma vez só:
+    se um admin apagar, ele não volta sozinho.
+
+  - X1 Otário?: no canal #X1 Otário?, clique em "Desafiar alguém" (ou no
+    nome da pessoa na lista → "Desafiar para um X1"). Escolha quem
+    (precisa estar online), o que está valendo e a sua jogada. A pessoa
+    aceita escolhendo a dela, ou recusa. Ninguém vê a jogada do outro
+    antes do fim: o servidor só mostra as duas juntas. Deu empate, jogam
+    de novo. O vencedor é anunciado no canal, com botão de revanche.
+    Desafio sem resposta expira em 10 minutos.
+
+  - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
+    embaixo do seu nome aparece o jogo que você está jogando. O programa
+    confere a cada 20 segundos, pelo lugar onde o jogo está instalado
+    (Steam, Epic, Riot, Xbox, GOG, Ubisoft, EA) e por uma lista de jogos
+    conhecidos. Nunca lê o nome de outras janelas. Para não mostrar:
+    Configurações → Avisos e privacidade → desmarque "Mostrar para os
+    outros o jogo que estou jogando" (aí o programa nem confere).
+
+  - Jogo do mês: o servidor soma o tempo do "Jogando agora" de cada jogo
+    (só de quem deixou mostrar). Na virada do mês, uma telinha anuncia
+    no #geral o jogo mais jogado, com o 2º e o 3º. Mostra só os jogos e
+    as horas somadas, nunca quem jogou. Jogo com menos de meia hora no
+    mês não entra.
+
+---------------------------------------------------------------------
+VOZ E CÂMERA
+---------------------------------------------------------------------
+
   - Voz: na primeira vez o microfone começa desligado. Os botões de
     microfone e de mutar a sala ficam sempre embaixo à esquerda, ao lado
     do seu nome, mesmo fora de uma sala: o que você escolher ali já vale
@@ -559,52 +740,58 @@ DICAS
     mas o som de um filme alto pode vazar. Silenciado por um admin
     (.mute), o microfone desliga e os outros param de ouvir a pessoa.
     A voz funciona no navegador do celular também.
-  - Caneta: quem transmite clica em "Caneta" (embaixo da sala) e
-    escolhe quem pode desenhar: Ninguém (o padrão) ou Todos, e dá para
-    marcar ou desmarcar pessoa por pessoa (por exemplo, todos menos
-    o Fulano, ou ninguém menos o Ciclano). Quem foi liberado vê um
-    lápis na transmissão: clique nele, escolha a cor (vermelho,
-    amarelo, azul, verde ou branco) e desenhe com o mouse ou o dedo.
-    Todo mundo da sala vê o traço, com o nome de quem desenhou. Ele
-    fica uns 3 segundos e some esmaecendo. Esc ou "Pronto" para sair.
-    No programa para Windows, quem transmite vê os desenhos também por
-    cima da tela de verdade (por cima do jogo, por exemplo), sem que
-    eles entrem na transmissão. Em jogo de tela cheia exclusiva o
-    Windows não deixa nada aparecer por cima: use "tela cheia sem
-    bordas" ou janela. Isso precisa do Windows 10 versão 2004 ou mais
-    novo; nos antigos, os desenhos aparecem só no site. No painel da
-    caneta, o botão "Testar na minha tela" desenha um círculo vermelho
-    só para você conferir, e a linha ao lado diz se a camada está
-    pronta ou por que não pode aparecer.
-  - Reações: leve o mouse para perto da parte de baixo da transmissão
-    (no celular, toque nela) e aparece uma barrinha com cinco emotes,
-    junto com os botões de volume, caneta e tela cheia. Na tela cheia,
-    à esquerda dessa barra também ficam os botões de ligar/desligar o
-    microfone e de mutar/desmutar a sala. Parado, tudo se recolhe em
-    uns segundos, então a tela cheia fica limpa. Emotes: chorando, apaixonado, fogo,
-    berinjela e gargalhando. Cada clique solta um que nasce num ponto
-    sorteado da parte de baixo, sobe balançando, diminui e some em 2
-    segundos, sem som. Todo mundo da sala que está vendo aquela
-    transmissão vê, inclusive quem transmite (na prévia da própria
-    tela). Dá para mandar até 6 por segundo. O olho no fim da barrinha
-    esconde (ou mostra de novo) os emotes dos outros na sua tela; os
-    que você manda continuam aparecendo para todo mundo. Os emotes ficam animados
-    mesmo com as animações do Windows desligadas.
-  - Relatar problema: o ponto de interrogação no canto de baixo, à
-    esquerda → "Relatar um problema". Conte o que aconteceu; dá para mandar junto (ou não) as
-    informações técnicas: versões, navegador, rede, voz e os últimos
-    erros. Vai só para os admins.
-  - Versão: aparece pequena no canto de baixo da tela de entrada e no
-    pé da coluna da esquerda. No navegador é a do site; no programa é
-    a do programa instalado, em laranja quando ele está desatualizado
-    (clique nela para ver o que fazer).
+
+  - Mudar a voz (voice changer): dentro da sala, no botão "Voz" da barra
+    de baixo (ao lado de "Sons"), que abre um painel. São 39 vozes prontas em grupos (Clássicas, Personagens,
+    Ficção e jogos, Ambientes, Engraçadas, Autotune) e o modo livre (tom,
+    timbre, robô, eco, reverberação, distorção, rádio e autotune). O
+    autotune tem "Tom da música" (todas as notas ou uma escala maior ou
+    menor). Tudo roda no computador de cada um (public/voz-efeito.js, um
+    AudioWorklet depois da porta de voz): não passa pelo servidor, não
+    gasta Upstash nem Render, e só vale dentro do Caras E Telas. O tom e o
+    timbre usam PSOLA (acha a nota da voz com YIN e recola pedaços de dois
+    períodos); essas vozes atrasam a fala em uns 40 ms. "Ouvir minha voz"
+    toca uma cópia com o efeito na saída escolhida (use fone); funciona
+    até com o microfone mudo na sala, e para ao fechar o painel. Com um
+    efeito ligado, o botão mostra "Voz: ligada".
+
+  - Som ao entrar na sala: quando alguém entra, toca sempre o aviso
+    padrão (três notas subindo) e, logo depois, o som que a pessoa
+    escolheu, se tiver um. Para escolher: Configurações → Perfil → "Som
+    ao entrar na sala" → escolha um .mp3. Uma barra escolhe quantos
+    segundos tocam (de 1 a 10) e outra, se o áudio for maior, qual parte
+    ("Ouvir trecho" para conferir). O próprio navegador recorta e guarda
+    só esse trecho (uns 6 KB por segundo). O som de sair é o padrão para
+    todos. Quem desligou os sons do soundboard ou está com a sala mutada
+    ouve só o aviso. Um admin pode tirar o som de alguém pelo menu da
+    lista de membros. Volume: "Volume do seu som" define o quão alto o
+    seu toca para todos (10% a 100%). "Sons de entrada dos outros" muda
+    só o que você ouve (0% desliga). Para uma pessoa só, use "Volume da
+    voz e dos sons" no nome dela, dentro da sala: vale também para o som
+    de entrada dela.
+
+  - Câmera: dentro de uma sala, o botão de câmera (ao lado de
+    compartilhar tela) liga a sua. As câmeras aparecem numa faixa em
+    cima do palco; clique numa para aumentar. Ela é leve de propósito
+    (até 640x360), para não pesar na internet nem no TURN. No programa,
+    precisa da versão 1.4.5 ou mais nova.
+
+  - Alguém não ouve? Aparece um botão "Clique para ouvir" em cima da
+    transmissão.
+
+---------------------------------------------------------------------
+TRANSMISSÃO (SALAS DE TELA)
+---------------------------------------------------------------------
+
   - Para transmitir, use Chrome, Edge, Firefox ou Opera no computador,
     ou o programa para Windows (parte 5).
     No celular dá para assistir e conversar.
+
   - Ajustes da transmissão: Configurações → Transmissão guarda o Som, a
     Qualidade e o "Seu upload". Enquanto você transmite, o botão
     "Transmissão", embaixo da sala, abre direto essa aba (lá também fica
     o volume do som que você está mandando).
+
   - Qualidade e prioridade: em Configurações → Transmissão, a Qualidade
     vai de 720p a 4K a 60 fps (1440p60 e 4K60 pedem internet boa; no
     programa ainda tem "1080p · 120 fps", experimental: a captura de
@@ -622,6 +809,7 @@ DICAS
     transmite, ou a captura abaixo da meta. Para ficar mais fluido: cabo
     de rede, jogo em "janela sem bordas" e o jogo com fps limitado, para
     sobrar placa de vídeo para a transmissão.
+
   - Qualidade da imagem: se o computador de quem transmite codifica
     vídeo na placa (AV1, VP9 ou H.264), a transmissão usa esse formato:
     imagem melhor com a mesma internet e sem pesar no jogo. Cada pessoa
@@ -639,15 +827,18 @@ DICAS
     admin (aba Problemas) fica um resumo de cada transmissão, de quem
     mandou e de quem assistiu, dizendo o que limitou a imagem, por que
     a transmissão terminou e, no programa, qual é a placa de vídeo.
+
   - Transmissão que cai sozinha: se a janela capturada some (o jogo
     fecha, troca de modo de tela ou reinicia a imagem), o programa
     (versão 1.4.3 ou mais nova) tenta pegar a mesma janela de novo
     por uns 10 segundos, sem derrubar quem está assistindo. Se não
     der, a transmissão para e aparece um aviso explicando o porquê.
+
   - Recarregar (F5) ou fechar no meio da transmissão: o site (e o
     programa a partir da 1.4.3) pergunta antes, porque isso para a
     transmissão. Se a página recarregar mesmo assim, você volta
     sozinho para a mesma sala; é só clicar em Compartilhar de novo.
+
   - Seu upload: cada pessoa assistindo recebe uma cópia do vídeo, então
     a internet de quem transmite é dividida entre todo mundo. O site
     faz essa divisão sozinho e baixa a resolução quando a sala enche
@@ -658,6 +849,7 @@ DICAS
     próximo: fica ainda mais estável. Quem transmite vê, em cima da
     própria tela, quantas pessoas estão assistindo e quanto vai para
     cada uma.
+
   - Som: em Configurações → Transmissão → "Som", ANTES de compartilhar:
       Só o que estou mostrando (padrão, sem eco)
           vai só o som do jogo, do vídeo ou do programa que você está
@@ -676,6 +868,71 @@ DICAS
     Enquanto você manda o "Computador inteiro", o som das outras
     transmissões fica pausado no seu computador (quando o navegador
     não consegue separar), para não voltar para elas.
+
+  - Trocar de tela: durante a transmissão, clique em "Trocar tela"
+    (embaixo da sala, ou nas setinhas ao lado de "Ao vivo"). Escolha
+    outra janela, aba ou tela: quem está assistindo passa a ver a nova
+    na hora, sem cair. Se cancelar, continua a tela de antes.
+
+  - Volume de cada transmissão: passe o mouse em cima dela e use a
+    barrinha ao lado do alto-falante (de 0% a 200%). Cada pessoa
+    ajusta só para si, e o site lembra o volume de cada amigo.
+
+  - Volume enviado: quem está transmitindo com som vê a barrinha
+    "Volume enviado", embaixo da sala. Ela muda o volume para TODO
+    MUNDO que está assistindo.
+
+  - Parar de assistir: cada transmissão tem um olho riscado na barra
+    de baixo. Quem clica para de receber a imagem e o som daquela tela
+    (sobra internet para quem transmite) e vê o botão "Assistir" para
+    voltar. Em Configurações → Transmissão, "Começar a assistir
+    sozinho" desmarcado faz toda tela nova começar parada.
+
+  - Caneta: quem transmite clica em "Caneta" (embaixo da sala) e
+    escolhe quem pode desenhar: Ninguém (o padrão) ou Todos, e dá para
+    marcar ou desmarcar pessoa por pessoa (por exemplo, todos menos
+    o Fulano, ou ninguém menos o Ciclano). Quem foi liberado vê um
+    lápis na transmissão: clique nele, escolha a cor (vermelho,
+    amarelo, azul, verde ou branco) e desenhe com o mouse ou o dedo.
+    Todo mundo da sala vê o traço, com o nome de quem desenhou. Ele
+    fica uns 3 segundos e some esmaecendo. Esc ou "Pronto" para sair.
+    No programa para Windows, quem transmite vê os desenhos também por
+    cima da tela de verdade (por cima do jogo, por exemplo), sem que
+    eles entrem na transmissão. Em jogo de tela cheia exclusiva o
+    Windows não deixa nada aparecer por cima: use "tela cheia sem
+    bordas" ou janela. Isso precisa do Windows 10 versão 2004 ou mais
+    novo; nos antigos, os desenhos aparecem só no site. No painel da
+    caneta, o botão "Testar na minha tela" desenha um círculo vermelho
+    só para você conferir, e a linha ao lado diz se a camada está
+    pronta ou por que não pode aparecer.
+
+  - Reações: leve o mouse para perto da parte de baixo da transmissão
+    (no celular, toque nela) e aparece uma barrinha com cinco emotes,
+    junto com os botões de volume, caneta e tela cheia. Na tela cheia,
+    à esquerda dessa barra também ficam os botões de ligar/desligar o
+    microfone e de mutar/desmutar a sala. Parado, tudo se recolhe em
+    uns segundos, então a tela cheia fica limpa. Emotes: chorando, apaixonado, fogo,
+    berinjela e gargalhando. Cada clique solta um que nasce num ponto
+    sorteado da parte de baixo, sobe balançando, diminui e some em 2
+    segundos, sem som. Todo mundo da sala que está vendo aquela
+    transmissão vê, inclusive quem transmite (na prévia da própria
+    tela). Dá para mandar até 6 por segundo. O olho no fim da barrinha
+    esconde (ou mostra de novo) os emotes dos outros na sua tela; os
+    que você manda continuam aparecendo para todo mundo. Os emotes ficam animados
+    mesmo com as animações do Windows desligadas.
+
+  - Replay (lances): na barra de baixo de uma transmissão, clique no
+    botão de replay. Ele passa a guardar os últimos 30 s daquela tela
+    (aparece "replay" em cima). Para salvar, clique de novo no botão ou
+    aperte Alt+L (no programa, funciona com o jogo na frente). No
+    programa para Windows (1.4.7 ou mais novo), o vídeo vai para
+    Vídeos\Caras E Telas; dá para abrir ou trocar a pasta em
+    Configurações → Transmissão. No navegador, vira um download. O vídeo
+    nunca passa pelo servidor nem pelo Upstash. Quem transmite recebe um
+    aviso "fulano salvou um lance da sua tela". O replay pesa um pouco
+    no computador enquanto está ligado (por isso cada um liga na tela
+    que quiser) e fica desligado no modo leve.
+
   - Sons (soundboard): o botão "Sons", embaixo da sala, abre os sons.
     Todo mundo na chamada ouve os sons que você tocar, transmitindo ou
     não (e aparece ao lado do seu nome qual som foi). Os sons vão
@@ -700,149 +957,7 @@ DICAS
       IMPORTANTE: os atalhos só funcionam com a janela do navegador em
       foco. Dentro de um jogo, o navegador não recebe as teclas. Nesse
       caso, deixe o site num segundo monitor e clique nos sons.
-  - Trocar de tela: durante a transmissão, clique em "Trocar tela"
-    (embaixo da sala, ou nas setinhas ao lado de "Ao vivo"). Escolha
-    outra janela, aba ou tela: quem está assistindo passa a ver a nova
-    na hora, sem cair. Se cancelar, continua a tela de antes.
-  - Volume de cada transmissão: passe o mouse em cima dela e use a
-    barrinha ao lado do alto-falante (de 0% a 200%). Cada pessoa
-    ajusta só para si, e o site lembra o volume de cada amigo.
-  - Volume enviado: quem está transmitindo com som vê a barrinha
-    "Volume enviado", embaixo da sala. Ela muda o volume para TODO
-    MUNDO que está assistindo.
-  - Alguém não ouve? Aparece um botão "Clique para ouvir" em cima da
-    transmissão.
-  - Atalhos: Enter envia, Shift+Enter pula linha, duplo clique deixa a
-    transmissão em tela cheia, Esc sai do destaque e fecha o painel.
-  - Privacidade: o vídeo vai criptografado direto entre os
-    navegadores. O chat passa pelo servidor, que guarda as mensagens
-    para sempre (até um admin apagar ou limpar o canal).
-  - SEU NOME: o primeiro nome que você escolhe fica sendo o seu neste
-    servidor, e o aparelho entra sempre com ele (ninguém mais consegue
-    entrar com esse nome, nem com variações como letras maiúsculas ou
-    acentos). Para trocar: Configurações → Perfil. As suas mensagens
-    antigas passam a mostrar o nome novo. Para entrar em outro aparelho
-    (ou depois de limpar o navegador), gere um código de acesso em
-    Configurações → Conta e aparelhos, ou peça para um admin, e use "Já
-    tenho um nome" na tela de entrada. Cada código vale 15 minutos e uma
-    vez só.
-  - Mensagens antigas: o chat abre com as 100 mais recentes; subindo
-    até o topo (ou clicando em "Carregar mensagens anteriores"), as
-    mais antigas vão aparecendo. O plano grátis do Upstash guarda 256
-    MB, o que dá para centenas de milhares de mensagens de texto.
-  - Boas-vindas: a primeira vez que alguém entra (nome novo), aparece
-    no #geral uma mensagem como "Que bom te ver por aqui, Fulano!" com
-    uma telinha acenando. São 3 frases e 3 telinhas, sorteadas. Se o
-    canal #geral não existir, vai para o primeiro canal de texto.
-    Quem entra de novo com o mesmo nome não ganha outra.
-  - Menções: digite @ e o começo do nome; aparece a lista de pessoas
-    (setas para escolher, Enter ou Tab para colocar). Vale para nomes
-    com espaço e sem acento ("@joao" acha o João). A mensagem fica
-    destacada em amarelo para quem foi mencionado, com um "@" vermelho
-    no canal. Se a pessoa trocar de nome, a menção acompanha.
-    @everyone (ou @todos) menciona todo mundo e pode ser usado por
-    qualquer pessoa.
-  - Responder: passe o mouse na mensagem e clique na setinha. A
-    resposta mostra um pedacinho da mensagem original em cima;
-    clicando nele, o chat volta até a original (buscando as mais
-    antigas, se precisar) e ela pisca. Quem recebeu a resposta vê a
-    mensagem destacada, como numa menção. Esc cancela a resposta.
-  - Editar: passe o mouse na sua mensagem e clique no lápis (ou
-    aperte a seta para cima com a caixa de texto vazia para editar a
-    última). Enter salva, Esc cancela, Shift+Enter pula linha. Todo
-    mundo passa a ver "(editada)" ao lado do horário. Só dá para
-    editar as próprias mensagens. Se a mensagem respondida for
-    editada ou apagada, as respostas acompanham.
-  - Monitor na vertical: quando a janela fica bem mais alta que larga
-    (monitor virado em pé), o chat da sala vai para baixo do vídeo, que
-    passa a usar a largura toda, e duas transmissões ficam uma embaixo
-    da outra. Muda sozinho ao virar o monitor ou arrastar a janela para
-    ele. Em monitor deitado, nada muda.
-  - Som ao entrar na sala: quando alguém entra, toca sempre o aviso
-    padrão (três notas subindo) e, logo depois, o som que a pessoa
-    escolheu, se tiver um. Para escolher: Configurações → Perfil → "Som
-    ao entrar na sala" → escolha um .mp3. Uma barra escolhe quantos
-    segundos tocam (de 1 a 10) e outra, se o áudio for maior, qual parte
-    ("Ouvir trecho" para conferir). O próprio navegador recorta e guarda
-    só esse trecho (uns 6 KB por segundo). O som de sair é o padrão para
-    todos. Quem desligou os sons do soundboard ou está com a sala mutada
-    ouve só o aviso. Um admin pode tirar o som de alguém pelo menu da
-    lista de membros. Volume: "Volume do seu som" define o quão alto o
-    seu toca para todos (10% a 100%). "Sons de entrada dos outros" muda
-    só o que você ouve (0% desliga). Para uma pessoa só, use "Volume da
-    voz e dos sons" no nome dela, dentro da sala: vale também para o som
-    de entrada dela.
-  - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
-    embaixo do seu nome aparece o jogo que você está jogando. O programa
-    confere a cada 20 segundos, pelo lugar onde o jogo está instalado
-    (Steam, Epic, Riot, Xbox, GOG, Ubisoft, EA) e por uma lista de jogos
-    conhecidos. Nunca lê o nome de outras janelas. Para não mostrar:
-    Configurações → Avisos e privacidade → desmarque "Mostrar para os
-    outros o jogo que estou jogando" (aí o programa nem confere).
-  - Status: clique no seu nome (embaixo à esquerda) e escolha Online,
-    Ausente (bolinha amarela) ou Não perturbe (bolinha vermelha), em
-    "Editar perfil e recado", escreva um recado curto se quiser ("volto
-    às 22h") e quando ele some sozinho (1 hora, 4 horas, hoje à meia-
-    noite ou nunca). O recado aparece embaixo do seu nome na lista. Em
-    Não perturbe, os seus avisos, notificações e o som de menção ficam
-    desligados.
-  - Prévia de links: quando alguém manda um link (https), aparece
-    embaixo um cartão com o título, um resumo e a imagem da página; para
-    vídeos do YouTube, o título e a capa do vídeo. Quem abre a página é
-    o servidor, então o site de fora não vê o IP de ninguém. Links
-    dentro de spoiler não ganham prévia.
-  - Spoiler: escreva o texto entre duas barras de cada lado, ||assim||,
-    e ele aparece tampado até alguém clicar. Funciona também com links
-    de imagem (a imagem fica borrada). Nos avisos, nas respostas e na
-    busca aparece só [spoiler].
-  - Molduras do avatar: são imagens em public/molduras (uma por
-    moldura, com o centro vazado), desenhadas no Creative Claw. A
-    animação de cada uma é feita em código no site (lista MF_ANIM no
-    app.js) e só roda no cartão do perfil; desliga no modo leve e para
-    quem pede menos movimento ao sistema. Para criar uma moldura nova:
-    gerar a imagem com fundo transparente e o furo no meio, pôr em
-    public/molduras/<nome>.webp e acrescentar o nome no MOLDURAS do
-    app.js e do server.js.
-  - Espaço guardado (painel de admin → Servidor): mostra quanto do
-    Upstash está ocupado (256 MB no plano grátis), separado em
-    mensagens, mensagens privadas, fotos e GIFs de perfil, sons de
-    entrada e o resto. Mede sozinho a cada 6 horas (ou no "Medir
-    agora"). Diferente do tráfego, não zera no mês. Passando de 70%, a
-    barra fica amarela. Se chegar a 100%, o Upstash grátis para de
-    aceitar mensagens novas, sem cobrar nada.
-  - Mensagens enxutas: cada mensagem é guardada sem o canal, o nome e a
-    cor de quem mandou (vêm do perfil na hora de mostrar). Ocupam mais
-    ou menos metade do espaço de antes. As antigas foram convertidas
-    sozinhas na primeira vez que o servidor ligou com esta versão.
-  - Desempenho: o vidro da barra lateral e da área principal usa uma
-    imagem do céu já desfocada (feita no navegador de cada um, refeita
-    quando muda o tema ou o tamanho da janela), em vez de desfocar ao
-    vivo a cada quadro: era o que mais pesava fora do modo leve. Com a
-    janela sem foco (minimizada, atrás de um jogo), os enfeites
-    animados param; com uma janela aberta, param os que ficam atrás do
-    véu. Se um dia o vidro ficar estranho, o modo leve continua lá.
-  - Parar de assistir: cada transmissão tem um olho riscado na barra
-    de baixo. Quem clica para de receber a imagem e o som daquela tela
-    (sobra internet para quem transmite) e vê o botão "Assistir" para
-    voltar. Em Configurações → Transmissão, "Começar a assistir
-    sozinho" desmarcado faz toda tela nova começar parada.
-  - Datas comemorativas: Painel de admin → Datas. Um clique troca o
-    visual de todo mundo na hora (as cores, um enfeite na estrela do
-    logo, uma saudação embaixo dele, figuras nos cantos (abóboras,
-    meia de Natal, coelhinho, taças, cupido, sombrinha de frevo...),
-    pisca-pisca, teias e serpentinas, uma estampa no fundo dos painéis e uma
-    animação: neve, confete, ovinhos, corações, morcegos ou fogos).
-    Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros;
-    Páscoa, Namorados e Carnaval claros (o claro/escuro de cada um
-    volta quando a data sai). Fica ligado até o admin trocar ou clicar em
-    "Normal". A animação passa por uns 40 segundos ao abrir o site (ou
-    ao voltar depois de 15 minutos fora) e some devagar, porque algo
-    se mexendo por cima da tela inteira gasta processador; no modo
-    leve ela não aparece. Quem não quiser o visual da data desmarca
-    "Usar o visual de ..." em Configurações → Aparência e fica com o
-    visual de sempre (vale só para aquela data: se o admin ligar
-    outra, ela aparece). A opção só existe com uma data ligada, para
-    não estragar a surpresa.
+
   - DJ (bot de música): numa sala de voz, .play <nome ou link>.
     Cada pessoa toca o vídeo direto do YouTube, no player oficial que
     aparece no cartão do DJ, todos no mesmo ponto da música (o olho
@@ -901,35 +1016,18 @@ DICAS
     (RADIO no app.js).
     O programa para Windows precisa ser 1.4.9 ou mais novo (o antigo
     bloqueia o player do YouTube).
-  - Arquivo no GitHub: uma vez por dia, os blocos de 500 mensagens de um
-    canal que já têm mais de 1 ano (ou mais de 3 meses, se o espaço
-    passar de 70%) vão para um repositório privado no GitHub e saem do
-    Upstash. Quem sobe o chat continua vendo tudo, só que as arquivadas
-    são só leitura (sem reagir, editar ou apagar) e a busca não chega
-    nelas. As 300 mais recentes de cada canal e as mensagens privadas
-    nunca vão para lá. O backup do painel de admin leva as que estão no
-    Upstash e anota onde as outras estão. Para ligar: (1) no GitHub,
-    crie um repositório privado (por exemplo caras-e-telas-arquivo); (2)
-    em Settings → Developer settings → Personal access tokens → Fine-
-    grained tokens, gere uma chave só para esse repositório, com a
-    permissão "Contents: Read and write"; (3) no Render, em Environment,
-    crie ARQUIVO_GITHUB_REPO = seu-usuario/caras-e-telas-arquivo e
-    ARQUIVO_GITHUB_TOKEN = a chave. Quando a chave vencer, o painel
-    avisa; é só gerar outra e trocar no Render. Nunca mande a chave para
-    ninguém.
-  - Mudar a voz (voice changer): dentro da sala, no botão "Voz" da barra
-    de baixo (ao lado de "Sons"), que abre um painel. São 39 vozes prontas em grupos (Clássicas, Personagens,
-    Ficção e jogos, Ambientes, Engraçadas, Autotune) e o modo livre (tom,
-    timbre, robô, eco, reverberação, distorção, rádio e autotune). O
-    autotune tem "Tom da música" (todas as notas ou uma escala maior ou
-    menor). Tudo roda no computador de cada um (public/voz-efeito.js, um
-    AudioWorklet depois da porta de voz): não passa pelo servidor, não
-    gasta Upstash nem Render, e só vale dentro do Caras E Telas. O tom e o
-    timbre usam PSOLA (acha a nota da voz com YIN e recola pedaços de dois
-    períodos); essas vozes atrasam a fala em uns 40 ms. "Ouvir minha voz"
-    toca uma cópia com o efeito na saída escolhida (use fone); funciona
-    até com o microfone mudo na sala, e para ao fechar o painel. Com um
-    efeito ligado, o botão mostra "Voz: ligada".
+
+---------------------------------------------------------------------
+PERFIL E APARÊNCIA
+---------------------------------------------------------------------
+
+  - Aparência: em Configurações → Aparência você escolhe o tema (Claro,
+    Escuro ou Igual ao sistema) e as cores. Tem 7 paletas prontas (Céu,
+    Oceano, Aurora, Floresta, Pôr do sol, Sakura e Rubi) e a "Sua
+    paleta", em que você escolhe a cor principal (botões e seleção) e a
+    do fundo (as ondas atrás dos painéis). A escolha fica guardada só no
+    seu navegador ou programa: cada amigo usa a que quiser.
+
   - Fundo da tela: em Configurações → Aparência, cada um escolhe uma
     foto ou GIF de até 3 MB dos próprios arquivos, que fica atrás do chat
     e dos painéis. Só a pessoa vê: fica guardado no aparelho dela
@@ -939,6 +1037,7 @@ DICAS
     fundo anterior; no modo leve o GIF fica parado. Com um fundo, os
     painéis perdem o vidro desfocado e ficam translúcidos; a barra "Painéis
     por cima do fundo" (15% a 90%) escolhe quanto da imagem aparece.
+
   - Visual do perfil: em Configurações → Visual do perfil, cada um
     escolhe a fonte do nome (13 opções), o efeito (Sólido, Degradê,
     Neon, Contorno, 3D, Bala de goma, e os animados Brilho e Arco-íris),
@@ -958,42 +1057,88 @@ DICAS
     aparelho só baixa as que alguém está usando. As imagens ficam no
     Upstash (cada uma numa chave própria) e entram no backup do painel
     de admin.
-  - Replay (lances): na barra de baixo de uma transmissão, clique no
-    botão de replay. Ele passa a guardar os últimos 30 s daquela tela
-    (aparece "replay" em cima). Para salvar, clique de novo no botão ou
-    aperte Alt+L (no programa, funciona com o jogo na frente). No
-    programa para Windows (1.4.7 ou mais novo), o vídeo vai para
-    Vídeos\Caras E Telas; dá para abrir ou trocar a pasta em
-    Configurações → Transmissão. No navegador, vira um download. O vídeo
-    nunca passa pelo servidor nem pelo Upstash. Quem transmite recebe um
-    aviso "fulano salvou um lance da sua tela". O replay pesa um pouco
-    no computador enquanto está ligado (por isso cada um liga na tela
-    que quiser) e fica desligado no modo leve.
-  - Jogo do mês: o servidor soma o tempo do "Jogando agora" de cada jogo
-    (só de quem deixou mostrar). Na virada do mês, uma telinha anuncia
-    no #geral o jogo mais jogado, com o 2º e o 3º. Mostra só os jogos e
-    as horas somadas, nunca quem jogou. Jogo com menos de meia hora no
-    mês não entra.
-  - X1 Otário?: no canal #X1 Otário?, clique em "Desafiar alguém" (ou no
-    nome da pessoa na lista → "Desafiar para um X1"). Escolha quem
-    (precisa estar online), o que está valendo e a sua jogada. A pessoa
-    aceita escolhendo a dela, ou recusa. Ninguém vê a jogada do outro
-    antes do fim: o servidor só mostra as duas juntas. Deu empate, jogam
-    de novo. O vencedor é anunciado no canal, com botão de revanche.
-    Desafio sem resposta expira em 10 minutos.
-  - Mensagens privadas: o ícone de conversa no alto da barra da esquerda
-    (acima do CT) abre a aba das conversas privadas. Para começar uma,
-    clique no + dessa aba ou no nome da pessoa na lista de membros →
-    "Mandar mensagem privada". O CT volta para o servidor.
-  - GIFs: o botão "GIF" na caixa de mensagem busca GIFs no GIPHY (o
-    Tenor, do Google, encerrou o serviço em 2026). Para ligar: crie uma
-    conta em developers.giphy.com, clique em "Create an API Key" (tipo
-    API, uso pessoal), copie a chave e, no Render, em Environment, crie
-    a variável GIPHY_CHAVE com ela. A chave grátis aceita 100 buscas por
-    hora; o servidor guarda as buscas repetidas por 15 minutos e avisa
-    se o limite da hora acabar. As imagens passam pelo servidor, então o
-    GIPHY não vê o IP de ninguém. A marca "Powered by GIPHY" no seletor
-    é exigência do GIPHY: não tire.
+
+  - Molduras do avatar: são imagens em public/molduras (uma por
+    moldura, com o centro vazado), desenhadas no Creative Claw. A
+    animação de cada uma é feita em código no site (lista MF_ANIM no
+    app.js) e só roda no cartão do perfil; desliga no modo leve e para
+    quem pede menos movimento ao sistema. Para criar uma moldura nova:
+    gerar a imagem com fundo transparente e o furo no meio, pôr em
+    public/molduras/<nome>.webp e acrescentar o nome no MOLDURAS do
+    app.js e do server.js.
+
+  - Modo leve: Configurações → Aparência → "Habilitar modo leve".
+    Desliga as animações, o efeito de vidro desfocado, os emotes voando
+    e os cartões de aviso por cima do jogo, e confere quem está falando
+    com menos frequência. Bom para computador mais fraco ou para jogar e
+    conversar ao mesmo tempo. Vale só no aparelho onde foi ligado.
+
+  - Desempenho: o vidro da barra lateral e da área principal usa uma
+    imagem do céu já desfocada (feita no navegador de cada um, refeita
+    quando muda o tema ou o tamanho da janela), em vez de desfocar ao
+    vivo a cada quadro: era o que mais pesava fora do modo leve. Com a
+    janela sem foco (minimizada, atrás de um jogo), os enfeites
+    animados param; com uma janela aberta, param os que ficam atrás do
+    véu. Se um dia o vidro ficar estranho, o modo leve continua lá.
+
+  - Datas comemorativas: Painel de admin → Datas. Um clique troca o
+    visual de todo mundo na hora (as cores, um enfeite na estrela do
+    logo, uma saudação embaixo dele, figuras nos cantos (abóboras,
+    meia de Natal, coelhinho, taças, cupido, sombrinha de frevo...),
+    pisca-pisca, teias e serpentinas, uma estampa no fundo dos painéis e uma
+    animação: neve, confete, ovinhos, corações, morcegos ou fogos).
+    Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros;
+    Páscoa, Namorados e Carnaval claros (o claro/escuro de cada um
+    volta quando a data sai). Fica ligado até o admin trocar ou clicar em
+    "Normal". A animação passa por uns 40 segundos ao abrir o site (ou
+    ao voltar depois de 15 minutos fora) e some devagar, porque algo
+    se mexendo por cima da tela inteira gasta processador; no modo
+    leve ela não aparece. Quem não quiser o visual da data desmarca
+    "Usar o visual de ..." em Configurações → Aparência e fica com o
+    visual de sempre (vale só para aquela data: se o admin ligar
+    outra, ela aparece). A opção só existe com uma data ligada, para
+    não estragar a surpresa.
+
+---------------------------------------------------------------------
+SERVIDOR E DADOS (ADMIN)
+---------------------------------------------------------------------
+
+  - Espaço guardado (painel de admin → Servidor): mostra quanto do
+    Upstash está ocupado (256 MB no plano grátis), separado em
+    mensagens, mensagens privadas, fotos e GIFs de perfil, sons de
+    entrada e o resto. Mede sozinho a cada 6 horas (ou no "Medir
+    agora"). Diferente do tráfego, não zera no mês. Passando de 70%, a
+    barra fica amarela. Se chegar a 100%, o Upstash grátis para de
+    aceitar mensagens novas, sem cobrar nada.
+
+  - Mensagens enxutas: cada mensagem é guardada sem o canal, o nome e a
+    cor de quem mandou (vêm do perfil na hora de mostrar). Ocupam mais
+    ou menos metade do espaço de antes. As antigas foram convertidas
+    sozinhas na primeira vez que o servidor ligou com esta versão.
+
+  - Arquivo no GitHub: uma vez por dia, os blocos de 500 mensagens de um
+    canal que já têm mais de 1 ano (ou mais de 3 meses, se o espaço
+    passar de 70%) vão para um repositório privado no GitHub e saem do
+    Upstash. Quem sobe o chat continua vendo tudo, só que as arquivadas
+    são só leitura (sem reagir, editar ou apagar) e a busca não chega
+    nelas. As 300 mais recentes de cada canal e as mensagens privadas
+    nunca vão para lá. O backup do painel de admin leva as que estão no
+    Upstash e anota onde as outras estão. Para ligar: (1) no GitHub,
+    crie um repositório privado (por exemplo caras-e-telas-arquivo); (2)
+    em Settings → Developer settings → Personal access tokens → Fine-
+    grained tokens, gere uma chave só para esse repositório, com a
+    permissão "Contents: Read and write"; (3) no Render, em Environment,
+    crie ARQUIVO_GITHUB_REPO = seu-usuario/caras-e-telas-arquivo e
+    ARQUIVO_GITHUB_TOKEN = a chave. Quando a chave vencer, o painel
+    avisa; é só gerar outra e trocar no Render. Nunca mande a chave para
+    ninguém.
+
+  - Backup (admin): Painel de admin → Servidor → "Baixar backup" salva
+    um arquivo com canais, perfis, configurações, todas as mensagens e
+    os sons de entrada. Guarde com você, porque ele tem os resumos das
+    senhas. "Restaurar um backup…" volta tudo ao que está no arquivo,
+    mas antes baixa uma cópia do que está agora.
+
   - Sempre acordado: no Render grátis, o servidor dormia depois de 15
     minutos sem ninguém e levava cerca de 1 minuto para acordar. Agora
     ele mesmo se visita a cada 10 minutos e fica ligado direto. Isso usa
@@ -1002,62 +1147,6 @@ DICAS
     suspensos no fim do mês. Para conferir: painel de admin → Servidor →
     "Servidor ligado" (a data só muda quando ele reinicia). Para
     desligar: no Render, crie a variável MANTER_ACORDADO com o valor 0.
-  - Roleta: no canal #roleta, clique em "Criar roleta" (ou no botão de
-    roda, ao lado da caixa de mensagem), dê um nome ao sorteio e escreva
-    as opções, uma por linha (de 2 a 20). Cada opção tem a mesma chance.
-    Quem sorteia é o servidor, então todo mundo vê o mesmo resultado: a
-    roda gira na tela de todos e uma telinha anuncia quem ganhou. "Girar
-    de novo" repete com as mesmas opções. O canal é criado uma vez só:
-    se um admin apagar, ele não volta sozinho.
-  - Modo leve: Configurações → Aparência → "Habilitar modo leve".
-    Desliga as animações, o efeito de vidro desfocado, os emotes voando
-    e os cartões de aviso por cima do jogo, e confere quem está falando
-    com menos frequência. Bom para computador mais fraco ou para jogar e
-    conversar ao mesmo tempo. Vale só no aparelho onde foi ligado.
-  - Câmera: dentro de uma sala, o botão de câmera (ao lado de
-    compartilhar tela) liga a sua. As câmeras aparecem numa faixa em
-    cima do palco; clique numa para aumentar. Ela é leve de propósito
-    (até 640x360), para não pesar na internet nem no TURN. No programa,
-    precisa da versão 1.4.5 ou mais nova.
-  - Avisos: quando alguém entra na sala em que você está, ou te menciona
-    ou responde, aparece um cartão no canto da tela, por cima do jogo
-    (programa 1.4.4 ou mais novo, com o jogo em "janela sem bordas"; em
-    "tela cheia exclusiva" o Windows não deixa nada por cima, e aí só
-    pisca o ícone na barra de tarefas). No navegador, vira notificação
-    do sistema, se você permitir. Escolha o que quer receber, ou "Não
-    perturbe", em Configurações → Avisos e privacidade (tem um botão
-    "Testar aviso").
-  - Buscar mensagens: a lupa no topo (ou Ctrl+F) procura nos canais de
-    texto, sem ligar para acentos nem maiúsculas. Clique num resultado
-    para ir até a mensagem.
-  - Mensagens fixadas: passe o mouse numa mensagem e clique no alfinete.
-    O alfinete no topo do canal mostra as fixadas (até 25 por canal).
-    Qualquer um fixa; desafixa quem fixou, quem escreveu ou um admin.
-  - Enquete: o botão de gráfico, à esquerda da caixa de mensagem, cria
-    uma pergunta com até 10 opções (uma por linha). Cada pessoa vota uma
-    vez (ou em várias, se marcar a opção) e clicar de novo tira o voto.
-    Quem criou ou um admin pode encerrar.
-  - Backup (admin): Painel de admin → Servidor → "Baixar backup" salva
-    um arquivo com canais, perfis, configurações, todas as mensagens e
-    os sons de entrada. Guarde com você, porque ele tem os resumos das
-    senhas. "Restaurar um backup…" volta tudo ao que está no arquivo,
-    mas antes baixa uma cópia do que está agora.
-  - Versão nova: quando o site é atualizado, aparece uma faixa amarela
-    "O Caras E Telas foi atualizado" para quem está com ele aberto.
-    Clique em Recarregar quando puder.
-  - Lista de membros: embaixo de quem está online aparece todo mundo
-    que já entrou alguma vez, com "offline há 3 h", "há 2 dias"...
-    (sem IP de ninguém). Quando a pessoa entra, ela sobe para o
-    online. Clicar (ou clicar com o botão direito) num nome abre um
-    menu: todo mundo pode mencionar a pessoa e, se estiver na mesma
-    sala, ajustar o volume dela. Para admins, o mesmo menu tem os
-    comandos de moderação, que funcionam até com a pessoa offline:
-    silenciar (vale quando ela entrar), renomear, gerar código de
-    acesso, esquecer aparelhos, tirar da lista (ela volta quando
-    entrar de novo) e banir (sem IP, bloqueia o nome e os aparelhos
-    que ele já usou). Online, também dá para expulsar, dar admin,
-    parar transmissão e tirar da sala. Quem é banido some da lista
-    até ser desbanido.
 
 
 =====================================================================

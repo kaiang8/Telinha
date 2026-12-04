@@ -18,3 +18,5 @@ data.json.tmp
 *.migrado
 *-sons-entrada.json
 *-sons-entrada.json.tmp
+*-imagens.json
+*-imagens.json.tmp
