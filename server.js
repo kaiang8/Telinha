@@ -1606,6 +1606,7 @@ const festaAtual = () => (FESTAS.has(data.settings.festa) ? data.settings.festa 
 function configPublica() {
   return {
     serverName: nomeServidor(), needsPassword: precisaSenha(), locked: !!data.settings.locked, festa: festaAtual(),
+    ...(TERMO.dados.premios || Object.keys(TERMO.dados.titulos).length ? { termo: { premios: TERMO.dados.premios, titulos: TERMO.dados.titulos } } : {}),
     ...(VERSAO_PROGRAMA ? { programa: VERSAO_PROGRAMA } : {}),
     ...(COMMIT ? { build: COMMIT } : {}),
     // só se o TURN da Cloudflare está funcionando (nada de senha): ajuda a conferir de fora
@@ -1838,6 +1839,148 @@ function limparItensDaRoleta(lista) {
     .map((x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 40))
     .filter((x) => x && !vistos.has(x.toLowerCase()) && vistos.add(x.toLowerCase()))
     .slice(0, 20);
+}
+
+// ---------- Termo: a palavra do dia, no canal #termo ----------
+// A palavra fica só aqui no servidor: o navegador só recebe as cores de cada palpite (e a palavra
+// depois que a pessoa termina). Cada um tem 6 tentativas por dia, no horário de Brasília. Quem
+// termina aparece no canal com as cores (sem as letras). Na virada do dia, uma telinha mostra a
+// palavra de ontem e o ranking; na virada do mês, o ranking do mês, e os 3 primeiros ganham
+// medalha no nome durante o mês seguinte. Pontos: acertar em 1 = 6 pontos ... em 6 = 1 ponto.
+let TERMO_PALAVRAS = { RESPOSTAS: [], ACEITAS: [] };
+try { TERMO_PALAVRAS = require('./termo-palavras.js'); } catch { console.warn('  Termo desligado: não achei o termo-palavras.js'); }
+const termoNorm = (t) => semAcento(t).toUpperCase().replace(/[^A-Z]/g, '');
+const TERMO_RESPOSTAS = TERMO_PALAVRAS.RESPOSTAS.filter((p) => termoNorm(p).length === 5);
+const TERMO_ACEITAS = new Set([...TERMO_PALAVRAS.ACEITAS, ...TERMO_RESPOSTAS].map(termoNorm));
+const TERMO_TENTATIVAS = 6;
+const FMT_DIA_BR = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const diaNoBrasil = (t = Date.now()) => FMT_DIA_BR.format(t);
+const diaAnterior = (dia) => new Date(Date.parse(`${dia}T12:00:00Z`) - 86400e3).toISOString().slice(0, 10);
+const TERMO = guardadoSeparado('termo', () => ({
+  dia: '', palavra: '', usadas: [], jogos: {}, // hoje: a palavra e o jogo de cada um (pid -> { p: palpites, fim, t0, t1 })
+  mes: '', placar: {}, // o mês: pid -> { pts, v: vitórias, j: jogos, t: soma das tentativas nas vitórias }
+  seq: {}, // pid -> { n: dias seguidos acertando, ult: último dia jogado }
+  premios: null, titulos: {}, // medalhas do mês passado ({ mes, top: [pids] }) e quantas vezes cada um foi campeão
+}));
+const canalDoTermo = () => data.channels.find((c) => c.termo);
+function criarCanalDoTermo() {
+  if (!podeSalvar || data.settings.termoCriado || !TERMO_RESPOSTAS.length) return;
+  if (!data.channels.some((c) => c.termo)) {
+    const depois = Math.max(data.channels.findIndex((c) => c.x1), data.channels.map((c) => c.type).lastIndexOf('text'));
+    let id = 'termo';
+    for (let n = 2; data.channels.some((c) => c.id === id); n++) id = `termo-${n}`;
+    data.channels.splice(depois + 1, 0, { id, name: 'termo', type: 'text', termo: true });
+  }
+  data.settings.termoCriado = true;
+  salvar();
+}
+// v = letra certa no lugar certo, a = a letra existe em outro lugar, c = não tem (letras repetidas contam certo)
+function termoCores(palpite, alvo) {
+  const r = ['c', 'c', 'c', 'c', 'c'];
+  const sobra = {};
+  for (let i = 0; i < 5; i++) {
+    if (palpite[i] === alvo[i]) r[i] = 'v';
+    else sobra[alvo[i]] = (sobra[alvo[i]] || 0) + 1;
+  }
+  for (let i = 0; i < 5; i++) {
+    if (r[i] !== 'v' && sobra[palpite[i]]) { r[i] = 'a'; sobra[palpite[i]]--; }
+  }
+  return r.join('');
+}
+function termoRankingDia(d) {
+  return Object.entries(d.jogos)
+    .filter(([, j]) => j.fim)
+    .map(([pid, j]) => ({ pid, n: j.fim === 1 ? j.p.length : 0, ms: Math.max(0, (j.t1 || 0) - (j.t0 || 0)) }))
+    .sort((a, b) => (a.n === 0) - (b.n === 0) || a.n - b.n || a.ms - b.ms);
+}
+function termoRankingMes(d) {
+  const media = (x) => (x.v ? x.t / x.v : 99);
+  return Object.entries(d.placar)
+    .map(([pid, x]) => ({ pid, pts: x.pts, v: x.v, j: x.j, t: x.t }))
+    .sort((a, b) => b.pts - a.pts || b.v - a.v || media(a) - media(b) || a.j - b.j);
+}
+function termoMensagem(sistema, campos, text) {
+  const c = canalDoTermo();
+  if (!c) return;
+  const m = guardarMensagem({
+    id: crypto.randomBytes(8).toString('hex'), ch: c.id, sistema, ...campos,
+    figura: crypto.randomInt(3), name: nomeServidor(), color: '#3db3f0', text, ts: Date.now(),
+  });
+  broadcast({ type: 'msg', msg: m });
+}
+// troca o dia (e o mês): anuncia o de ontem, sorteia a palavra nova (uma que ainda não saiu)
+function termoGirar() {
+  if (!TERMO.ok || !TERMO_RESPOSTAS.length) return;
+  const d = TERMO.dados;
+  const hoje = diaNoBrasil();
+  if (d.dia === hoje) return;
+  const ontem = termoRankingDia(d);
+  if (d.dia && d.palavra && ontem.length) {
+    termoMensagem('termo-dia', { termoDia: { dia: d.dia, palavra: d.palavra, top: ontem.slice(0, 10), total: ontem.length } },
+      `Termo de ${d.dia.split('-').reverse().join('/')}: a palavra era ${d.palavra.toUpperCase()}`);
+  }
+  const mes = hoje.slice(0, 7);
+  if (d.mes !== mes) {
+    if (d.mes) {
+      const top = termoRankingMes(d).filter((x) => x.pts > 0).slice(0, 10);
+      d.premios = top.length ? { mes: d.mes, top: top.slice(0, 3).map((x) => x.pid) } : null;
+      if (top.length) {
+        d.titulos[top[0].pid] = (d.titulos[top[0].pid] || 0) + 1;
+        termoMensagem('termo-mes', { termoMes: { mes: d.mes, top } }, `Ranking do Termo de ${d.mes.split('-').reverse().join('/')}: quem ganhou foi ${data.perfis[top[0].pid]?.nome || 'alguém'}!`);
+      }
+    }
+    d.mes = mes;
+    d.placar = {};
+  }
+  const usadas = new Set(d.usadas);
+  let livres = TERMO_RESPOSTAS.filter((p) => !usadas.has(termoNorm(p)));
+  if (!livres.length) { d.usadas = []; livres = TERMO_RESPOSTAS.slice(); }
+  const palavra = livres[crypto.randomInt(livres.length)];
+  Object.assign(d, { dia: hoje, palavra, jogos: {} });
+  d.usadas.push(termoNorm(palavra));
+  TERMO.sujo = true;
+  TERMO.gravar(); // grava já: não sorteia de novo nem anuncia duas vezes se o servidor reiniciar
+  broadcast({ type: 'termo', dia: hoje });
+  broadcastConfig(); // medalhas do mês
+}
+function termoEstadoDe(pid) {
+  const d = TERMO.dados;
+  const j = d.jogos[pid];
+  const alvo = termoNorm(d.palavra);
+  return {
+    dia: d.dia, max: TERMO_TENTATIVAS,
+    palpites: (j?.p || []).map((p) => ({ p, c: termoCores(p, alvo) })),
+    fim: j?.fim || 0,
+    ...(j?.fim ? { palavra: d.palavra } : {}),
+    hoje: termoRankingDia(d),
+    jogando: Object.values(d.jogos).filter((x) => !x.fim).length,
+    mes: d.mes, ranking: termoRankingMes(d).slice(0, 30),
+    seq: d.seq[pid]?.ult === d.dia || d.seq[pid]?.ult === diaAnterior(d.dia) ? d.seq[pid].n : 0,
+    premios: d.premios,
+  };
+}
+function termoTerminar(u, j, venceu) {
+  const d = TERMO.dados;
+  j.fim = venceu ? 1 : 2;
+  j.t1 = Date.now();
+  const x = (d.placar[u.pid] ||= { pts: 0, v: 0, j: 0, t: 0 });
+  x.j++;
+  if (venceu) { x.v++; x.t += j.p.length; x.pts += TERMO_TENTATIVAS + 1 - j.p.length; }
+  const s = (d.seq[u.pid] ||= { n: 0, ult: '' });
+  s.n = venceu ? (s.ult === diaAnterior(d.dia) ? s.n + 1 : 1) : 0;
+  s.ult = d.dia;
+  const alvo = termoNorm(d.palavra);
+  termoMensagem('termo', { alvo: u.pid, termo: { dia: d.dia, n: venceu ? j.p.length : 0, cores: j.p.map((p) => termoCores(p, alvo)), seq: s.n } },
+    venceu ? `${u.name} acertou o Termo de hoje em ${j.p.length}/${TERMO_TENTATIVAS}` : `${u.name} não acertou o Termo de hoje`);
+  TERMO.sujo = true;
+  TERMO.gravar();
+  broadcast({ type: 'termo', dia: d.dia });
+}
+// no #termo, a palavra de hoje escrita no chat vira spoiler (||assim||)
+function termoSemSpoiler(c, text) {
+  if (!c?.termo || !TERMO.dados.palavra) return text;
+  const alvo = termoNorm(TERMO.dados.palavra);
+  return text.replace(/(\|\|[^|]*\|\|)|[\p{L}]+/gu, (w, jaSpoiler) => (jaSpoiler || termoNorm(w) !== alvo ? w : `||${w}||`));
 }
 
 // ---------- Jogo mais jogado do mês (só o jogo, nunca quem jogou) ----------
@@ -3893,7 +4036,7 @@ async function api(req, res, url) {
         name: u.name,
         color: u.color,
         admin: !!u.admin,
-        text: converterMencoes(text),
+        text: converterMencoes(termoSemSpoiler(c, text)),
         ...(resp ? { resp } : {}),
         ts: Date.now(),
       });
@@ -3903,6 +4046,34 @@ async function api(req, res, url) {
       }
       difundir(c, { type: 'msg', msg: m });
       return json(res, 200, { ok: true });
+    }
+
+    case 'termo': {
+      // o Termo de hoje: seus palpites (com as cores), os rankings e as medalhas
+      if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
+      if (!TERMO.ok || !TERMO_RESPOSTAS.length) return json(res, 503, { error: 'O Termo está desligado agora.' });
+      termoGirar();
+      return json(res, 200, termoEstadoDe(u.pid));
+    }
+
+    case 'termo-palpite': {
+      if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
+      if (!TERMO.ok || !TERMO_RESPOSTAS.length) return json(res, 503, { error: 'O Termo está desligado agora.' });
+      if (limiteDe(u, 'limTermo', 40, 60e3)) return json(res, 429, { error: 'Calma, espere um pouco.' });
+      termoGirar();
+      const d = TERMO.dados;
+      if (body.dia && body.dia !== d.dia) return json(res, 409, { error: 'Virou o dia! Já tem palavra nova.', virou: true });
+      const p = termoNorm(body.palpite);
+      if (p.length !== 5) return json(res, 400, { error: 'A palavra precisa ter 5 letras.' });
+      if (!TERMO_ACEITAS.has(p)) return json(res, 400, { error: 'Essa palavra não está na lista.', naoExiste: true });
+      const j = (d.jogos[u.pid] ||= { p: [], fim: 0, t0: Date.now() });
+      if (j.fim) return json(res, 409, { error: 'Você já jogou hoje. Volte amanhã!' });
+      if (j.p.includes(p)) return json(res, 400, { error: 'Você já tentou essa palavra.' });
+      j.p.push(p);
+      const venceu = p === termoNorm(d.palavra);
+      if (venceu || j.p.length >= TERMO_TENTATIVAS) termoTerminar(u, j, venceu);
+      else TERMO.salvar(3000);
+      return json(res, 200, termoEstadoDe(u.pid));
     }
 
     case 'enquete': {
@@ -4695,11 +4866,15 @@ async function iniciar() {
   await carregarDados();
   criarCanalDaRoleta();
   criarCanalDoX1();
+  criarCanalDoTermo();
   for (const pid of Object.keys(data.perfis)) agendarFimDoStatus(pid);
   await carregarMensagens();
   await carregarRegistro();
   await TRAFEGO.carregar();
   await JOGOS_MES.carregar();
+  await TERMO.carregar();
+  termoGirar(); // dia novo desde a última vez: anuncia o de ontem e sorteia a palavra
+  setInterval(termoGirar, 30e3);
   await BUSCAS_YT.carregar();
   contarJogos(); // se o servidor estava desligado na virada do mês, anuncia agora
   setInterval(contarJogos, 60e3);
@@ -4743,6 +4918,7 @@ async function desligar() {
     TRAFEGO.terminar(),
     BUSCAS_YT.terminar(),
     JOGOS_MES.terminar(),
+    TERMO.terminar(),
     USO_TURN.terminar(),
     // mensagens que ainda não foram para o banco
     (async () => {

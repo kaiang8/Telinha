@@ -44,6 +44,7 @@
     janelas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>',
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
     crown: '<path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z" fill="currentColor" stroke-width="1.5"/>',
+    termo: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
     roleta: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
     camera: '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5z"/>',
     cameraOff: '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5zM3 3l18 18"/>',
@@ -632,6 +633,7 @@
       case 'fixadas': return onFixadas(m);
       case 'enquete': return onEnquete(m);
       case 'x1': return onX1(m);
+      case 'termo': return termoAtualizar(m);
       case 'lance': return toast(`${m.nome || 'Alguém'} salvou um lance da sua tela 🎬`, 5000);
       case 'clear': return onClear(m);
       case 'settings': return onSettings(m);
@@ -664,6 +666,7 @@
     S.mutedUntil = m.muted || 0;
     S.locked = !!m.locked;
     S.serverName = m.serverName;
+    S.termo = m.termo || null;
     aplicarFesta(m.festa);
     S.channels = m.channels;
     S.messages = m.messages || {};
@@ -984,6 +987,9 @@
     const attrs = `data-id="${esc(m.id)}"${Number.isInteger(m.pos) ? ` data-pos="${m.pos}"` : ''}${fixada ? ` title="Fixada por ${esc(fixada.por)}"` : ''}`;
     if (m.sistema === 'roleta' && m.roleta) return h + roletaHtml(m, cls, attrs, acoes);
     if (m.sistema === 'x1' && m.x1) return h + x1Html(m, cls, attrs, acoes);
+    if (m.sistema === 'termo' && m.termo) return h + termoMsgHtml(m, cls, attrs, acoes, d);
+    if (m.sistema === 'termo-dia' && m.termoDia) return h + termoDiaHtml(m, cls, attrs, acoes, d);
+    if (m.sistema === 'termo-mes' && m.termoMes) return h + termoMesHtml(m, cls, attrs, acoes, d);
     if (m.sistema === 'jogomes' && m.jogomes) return h + jogoDoMesHtml(m, cls, attrs, acoes, d);
     if (m.sistema === 'boasvindas') {
       const p = S.perfis?.[m.alvo];
@@ -1003,7 +1009,7 @@
     if (agrupada) {
       return h + `<div class="msg${cls}${fixada ? ' fixada' : ''}" ${attrs}><span class="m-stamp">${hhmm(d)}</span>${editada ? `<div class="m-editada-linha">${editada}</div>` : ''}${texto}${acoes}</div>`;
     }
-    return h + `<div class="msg head${cls}${fixada ? ' fixada' : ''}${m.resp ? ' com-resp' : ''}" ${attrs}>${m.resp ? citacaoHtml(m) : ''}${m.bot ? `<span class="avatar dj-msg-av">${icon('musica')}</span>` : avatar(autor)}<div class="m-head">${nomeHtml(autor.pid, autor.name, autor.color, 'm-name')}${m.bot ? '<span class="bot-tag">bot</span>' : coroa(m)}<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span>${editada}</div>${texto}${acoes}</div>`;
+    return h + `<div class="msg head${cls}${fixada ? ' fixada' : ''}${m.resp ? ' com-resp' : ''}" ${attrs}>${m.resp ? citacaoHtml(m) : ''}${m.bot ? `<span class="avatar dj-msg-av">${icon('musica')}</span>` : avatar(autor)}<div class="m-head">${nomeHtml(autor.pid, autor.name, autor.color, 'm-name')}${m.bot ? '<span class="bot-tag">bot</span>' : coroa(m) + medalhaTermo(autor.pid)}<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span>${editada}</div>${texto}${acoes}</div>`;
   }
 
   // ---------- Jogo mais jogado do mês (anúncio no #geral, na virada do mês) ----------
@@ -1058,9 +1064,10 @@
       <p>Começo da sua conversa com ${esc(c.name)}.</p></div>`
       : `<div class="welcome"><div class="wicon">${icon(sala ? 'screen' : 'hash')}</div>
       <h2>${sala ? 'Chat da ' + esc(c.name) : 'Bem-vindo(a) a #' + esc(c.name) + '!'}</h2>
-      <p>${sala ? 'Converse aqui enquanto assistem juntos.' : c.x1 ? 'Decisão difícil? Resolve no pedra, papel e tesoura. Desafie alguém: cada um escolhe escondido, e o vencedor é anunciado aqui.' : c.roleta ? 'Na dúvida entre duas (ou vinte) opções? Crie uma roleta: todo mundo vê girar, e cada opção tem a mesma chance.' : `Este é o começo do canal #${esc(c.name)}.`}</p>
+      <p>${sala ? 'Converse aqui enquanto assistem juntos.' : c.termo ? 'Uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Quem termina aparece aqui só com as cores (sem spoiler). Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha no nome durante o mês seguinte.' : c.x1 ? 'Decisão difícil? Resolve no pedra, papel e tesoura. Desafie alguém: cada um escolhe escondido, e o vencedor é anunciado aqui.' : c.roleta ? 'Na dúvida entre duas (ou vinte) opções? Crie uma roleta: todo mundo vê girar, e cada opção tem a mesma chance.' : `Este é o começo do canal #${esc(c.name)}.`}</p>
       ${c.roleta ? `<button type="button" class="btn primary rl-criar" data-criar-roleta>${icon('roleta')} Criar roleta</button>` : ''}
-      ${c.x1 ? '<button type="button" class="btn primary rl-criar" data-x1-desafiar>✊ Desafiar alguém</button>' : ''}</div>`;
+      ${c.x1 ? '<button type="button" class="btn primary rl-criar" data-x1-desafiar>✊ Desafiar alguém</button>' : ''}
+      ${c.termo ? `<button type="button" class="btn primary rl-criar" data-termo-abrir>${icon('termo')} Jogar o Termo de hoje</button>` : ''}</div>`;
     lista.forEach((m, i) => { h += msgHtml(m, lista[i - 1]); });
     const box = $('#messages');
     box.innerHTML = h;
@@ -1151,6 +1158,7 @@
     if (fx) return fixarMensagem(fx.dataset.fixar);
     if (e.target.closest('[data-criar-roleta]')) return criarRoleta();
     if (e.target.closest('[data-x1-desafiar]')) return desafiarX1();
+    if (e.target.closest('[data-termo-abrir]')) return abrirTermo();
     const x1b = e.target.closest('[data-x1]');
     if (x1b) {
       const el = x1b.closest('.msg');
@@ -1450,6 +1458,215 @@
     });
   }
   $('#x1Btn').addEventListener('click', () => desafiarX1());
+
+  // ----- Termo: a palavra do dia (o servidor guarda a palavra; aqui só chegam as cores) -----
+  const TERMO = { estado: null, aba: 'jogar', digitado: '', enviando: false, revelar: -1, erro: '' };
+  const MEDALHAS = ['🥇', '🥈', '🥉'];
+  const nomeDoMes = (mes) => {
+    const [a, m] = String(mes || '').split('-').map(Number);
+    return a && m ? new Date(a, m - 1, 15).toLocaleString('pt-BR', { month: 'long' }) : 'mês';
+  };
+  const dataCurta = (dia) => String(dia || '').split('-').reverse().slice(0, 2).join('/');
+  const tempoTermo = (ms) => {
+    const s = Math.round(ms / 1000);
+    if (s < 60) return `${s} s`;
+    const m = Math.floor(s / 60);
+    return m < 60 ? `${m} min${s % 60 ? ` ${s % 60} s` : ''}` : `${Math.floor(m / 60)} h ${m % 60} min`;
+  };
+  // medalha do mês passado ao lado do nome
+  function medalhaTermo(pid) {
+    const i = pid && S.termo?.premios?.top ? S.termo.premios.top.indexOf(pid) : -1;
+    return i < 0 ? '' : `<span class="termo-medalha" title="${i + 1}º lugar no Termo de ${esc(nomeDoMes(S.termo.premios.mes))}">${MEDALHAS[i]}</span>`;
+  }
+  function premiosDoTermoHtml(pid) {
+    const i = pid && S.termo?.premios?.top ? S.termo.premios.top.indexOf(pid) : -1;
+    const n = S.termo?.titulos?.[pid] || 0;
+    if (i < 0 && !n) return '';
+    const linhas = [];
+    if (i >= 0) linhas.push(`${MEDALHAS[i]} ${i === 0 ? 'Campeão' : `${i + 1}º lugar`} do Termo de ${esc(nomeDoMes(S.termo.premios.mes))}`);
+    if (n > (i === 0 ? 1 : 0)) linhas.push(`🏆 ${n}x campeão do Termo`);
+    return `<div class="pc-premio">${linhas.join('<br>')}</div>`;
+  }
+  const quadradinhos = (cores) => `<span class="tm-mini">${cores.map((c) => `<span>${[...c].map((x) => `<i class="tm-${x}"></i>`).join('')}</span>`).join('')}</span>`;
+  function termoMsgHtml(m, cls, attrs, acoes, d) {
+    const t = m.termo;
+    const quem = `<b style="color:${esc(corP(m.alvo))}">${esc(nomeP(m.alvo))}</b>`;
+    const frase = t.n ? `${quem} acertou o Termo de hoje em <b>${t.n}/6</b>${t.seq > 1 ? ` <span class="tm-seq" title="Dias seguidos acertando">🔥 ${t.seq} dias seguidos</span>` : ''}`
+      : `${quem} não acertou o Termo de hoje`;
+    return `<div class="msg termo-msg${cls}" ${attrs}>${avatar({ pid: m.alvo, name: nomeP(m.alvo), color: corP(m.alvo) })}
+      <div class="tm-texto"><div>${frase}</div>${quadradinhos(t.cores || [])}<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+  }
+  function termoDiaHtml(m, cls, attrs, acoes, d) {
+    const t = m.termoDia;
+    const top = (t.top || []).slice(0, 5);
+    const lista = top.map((x, i) => `<span>${i + 1}º <b style="color:${esc(corP(x.pid))}">${esc(nomeP(x.pid))}</b> <small>${x.n ? `${x.n}/6` : 'não acertou'}</small></span>`).join('');
+    return `<div class="msg boas-vindas jogo-mes${cls}" ${attrs}>${STICKERS[m.figura] || STICKERS[0]}
+      <div class="bv-texto"><div class="bv-frase">📅 Termo de ${esc(dataCurta(t.dia))}: a palavra era <span class="jm-jogo">${esc(String(t.palavra || '').toUpperCase())}</span> <small class="jm-tempo">(${t.total === 1 ? '1 pessoa jogou' : `${t.total} pessoas jogaram`})</small></div>
+        ${lista ? `<div class="jm-podio">${lista}</div>` : ''}<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+  }
+  function termoMesHtml(m, cls, attrs, acoes, d) {
+    const t = m.termoMes;
+    const top = t.top || [];
+    if (!top.length) return '';
+    const resto = top.slice(1, 5).map((x, i) => `<span>${MEDALHAS[i + 1] || `${i + 2}º`} <b style="color:${esc(corP(x.pid))}">${esc(nomeP(x.pid))}</b> <small>${x.pts} pts</small></span>`).join('');
+    return `<div class="msg boas-vindas jogo-mes${cls}" ${attrs}>${STICKERS[m.figura] || STICKERS[0]}
+      <div class="bv-texto"><div class="bv-frase">🏆 Campeão do Termo de ${esc(nomeDoMes(t.mes))}: <span class="jm-jogo">${esc(nomeP(top[0].pid))}</span> <small class="jm-tempo">(${top[0].pts} pontos, ${top[0].v} ${top[0].v === 1 ? 'acerto' : 'acertos'})</small></div>
+        ${resto ? `<div class="jm-podio">${resto}</div>` : ''}<div class="tm-premio-aviso">Os 3 primeiros ganharam medalha no nome durante este mês. 🥇🥈🥉</div>
+        <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+  }
+
+  // ----- a janela do jogo -----
+  function janelaDoTermo() {
+    let el = document.getElementById('termoJanela');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'termoJanela';
+    el.className = 'termo-janela';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Termo');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-termo-fechar]')) return fecharTermo();
+      const aba = e.target.closest('[data-termo-aba]');
+      if (aba) { TERMO.aba = aba.dataset.termoAba; return renderTermo(); }
+      const k = e.target.closest('[data-tecla]');
+      if (k) teclaDoTermo(k.dataset.tecla);
+    });
+    return el;
+  }
+  async function abrirTermo() {
+    const el = janelaDoTermo();
+    TERMO.aba = 'jogar';
+    TERMO.erro = '';
+    el.hidden = false;
+    renderTermo();
+    await carregarTermo();
+  }
+  function fecharTermo() {
+    const el = document.getElementById('termoJanela');
+    if (el) el.hidden = true;
+  }
+  async function carregarTermo() {
+    try {
+      const novo = await api('termo');
+      if (TERMO.estado && novo.dia !== TERMO.estado.dia) TERMO.digitado = '';
+      TERMO.estado = novo;
+    } catch (err) { TERMO.erro = err.message; }
+    renderTermo();
+  }
+  // alguém terminou ou virou o dia: atualiza a janela aberta
+  function termoAtualizar() {
+    if (!document.getElementById('termoJanela')?.hidden) carregarTermo();
+  }
+  const TECLADO = ['QWERTYUIOP', 'ASDFGHJKL', '⏎ZXCVBNM⌫'];
+  function renderTermo() {
+    const el = janelaDoTermo();
+    if (el.hidden) return;
+    const st = TERMO.estado;
+    const abas = [['jogar', 'Jogar'], ['hoje', '🏅 Hoje'], ['mes', '🏆 Mês']];
+    let corpo = '';
+    if (!st) corpo = `<p class="tm-aviso">${esc(TERMO.erro || 'Carregando…')}</p>`;
+    else if (TERMO.aba === 'jogar') corpo = termoTabuleiroHtml(st);
+    else if (TERMO.aba === 'hoje') corpo = termoRankingHojeHtml(st);
+    else corpo = termoRankingMesHtml(st);
+    el.innerHTML = `<div class="termo-caixa">
+      <div class="tm-topo"><strong>${icon('termo')} Termo${st ? ` <small>${esc(dataCurta(st.dia))}</small>` : ''}</strong>
+        <button type="button" class="icon-btn" data-termo-fechar title="Fechar (Esc)" aria-label="Fechar">${icon('close')}</button></div>
+      <div class="tm-abas" role="tablist">${abas.map(([id, n]) => `<button type="button" role="tab" aria-selected="${TERMO.aba === id}" data-termo-aba="${id}">${n}</button>`).join('')}</div>
+      <div class="tm-corpo">${corpo}</div></div>`;
+    TERMO.revelar = -1;
+  }
+  function termoTabuleiroHtml(st) {
+    const linhas = [];
+    const usadas = {};
+    const peso = { v: 3, a: 2, c: 1 };
+    st.palpites.forEach(({ p, c }) => [...p].forEach((l, i) => { if ((peso[c[i]] || 0) > (peso[usadas[l]] || 0)) usadas[l] = c[i]; }));
+    for (let r = 0; r < st.max; r++) {
+      const g = st.palpites[r];
+      const atual = !g && r === st.palpites.length && !st.fim;
+      const letras = g ? g.p : atual ? TERMO.digitado.padEnd(5) : '     ';
+      const anima = g && r === TERMO.revelar && !leve();
+      linhas.push(`<div class="tm-linha${atual ? ' atual' : ''}${atual && TERMO.erro ? ' treme' : ''}">${[...letras].map((l, i) => {
+        const cor = g ? ` tm-${g.c[i]}` : l.trim() ? ' cheia' : '';
+        return `<span class="tm-casa${cor}${anima ? ' vira' : ''}"${anima ? ` style="animation-delay:${i * 0.18}s"` : ''}>${esc(l.trim())}</span>`;
+      }).join('')}</div>`);
+    }
+    let fim = '';
+    if (st.fim) {
+      const n = st.palpites.length;
+      fim = `<div class="tm-fim">${st.fim === 1 ? `🎉 Acertou em <b>${n}/6</b>!` : '😵 Não foi dessa vez.'} A palavra era <b class="tm-palavra">${esc(String(st.palavra || '').toUpperCase())}</b>.
+        ${st.seq > 1 ? `<br>🔥 ${st.seq} dias seguidos acertando.` : ''}<br><span class="muted small">Seu resultado apareceu no #termo (só as cores). Volte amanhã para a próxima palavra!</span></div>`;
+    }
+    const teclado = st.fim ? '' : `<div class="tm-teclado">${TECLADO.map((linha) => `<div>${[...linha].map((k) => {
+      const especial = k === '⏎' || k === '⌫';
+      const nome = k === '⏎' ? 'Enter' : k === '⌫' ? 'Apagar' : k;
+      return `<button type="button" class="tm-tecla${especial ? ' larga' : ''}${usadas[k] ? ` tm-${usadas[k]}` : ''}" data-tecla="${nome}" aria-label="${nome}">${k}</button>`;
+    }).join('')}</div>`).join('')}</div>`;
+    return `<div class="tm-tabuleiro">${linhas.join('')}</div>
+      <p class="tm-aviso${TERMO.erro ? ' erro' : ''}" aria-live="polite">${esc(TERMO.erro || (st.fim ? '' : st.palpites.length ? `Tentativa ${st.palpites.length + 1} de 6` : 'Digite uma palavra de 5 letras e aperte Enter. Acentos não precisam.'))}</p>
+      ${fim}${teclado}`;
+  }
+  function termoRankingHojeHtml(st) {
+    const linhas = st.hoje.map((x, i) => `<li><span class="tm-pos">${x.n ? MEDALHAS[i] || `${i + 1}º` : '–'}</span>${avatar({ pid: x.pid, name: nomeP(x.pid), color: corP(x.pid) })}
+      <b class="ellipsis" style="color:${esc(corP(x.pid))}">${esc(nomeP(x.pid))}</b><span class="tm-n">${x.n ? `${x.n}/6` : 'não acertou'}</span><span class="tm-t muted small">${x.n ? tempoTermo(x.ms) : ''}</span></li>`).join('');
+    return `${linhas ? `<ol class="tm-ranking">${linhas}</ol>` : '<p class="tm-aviso">Ninguém terminou ainda hoje. Seja o primeiro!</p>'}
+      ${st.jogando ? `<p class="muted small">${st.jogando === 1 ? '1 pessoa está jogando agora.' : `${st.jogando} pessoas estão jogando agora.`}</p>` : ''}
+      <p class="tm-regra">Quem acerta com menos tentativas fica na frente; empatou, ganha quem resolveu mais rápido (do primeiro palpite ao último).</p>`;
+  }
+  function termoRankingMesHtml(st) {
+    const linhas = st.ranking.map((x, i) => `<li><span class="tm-pos">${x.pts ? MEDALHAS[i] || `${i + 1}º` : '–'}</span>${avatar({ pid: x.pid, name: nomeP(x.pid), color: corP(x.pid) })}
+      <b class="ellipsis" style="color:${esc(corP(x.pid))}">${esc(nomeP(x.pid))}</b><span class="tm-n">${x.pts} pts</span><span class="tm-t muted small">${x.v}/${x.j} ${x.j === 1 ? 'dia' : 'dias'}${x.v ? ` · média ${(x.t / x.v).toFixed(1).replace('.', ',')}` : ''}</span></li>`).join('');
+    const pr = st.premios;
+    const ganhadores = pr?.top?.length ? `<p class="tm-premio-atual">Medalhas de ${esc(nomeDoMes(pr.mes))}: ${pr.top.map((pid, i) => `${MEDALHAS[i]} ${esc(nomeP(pid))}`).join(' · ')}</p>` : '';
+    return `${linhas ? `<ol class="tm-ranking">${linhas}</ol>` : '<p class="tm-aviso">Ninguém jogou este mês ainda.</p>'}
+      <div class="tm-regra"><b>Pontos:</b> acertar em 1 tentativa vale 6 pontos, em 2 vale 5, e assim até 1 ponto em 6 tentativas. Errar não perde ponto.
+      <br><b>Prêmio:</b> no fim de ${esc(nomeDoMes(st.mes))}, os 3 primeiros ganham medalha (🥇🥈🥉) ao lado do nome durante o mês seguinte, e o campeão ganha um troféu no cartão de perfil.</div>${ganhadores}`;
+  }
+  async function teclaDoTermo(tecla) {
+    const st = TERMO.estado;
+    if (!st || st.fim || TERMO.aba !== 'jogar' || TERMO.enviando) return;
+    TERMO.erro = '';
+    if (tecla === 'Apagar') TERMO.digitado = TERMO.digitado.slice(0, -1);
+    else if (tecla === 'Enter') {
+      if (TERMO.digitado.length < 5) { TERMO.erro = 'Faltam letras.'; renderTermo(); return; }
+      TERMO.enviando = true;
+      try {
+        const novo = await api('termo-palpite', { palpite: TERMO.digitado, dia: st.dia });
+        TERMO.estado = novo;
+        TERMO.digitado = '';
+        TERMO.enviando = false;
+        renderTermoRevelando(novo.palpites.length - 1);
+        return;
+      } catch (err) {
+        TERMO.erro = err.message;
+        if (/Virou o dia/.test(err.message)) { TERMO.digitado = ''; await carregarTermo(); }
+      }
+      TERMO.enviando = false;
+    } else if (/^[A-Z]$/.test(tecla) && TERMO.digitado.length < 5) TERMO.digitado += tecla;
+    renderTermo();
+  }
+  function renderTermoRevelando(linha) {
+    renderTermo();
+    const el = document.querySelectorAll('#termoJanela .tm-linha')[linha];
+    if (!el || leve()) return;
+    el.querySelectorAll('.tm-casa').forEach((c, i) => { c.classList.add('vira'); c.style.animationDelay = `${i * 0.18}s`; });
+  }
+  document.addEventListener('keydown', (e) => {
+    const el = document.getElementById('termoJanela');
+    if (!el || el.hidden) return;
+    if (e.key === 'Escape') { fecharTermo(); e.preventDefault(); return; }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    let k = e.key;
+    if (k === 'Backspace') k = 'Apagar';
+    else if (k !== 'Enter') k = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    if (k !== 'Apagar' && k !== 'Enter' && !/^[A-Z]$/.test(k)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    teclaDoTermo(k);
+  }, true);
+  $('#termoBtn').addEventListener('click', () => abrirTermo());
 
   // ----- Prévia de links: título, descrição e imagem do primeiro link (o servidor busca) -----
   const PV = { cache: new Map(), timer: null, semImagem: new Set() };
@@ -2088,6 +2305,7 @@
     if (S.fixadasDe !== S.view) { S.fixadasDe = S.view; $('#fixadasPanel').hidden = true; }
     $('#roletaBtn').hidden = !chan(S.view)?.roleta;
     $('#x1Btn').hidden = !chan(S.view)?.x1;
+    $('#termoBtn').hidden = !chan(S.view)?.termo;
     $('#enqueteBtn').hidden = !!chan(S.view)?.dm;
     atualizarBotaoFixadas();
 
@@ -2139,10 +2357,10 @@
       else if (stt) st = `<span class="mb-status ellipsis" title="${esc(textoDoStatus(stt))}">${esc(textoDoStatus(stt))}</span>${st ? `<span class="ellipsis mb-jogo-sala">${st}</span>` : ''}`;
       const eu = u.id === S.myId ? ' <span class="muted small">(você)</span>' : '';
       return linha(`u${u.id}`, `data-uid="${esc(u.id)}"${u.pid ? ` data-pid="${esc(u.pid)}"` : ''}`, avatar(u, `dotted${stt?.tipo ? ` st-${stt.tipo}` : ''}`),
-        `${nomeHtml(u.pid, u.name, u.color)}${coroa(u)}${eu}`, st);
+        `${nomeHtml(u.pid, u.name, u.color)}${coroa(u)}${medalhaTermo(u.pid)}${eu}`, st);
     }).join('') + (off.length ? `<h3 class="mb-off">${off.length} offline</h3>` + off.map((p) => linha(`p${p.pid}`,
       `data-pid="${esc(p.pid)}"${p.visto ? ` title="Visto por último ${esc(quandoCurto(p.visto))}"` : ''}`, avatar({ name: p.nome, color: p.cor, pid: p.pid }),
-      nomeHtml(p.pid, p.nome, p.cor), `<span class="mb-visto">${esc(offlineHa(p.visto))}</span>`, ' offline')).join('') : '');
+      nomeHtml(p.pid, p.nome, p.cor) + medalhaTermo(p.pid), `<span class="mb-visto">${esc(offlineHa(p.visto))}</span>`, ' offline')).join('') : '');
     if (focado) box.querySelector(`[data-chave="${CSS.escape(focado)}"]`)?.focus({ preventScroll: true });
     if (MM.el && !MM.form) desenharMenuMembro(true); // a pessoa pode ter entrado ou saído com o menu aberto
   }
@@ -8074,7 +8292,7 @@
     return `<div class="pc${previa ? ' pc-previa' : ''}">
       <div class="pc-faixa" style="${fundoFaixa}">${faixa}</div>
       <div class="pc-av${MOLDURAS[e.moldura] ? ' pc-com-moldura' : ''}">${avatar({ pid, name: nome, color: cor }, `pc-avatar${online ? ' dotted' : ''}`, { estilo: e, animar: true })}${molduraHtml(e.moldura, 'pc-moldura', true)}</div>
-      <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}</div>
+      <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}${previa ? '' : premiosDoTermoHtml(pid)}</div>
     </div>`;
   }
 
@@ -8685,6 +8903,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
+      { t: 'Termo: no canal #termo, uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha (🥇🥈🥉) no nome durante o mês seguinte.' },
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
@@ -8818,6 +9037,7 @@
     renderRailDm();
     $('#roletaBtn').innerHTML = icon('roleta');
     $('#x1Btn').innerHTML = '<span class="x1-ico" aria-hidden="true">✊</span>';
+    $('#termoBtn').innerHTML = icon('termo');
     $('#gifBtn').innerHTML = '<span class="gf-txt">GIF</span>';
     $('#buscaBtn').innerHTML = icon('lupa');
 
@@ -9055,6 +9275,7 @@
 
   function onSettings(m) {
     S.serverName = m.serverName;
+    S.termo = m.termo || null;
     S.locked = !!m.locked;
     aplicarFesta(m.festa, true);
     document.title = MARCA;

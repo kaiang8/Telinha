@@ -687,6 +687,24 @@ CHAT
     de novo. O vencedor é anunciado no canal, com botão de revanche.
     Desafio sem resposta expira em 10 minutos.
 
+  - Termo: no canal #termo (criado sozinho), o botão "Jogar o Termo de
+    hoje" abre o jogo: uma palavra de 5 letras por dia (horário de
+    Brasília), a mesma para todo mundo, com 6 tentativas. Verde: letra
+    certa no lugar certo; amarelo: a letra existe em outro lugar; cinza:
+    não tem. Acentos não precisam. A palavra fica só no servidor (o
+    navegador recebe só as cores), e quem termina aparece no canal só
+    com as cores, sem as letras. Escrever a palavra do dia no chat do
+    #termo vira spoiler sozinho. Ranking do dia: menos tentativas na
+    frente; empate, quem resolveu mais rápido. Ranking do mês: acertar
+    em 1 tentativa vale 6 pontos, em 2 vale 5... em 6 vale 1. Na virada
+    do dia, uma telinha mostra a palavra de ontem e o ranking; na virada
+    do mês, o campeão. Prêmio: os 3 primeiros do mês ganham medalha
+    (🥇🥈🥉) ao lado do nome durante o mês seguinte, e quem já foi
+    campeão tem um troféu no cartão de perfil. As palavras ficam em
+    termo-palavras.js (1.134 que podem ser a do dia, sem repetir até
+    todas saírem, e 3.511 palpites aceitos); para pôr mais, é só
+    acrescentar no fim das listas. O jogo de cada dia fica guardado à
+    parte no Upstash (poucos KB).
   - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
     embaixo do seu nome aparece o jogo que você está jogando. O programa
     confere a cada 20 segundos, pelo lugar onde o jogo está instalado
