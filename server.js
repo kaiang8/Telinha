@@ -3316,6 +3316,16 @@ async function acaoAdmin(u, body, res, req) {
       console.log(`! ${u.name} tirou o som de entrada de ${data.perfis[id].nome}`);
       return json(res, 200, { ok: true });
     }
+    case 'perfil-tirar-imagem': {
+      // foto do perfil, faixa ou fundo do cartão de alguém (imagem imprópria, por exemplo)
+      const id = String(body.pid);
+      const t = ['av', 'fx', 'fd'].includes(body.tipo) ? body.tipo : null;
+      if (!data.perfis[id]) return json(res, 404, { error: 'Esse nome não existe mais' });
+      if (!t) return json(res, 400, { error: 'Imagem inválida' });
+      await definirImagemDoPerfil(id, t, null);
+      console.log(`! ${u.name} tirou ${{ av: 'a foto do perfil', fx: 'a faixa do cartão', fd: 'o fundo do cartão' }[t]} de ${data.perfis[id].nome}`);
+      return json(res, 200, { ok: true });
+    }
     case 'backup': {
       if (limiteDe(u, 'limBaixarBackup', 6, 10 * 60e3)) return json(res, 429, { error: 'Espere uns minutos antes de baixar de novo.' });
       const b = await montarBackup();

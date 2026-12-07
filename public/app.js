@@ -2561,6 +2561,10 @@
         itens.push(item('form:renomear', 'Renomear…'));
         if (MM.pid) itens.push(item('codigo', 'Gerar código de acesso'));
         if (MM.pid && S.perfis?.[MM.pid]?.som) itens.push(item('tirar-som', 'Tirar som de entrada', ' aviso'));
+        const estMenu = (MM.pid && S.perfis?.[MM.pid]?.estilo) || {};
+        if (estMenu.av) itens.push(item('tirar-img:av', 'Tirar foto do perfil', ' aviso'));
+        if (estMenu.fx) itens.push(item('tirar-img:fx', 'Tirar faixa do cartão', ' aviso'));
+        if (estMenu.fd) itens.push(item('tirar-img:fd', 'Tirar fundo do cartão', ' aviso'));
         if (u) itens.push(item('admin', u.admin ? 'Tirar admin' : 'Dar admin'));
         if (!u && MM.info?.aparelhos) itens.push(item('form:esquecer', 'Esquecer aparelhos…', ' aviso'));
         if (!u) itens.push(item('form:ocultar', 'Tirar da lista…', ' aviso'));
@@ -2691,6 +2695,10 @@
       } else if (act === 'tirar-som') {
         await adm('perfil-tirar-som', { pid });
         msg = `${nome} voltou para o som de entrada padrão.`;
+      } else if (act.startsWith('tirar-img:')) {
+        const tipo = act.slice(10);
+        await adm('perfil-tirar-imagem', { pid, tipo });
+        msg = { av: `A foto do perfil de ${nome} foi tirada.`, fx: `A faixa do cartão de ${nome} foi tirada.`, fd: `O fundo do cartão de ${nome} foi tirado.` }[tipo] || '';
       } else if (act === 'esquecer') {
         await adm('perfil-esquecer-aparelhos', { pid });
         msg = `Os aparelhos de ${nome} foram esquecidos.`;
