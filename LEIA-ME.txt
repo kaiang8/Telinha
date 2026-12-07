@@ -1082,13 +1082,17 @@ PERFIL E APARÊNCIA
     por cima do fundo" (15% a 90%) escolhe quanto da imagem aparece.
 
   - Visual do perfil: em Configurações → Visual do perfil, cada um
-    escolhe a fonte do nome (13 opções), o efeito (Sólido, Degradê,
-    Neon, Contorno, 3D, Bala de goma, e os animados Brilho e Arco-íris),
+    escolhe a fonte do nome (10 opções), o efeito (Sólido, Degradê,
+    Neon, Contorno, 3D, Bala de goma, Etiqueta, Marca-texto, Vazado,
+    Sombra longa, Cromado, e os animados Brilho, Arco-íris, Glitch,
+    Holográfico, Fogo e Onda; os novos se inspiram nos estilos de
+    texto do Instagram e são feitos em CSS),
     as cores (uma ou duas, para o degradê), uma foto ou GIF no avatar, a
     faixa do cartão (foto ou GIF), o fundo do cartão (foto ou GIF de até
     3 MB, dos arquivos da pessoa; as cores do cartão acompanham a imagem
     e, ao trocar, o fundo anterior é apagado do servidor), as cores do
-    cartão (degradê de cima para baixo, quando não há fundo) e uma moldura em volta do avatar no cartão (Estrelas,
+    cartão (degradê de cima para baixo, quando não há fundo) e uma
+    moldura em volta do avatar no cartão (Estrelas,
     Nuvens, Coroa, Chamas, Gatinho, Fone gamer). A prévia mostra tudo na
     hora; o nome, as cores e a moldura salvam no "Pronto", e a foto e a
     faixa já valem ao enviar. O nome estilizado aparece no chat, na
@@ -1096,8 +1100,13 @@ PERFIL E APARÊNCIA
     para abrir). Limites: GIF de até 1 MB no avatar e 3 MB na faixa;
     fotos viram WebP leve sozinhas. No chat e na lista, o GIF fica
     parado e só se mexe quando passam o mouse (no cartão, sempre); no
-    modo leve, nada se mexe. As fontes vêm do Google Fonts, e cada
-    aparelho só baixa as que alguém está usando. As imagens ficam no
+    modo leve, nada se mexe. As fontes vêm do Google Fonts, menos a
+    Grafite e a Rabiscada, que ficam no próprio site (public/fontes,
+    só com as letras do português): Grafite é a Degrassi, de Ray
+    Larabie, em domínio público (CC0); Rabiscada é a Argor Brujsh
+    Scaqh, de JP Mallaroni ("100% Free" no DaFont). Fonte nova só entra
+    se a licença deixar pôr num site (as "só uso pessoal" não deixam).
+    Cada aparelho só baixa as fontes que alguém está usando. As imagens ficam no
     Upstash (cada uma numa chave própria) e entram no backup do painel
     de admin.
 

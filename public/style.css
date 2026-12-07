@@ -1680,19 +1680,14 @@ body.leve .t-replay::before { animation: none; }
 /* ---------- Visual do perfil: fontes e efeitos do nome ---------- */
 .fn-gotica { font-family: 'Pirata One', serif; font-size: 1.14em; font-weight: 400; letter-spacing: .01em; }
 .fn-pixel { font-family: 'Pixelify Sans', monospace; font-weight: 600; }
-.fn-bloco { font-family: 'Bungee', sans-serif; font-size: .9em; font-weight: 400; }
 .fn-script { font-family: 'Pacifico', cursive; font-weight: 400; }
-.fn-lobster { font-family: 'Lobster', cursive; font-size: 1.06em; font-weight: 400; }
 .fn-marcador { font-family: 'Permanent Marker', cursive; font-weight: 400; }
 .fn-futurista { font-family: 'Orbitron', sans-serif; font-size: .9em; font-weight: 700; }
-.fn-terror { font-family: 'Creepster', cursive; font-size: 1.16em; font-weight: 400; letter-spacing: .03em; }
 .fn-redonda { font-family: 'Fredoka', sans-serif; font-weight: 600; }
-.fn-quadrinhos { font-family: 'Bangers', cursive; font-size: 1.1em; font-weight: 400; letter-spacing: .05em; }
 .fn-classica { font-family: 'Cinzel', serif; font-size: .95em; font-weight: 700; }
-.fn-retro { font-family: 'Righteous', sans-serif; font-weight: 400; }
 .nm { --c1: #3db3f0; --c2: #ffd23f; }
 .nm.ef-solido { color: var(--c1); }
-.nm.ef-degrade, .nm.ef-bala, .nm.ef-brilho, .nm.ef-arcoiris { -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+.nm.ef-degrade, .nm.ef-bala, .nm.ef-brilho, .nm.ef-arcoiris, .nm.ef-cromado, .nm.ef-holografico, .nm.ef-fogo { -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
 .nm.ef-degrade { background-image: linear-gradient(90deg, var(--c1), var(--c2)); }
 .nm.ef-neon { color: var(--c1); text-shadow: 0 0 3px color-mix(in srgb, var(--c1) 85%, transparent), 0 0 8px color-mix(in srgb, var(--c1) 70%, transparent), 0 0 16px color-mix(in srgb, var(--c1) 45%, transparent); }
 .nm.ef-contorno { color: var(--c2); text-shadow: -1px -1px 0 var(--c1), 1px -1px 0 var(--c1), -1px 1px 0 var(--c1), 1px 1px 0 var(--c1), 0 1.4px 0 var(--c1), 0 -1.4px 0 var(--c1), 1.4px 0 0 var(--c1), -1.4px 0 0 var(--c1); }
@@ -1801,7 +1796,7 @@ body.leve .mf-e-fogo .mf-base { filter: none; }
 .pc-claro, .pc-claro .mm-item, .pc-claro .pc-nome { color: #17202c; }
 .pc-claro .pc-sub { color: rgba(23, 32, 44, .7); }
 .pc-claro .mm-item:hover { background: rgba(0, 0, 0, .07); }
-body.leve .nm { animation: none !important; }
+body.leve .nm, body.leve .nm > i { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .nm { animation: none !important; } }
 
 /* ---------- Editor: Configurações → Visual do perfil ---------- */
@@ -1921,8 +1916,8 @@ body.com-modal :is([class^="lc-"], [class*=" lc-"], .lc-nuvem img, .sticker *, .
 /* janela com prévia animada (molduras, efeitos de nome): cada quadro da prévia obrigava a refazer o
    desfoque da tela inteira atrás do véu. Enquanto ela está aberta, o véu fica sólido e um pouco mais
    denso (a janela em si já é quase opaca, então ela não muda). */
-.modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris) { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--veu) 45%, var(--pop-2) 55%); }
-.modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris) .modal-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris, .nm.ef-glitch, .nm.ef-holografico, .nm.ef-fogo, .nm.ef-onda) { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--veu) 45%, var(--pop-2) 55%); }
+.modal:has(.mf, .nm.ef-brilho, .nm.ef-arcoiris, .nm.ef-glitch, .nm.ef-holografico, .nm.ef-fogo, .nm.ef-onda) .modal-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* a lista que abre dos menus (<select>): fundo e letra do tema, para nunca abrir branca com a letra
    clara do tema escuro */
@@ -2204,3 +2199,31 @@ body.sem-foco :is(.mfc-casa, .mfc-estrela) { animation: none; }
 .tm-linha.atual .tm-casa { border-color: var(--linha-forte); }
 .tm-linha.atual .tm-casa.cheia { border-color: var(--texto); }
 .tm-linha.atual .tm-casa.cursor { border-color: var(--p-borda); border-width: 3px; background: color-mix(in srgb, var(--p-borda) 14%, var(--campo-1)); box-shadow: 0 4px 0 -1px var(--p-borda); }
+/* ---------- Fontes do nome guardadas no site (só baixa quando alguém está usando) ---------- */
+@font-face { font-family: 'Grafite CT'; src: url('/fontes/grafite.woff') format('woff'); font-display: swap; } /* Degrassi, Ray Larabie (CC0) */
+@font-face { font-family: 'Rabiscada CT'; src: url('/fontes/rabiscada.woff') format('woff'); font-display: swap; } /* Argor Brujsh Scaqh, JP Mallaroni */
+.fn-grafite { font-family: 'Grafite CT', sans-serif; font-size: 1.12em; font-weight: 400; letter-spacing: .02em; }
+.fn-rabiscada { font-family: 'Rabiscada CT', serif; font-size: 1.12em; font-weight: 400; }
+/* ---------- Efeitos de nome inspirados nos estilos de texto do Instagram ---------- */
+.nm.ef-fundo { color: var(--c2); background: var(--c1); padding: 0 .4em .06em; border-radius: .42em; -webkit-box-decoration-break: clone; box-decoration-break: clone; box-shadow: 0 1px 0 rgba(0, 0, 0, .14); }
+.nm.ef-marca { color: var(--c1); padding: 0 .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--c2) 78%, transparent) 50%, color-mix(in srgb, var(--c2) 78%, transparent) 92%, transparent 92%); }
+.nm.ef-vazado { color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1.1px var(--c1); }
+.nm.ef-sombra { color: var(--c1); text-shadow: 1px 1px 0 var(--c2), 2px 2px 0 color-mix(in srgb, var(--c2) 82%, transparent), 3px 3px 0 color-mix(in srgb, var(--c2) 62%, transparent), 4px 4px 0 color-mix(in srgb, var(--c2) 42%, transparent), 5px 5px 0 color-mix(in srgb, var(--c2) 22%, transparent); }
+.nm.ef-cromado { background-image: linear-gradient(180deg, #f4f7fa 0%, color-mix(in srgb, var(--c1) 25%, #c9d1d9) 34%, color-mix(in srgb, var(--c1) 30%, #3d454e) 50%, #e9eef3 56%, color-mix(in srgb, var(--c1) 45%, #7d8792) 80%, #262c33 100%);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .45)) drop-shadow(0 0 1px rgba(0, 0, 0, .35)); }
+.nm.ef-glitch { color: var(--c1); text-shadow: -1.4px 0 rgba(255, 30, 110, .8), 1.4px 0 rgba(0, 215, 255, .8); animation: nmGlitch 3.4s steps(1) infinite; }
+@keyframes nmGlitch {
+  0%, 84%, 100% { text-shadow: -1.4px 0 rgba(255, 30, 110, .8), 1.4px 0 rgba(0, 215, 255, .8); }
+  87% { text-shadow: -3px 0 rgba(255, 30, 110, .95), 3px 0 rgba(0, 215, 255, .95); }
+  91% { text-shadow: 2.5px -1px rgba(255, 30, 110, .95), -2.5px 1px rgba(0, 215, 255, .95); }
+  95% { text-shadow: -1px 1px rgba(255, 30, 110, .9), 1px -1px rgba(0, 215, 255, .9); }
+}
+.nm.ef-holografico { background-image: linear-gradient(110deg, #ff9de2, #9ff5ff, #fff2a1, #b9a1ff, #8dffc9, #ff9de2); background-size: 200% 100%; animation: nmArco 6s steps(150) infinite;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .28)); }
+.nm.ef-fogo { background-image: linear-gradient(0deg, #e3221b 0%, #ff6d1a 30%, #ffb02e 55%, #ffe27a 78%, #ff6d1a 100%); background-size: 100% 200%;
+  animation: nmFogo 1.4s steps(36) infinite alternate; filter: drop-shadow(0 0 3px rgba(255, 110, 20, .55)); }
+@keyframes nmFogo { from { background-position: 0 0; } to { background-position: 0 100%; } }
+.nm.ef-onda { color: var(--c1); }
+.nm.ef-onda > i { font-style: inherit; display: inline-block; white-space: pre; animation: nmOnda 1.8s steps(24) infinite; animation-delay: calc(var(--i) * -.1s); }
+@keyframes nmOnda { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.16em); } }

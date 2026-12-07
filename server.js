@@ -1223,8 +1223,8 @@ async function definirSomEntrada(pid, audio) {
 // o navegador guarda cada versão para sempre e só baixa de novo quando a pessoa troca.
 // GIF do avatar e da faixa ganham uma "capa" parada (WebP pequeno): a lista e o chat mostram a capa,
 // e o GIF só é baixado quando alguém passa o mouse ou abre o cartão.
-const FONTES_NOME = ['padrao', 'gotica', 'pixel', 'bloco', 'script', 'lobster', 'marcador', 'futurista', 'terror', 'redonda', 'quadrinhos', 'classica', 'retro'];
-const EFEITOS_NOME = ['solido', 'degrade', 'neon', 'contorno', '3d', 'bala', 'brilho', 'arcoiris'];
+const FONTES_NOME = ['padrao', 'gotica', 'pixel', 'script', 'marcador', 'futurista', 'redonda', 'classica', 'grafite', 'rabiscada'];
+const EFEITOS_NOME = ['solido', 'degrade', 'neon', 'contorno', '3d', 'bala', 'brilho', 'arcoiris', 'fundo', 'marca', 'vazado', 'sombra', 'cromado', 'glitch', 'holografico', 'fogo', 'onda'];
 const MOLDURAS = ['estrelas', 'nuvens', 'coroa', 'chamas', 'gato', 'fone', 'flores', 'neon', 'gelo', 'diabinho', 'anjo', 'raio', 'coracoes', 'galaxia', 'bolhas', 'outono'];
 const COR_HEX = /^#[0-9a-f]{6}$/i;
 // fd: fundo do cartão (foto ou GIF de até 3 MB); trocar grava por cima, o anterior não fica guardado
@@ -2265,6 +2265,7 @@ const TIPOS = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.ogg': 'audio/ogg',
+  '.woff': 'font/woff',
 };
 // Arquivos da página. O normal é estarem na pasta public/, mas se foram enviados
 // soltos (sem a pasta), o servidor procura também ao lado do server.js.
@@ -3009,7 +3010,8 @@ function servirEstatico(req, res) {
   lerParaServir(arquivo).then((f) => {
     const base = {
       'Content-Type': TIPOS[path.extname(arquivo)] || 'application/octet-stream',
-      'Cache-Control': 'no-cache', // sempre confere se mudou (sem baixar de novo se não mudou)
+      // sempre confere se mudou (sem baixar de novo se não mudou); as fontes quase nunca mudam: guarda por 7 dias
+      'Cache-Control': p.startsWith('/fontes/') ? 'public, max-age=604800' : 'no-cache',
       ETag: f.etag,
       Vary: 'Accept-Encoding',
       ...CABECALHOS_SEGURANCA,

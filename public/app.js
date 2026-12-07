@@ -8180,16 +8180,15 @@
     padrao: { nome: 'Padrão' },
     gotica: { nome: 'Gótica', g: 'Pirata+One' },
     pixel: { nome: 'Pixel', g: 'Pixelify+Sans:wght@600' },
-    bloco: { nome: 'Bloco', g: 'Bungee' },
     script: { nome: 'Cursiva', g: 'Pacifico' },
-    lobster: { nome: 'Letreiro', g: 'Lobster' },
     marcador: { nome: 'Marcador', g: 'Permanent+Marker' },
     futurista: { nome: 'Futurista', g: 'Orbitron:wght@700' },
-    terror: { nome: 'Terror', g: 'Creepster' },
     redonda: { nome: 'Redonda', g: 'Fredoka:wght@600' },
-    quadrinhos: { nome: 'Quadrinhos', g: 'Bangers' },
     classica: { nome: 'Clássica', g: 'Cinzel:wght@700' },
-    retro: { nome: 'Retrô', g: 'Righteous' },
+    // fontes guardadas no próprio site (public/fontes): Grafite = Degrassi (domínio público, CC0);
+    // Rabiscada = Argor Brujsh Scaqh, de JP Mallaroni ("100% Free" no DaFont)
+    grafite: { nome: 'Grafite' },
+    rabiscada: { nome: 'Rabiscada' },
   };
   // duas: usa a segunda cor; anim: se mexe (para no modo leve); semCor: ignora as cores
   const EFEITOS_NOME = {
@@ -8201,8 +8200,20 @@
     bala: { nome: 'Bala de goma' },
     brilho: { nome: 'Brilho', duas: true, anim: true },
     arcoiris: { nome: 'Arco-íris', anim: true, semCor: true },
+    // inspirados nos estilos de texto do Instagram (feitos em CSS)
+    fundo: { nome: 'Etiqueta', duas: true },
+    marca: { nome: 'Marca-texto', duas: true },
+    vazado: { nome: 'Vazado' },
+    sombra: { nome: 'Sombra longa', duas: true },
+    cromado: { nome: 'Cromado' },
+    glitch: { nome: 'Glitch', anim: true },
+    holografico: { nome: 'Holográfico', anim: true, semCor: true },
+    fogo: { nome: 'Fogo', anim: true, semCor: true },
+    onda: { nome: 'Onda', anim: true },
   };
-  const COR2_PADRAO = { degrade: '#ffd23f', contorno: '#ffffff', '3d': '#1b2433', brilho: '#ffffff' };
+  const COR2_PADRAO = { degrade: '#ffd23f', contorno: '#ffffff', '3d': '#1b2433', brilho: '#ffffff', fundo: '#ffffff', marca: '#ffe14d', sombra: '#1b2433' };
+  // Onda: cada letra num <i> para poder subir e descer uma depois da outra
+  const textoComEfeito = (ef, txt) => (ef === 'onda' ? [...String(txt)].map((ch, i) => `<i style="--i:${i}">${esc(ch)}</i>`).join('') : esc(txt));
   // Molduras desenhadas aqui (originais), em volta do avatar redondo do cartão (caixa de 120, avatar de raio 40)
   // Molduras do avatar: imagens com o centro vazado (desenhadas no Creative Claw), em /molduras/<id>.webp
   const MOLDURAS = Object.fromEntries([
@@ -8337,7 +8348,7 @@
     const ef = e.efeito || 'solido';
     const c1 = e.cores?.[0] || cor;
     const c2 = e.cores?.[1] || COR2_PADRAO[ef] || c1;
-    return `<span class="${cls} nm fn-${esc(e.fonte || 'padrao')} ef-${esc(ef)}" style="--c1:${esc(c1)};--c2:${esc(c2)}">${esc(nome)}</span>`;
+    return `<span class="${cls} nm fn-${esc(e.fonte || 'padrao')} ef-${esc(ef)}" style="--c1:${esc(c1)};--c2:${esc(c2)}">${textoComEfeito(ef, nome)}</span>`;
   }
   // GIF do avatar: na lista e no chat fica parado; mexe enquanto o mouse está em cima da linha
   const ANIM = { linha: null };
@@ -8494,7 +8505,7 @@
     p.innerHTML = tituloCfg('visual') + `<div class="vis">
       <div class="vis-ctrl">
         <div class="vis-bloco"><b>Fonte do nome</b><div class="vis-grade vis-fontes">${Object.entries(FONTES_NOME).map(([id, f]) => radio('estFonte', id, at.fonte === id, `<span class="fn-${id}">Aa</span><small>${esc(f.nome)}</small>`, f.nome)).join('')}</div></div>
-        <div class="vis-bloco"><b>Efeito</b><div class="vis-grade vis-efeitos">${Object.entries(EFEITOS_NOME).map(([id, x]) => radio('estEfeito', id, at.efeito === id, `<span class="nm ef-${id}" style="--c1:${esc(c1)};--c2:${esc(c2)}">${esc(x.nome)}</span>${x.anim ? '<small>animado</small>' : ''}`, x.nome)).join('')}</div></div>
+        <div class="vis-bloco"><b>Efeito</b><div class="vis-grade vis-efeitos">${Object.entries(EFEITOS_NOME).map(([id, x]) => radio('estEfeito', id, at.efeito === id, `<span class="nm ef-${id}" style="--c1:${esc(c1)};--c2:${esc(at.cores?.[1] || COR2_PADRAO[id] || c2)}">${textoComEfeito(id, x.nome)}</span>${x.anim ? '<small>animado</small>' : ''}`, x.nome)).join('')}</div></div>
         <div class="vis-bloco"><b>Cores do nome</b><div class="vis-cores"><label><input type="color" name="estCor1" value="${esc(c1)}"> Cor</label>
           <label id="visCor2"><input type="color" name="estCor2" value="${esc(c2)}"> Segunda cor</label></div>
           <p class="cfg-dica" id="visCorDica"></p></div>
@@ -9003,6 +9014,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
+      { t: 'Visual do perfil: fontes novas Grafite e Rabiscada, e 9 efeitos novos de nome (Etiqueta, Marca-texto, Vazado, Sombra longa, Cromado, Glitch, Holográfico, Fogo e Onda).' },
       { t: 'Termo: no canal #termo, uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha (🥇🥈🥉) no nome durante o mês seguinte.' },
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
