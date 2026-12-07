@@ -8189,6 +8189,14 @@
     // Rabiscada = Argor Brujsh Scaqh, de JP Mallaroni ("100% Free" no DaFont)
     grafite: { nome: 'Grafite' },
     rabiscada: { nome: 'Rabiscada' },
+    // estas são "só uso pessoal" (usadas por decisão do dono do site): Esportiva = Bauer (Samuel Park),
+    // Cyber = Zerowax (Yumnacreative), Recorte = Cut and Paste (WSI), Spray = Sprayerz (Beraka, demo: só letras),
+    // PC antigo = fonte de sistema do Windows 3.1 (Microsoft), convertida de pixels
+    esportiva: { nome: 'Esportiva' },
+    cyber: { nome: 'Cyber' },
+    recorte: { nome: 'Recorte' },
+    spray: { nome: 'Spray' },
+    pcantigo: { nome: 'PC antigo' },
   };
   // duas: usa a segunda cor; anim: se mexe (para no modo leve); semCor: ignora as cores
   const EFEITOS_NOME = {
@@ -8202,7 +8210,6 @@
     arcoiris: { nome: 'Arco-íris', anim: true, semCor: true },
     // inspirados nos estilos de texto do Instagram (feitos em CSS)
     fundo: { nome: 'Etiqueta', duas: true },
-    marca: { nome: 'Marca-texto', duas: true },
     vazado: { nome: 'Vazado' },
     sombra: { nome: 'Sombra longa', duas: true },
     cromado: { nome: 'Cromado' },
@@ -8211,7 +8218,7 @@
     fogo: { nome: 'Fogo', anim: true, semCor: true },
     onda: { nome: 'Onda', anim: true },
   };
-  const COR2_PADRAO = { degrade: '#ffd23f', contorno: '#ffffff', '3d': '#1b2433', brilho: '#ffffff', fundo: '#ffffff', marca: '#ffe14d', sombra: '#1b2433' };
+  const COR2_PADRAO = { degrade: '#ffd23f', contorno: '#ffffff', '3d': '#1b2433', brilho: '#ffffff', fundo: '#ffffff', sombra: '#1b2433' };
   // Onda: cada letra num <i> para poder subir e descer uma depois da outra
   const textoComEfeito = (ef, txt) => (ef === 'onda' ? [...String(txt)].map((ch, i) => `<i style="--i:${i}">${esc(ch)}</i>`).join('') : esc(txt));
   // Molduras desenhadas aqui (originais), em volta do avatar redondo do cartão (caixa de 120, avatar de raio 40)
@@ -9014,7 +9021,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
-      { t: 'Visual do perfil: fontes novas Grafite e Rabiscada, e 9 efeitos novos de nome (Etiqueta, Marca-texto, Vazado, Sombra longa, Cromado, Glitch, Holográfico, Fogo e Onda).' },
+      { t: 'Visual do perfil: fontes novas Grafite, Rabiscada, Esportiva, Cyber, Recorte, Spray e PC antigo, e 8 efeitos novos de nome (Etiqueta, Vazado, Sombra longa, Cromado, Glitch, Holográfico, Fogo e Onda).' },
       { t: 'Termo: no canal #termo, uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha (🥇🥈🥉) no nome durante o mês seguinte.' },
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },

@@ -1223,8 +1223,8 @@ async function definirSomEntrada(pid, audio) {
 // o navegador guarda cada versão para sempre e só baixa de novo quando a pessoa troca.
 // GIF do avatar e da faixa ganham uma "capa" parada (WebP pequeno): a lista e o chat mostram a capa,
 // e o GIF só é baixado quando alguém passa o mouse ou abre o cartão.
-const FONTES_NOME = ['padrao', 'gotica', 'pixel', 'script', 'marcador', 'futurista', 'redonda', 'classica', 'grafite', 'rabiscada'];
-const EFEITOS_NOME = ['solido', 'degrade', 'neon', 'contorno', '3d', 'bala', 'brilho', 'arcoiris', 'fundo', 'marca', 'vazado', 'sombra', 'cromado', 'glitch', 'holografico', 'fogo', 'onda'];
+const FONTES_NOME = ['padrao', 'gotica', 'pixel', 'script', 'marcador', 'futurista', 'redonda', 'classica', 'grafite', 'rabiscada', 'esportiva', 'cyber', 'recorte', 'spray', 'pcantigo'];
+const EFEITOS_NOME = ['solido', 'degrade', 'neon', 'contorno', '3d', 'bala', 'brilho', 'arcoiris', 'fundo', 'vazado', 'sombra', 'cromado', 'glitch', 'holografico', 'fogo', 'onda'];
 const MOLDURAS = ['estrelas', 'nuvens', 'coroa', 'chamas', 'gato', 'fone', 'flores', 'neon', 'gelo', 'diabinho', 'anjo', 'raio', 'coracoes', 'galaxia', 'bolhas', 'outono'];
 const COR_HEX = /^#[0-9a-f]{6}$/i;
 // fd: fundo do cartão (foto ou GIF de até 3 MB); trocar grava por cima, o anterior não fica guardado

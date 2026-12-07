@@ -2204,10 +2204,18 @@ body.sem-foco :is(.mfc-casa, .mfc-estrela) { animation: none; }
 @font-face { font-family: 'Rabiscada CT'; src: url('/fontes/rabiscada.woff') format('woff'); font-display: swap; } /* Argor Brujsh Scaqh, JP Mallaroni */
 .fn-grafite { font-family: 'Grafite CT', sans-serif; font-size: 1.12em; font-weight: 400; letter-spacing: .02em; }
 .fn-rabiscada { font-family: 'Rabiscada CT', serif; font-size: 1.12em; font-weight: 400; }
+@font-face { font-family: 'Esportiva CT'; src: url('/fontes/esportiva.woff') format('woff'); font-display: swap; } /* Bauer, Samuel Park */
+@font-face { font-family: 'Cyber CT'; src: url('/fontes/cyber.woff') format('woff'); font-display: swap; } /* Zerowax, Yumnacreative */
+@font-face { font-family: 'Recorte CT'; src: url('/fontes/recorte.woff') format('woff'); font-display: swap; } /* Cut and Paste, WSI */
+@font-face { font-family: 'Spray CT'; src: url('/fontes/spray.woff') format('woff'); font-display: swap; } /* Sprayerz (demo), Beraka Design */
+@font-face { font-family: 'PC Antigo CT'; src: url('/fontes/pcantigo.woff') format('woff'); font-display: swap; } /* System (Windows 3.1), Microsoft */
+.fn-esportiva { font-family: 'Esportiva CT', sans-serif; font-size: 1.14em; font-weight: 400; letter-spacing: .02em; }
+.fn-cyber { font-family: 'Cyber CT', sans-serif; font-size: 1.1em; font-weight: 400; }
+.fn-recorte { font-family: 'Recorte CT', sans-serif; font-size: 1.02em; font-weight: 400; }
+.fn-spray { font-family: 'Spray CT', sans-serif; font-size: 1.14em; font-weight: 400; }
+.fn-pcantigo { font-family: 'PC Antigo CT', monospace; font-size: 1.07em; font-weight: 400; -webkit-font-smoothing: none; font-smooth: never; }
 /* ---------- Efeitos de nome inspirados nos estilos de texto do Instagram ---------- */
 .nm.ef-fundo { color: var(--c2); background: var(--c1); padding: 0 .4em .06em; border-radius: .42em; -webkit-box-decoration-break: clone; box-decoration-break: clone; box-shadow: 0 1px 0 rgba(0, 0, 0, .14); }
-.nm.ef-marca { color: var(--c1); padding: 0 .14em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  background: linear-gradient(180deg, transparent 50%, color-mix(in srgb, var(--c2) 78%, transparent) 50%, color-mix(in srgb, var(--c2) 78%, transparent) 92%, transparent 92%); }
 .nm.ef-vazado { color: transparent; -webkit-text-fill-color: transparent; -webkit-text-stroke: 1.1px var(--c1); }
 .nm.ef-sombra { color: var(--c1); text-shadow: 1px 1px 0 var(--c2), 2px 2px 0 color-mix(in srgb, var(--c2) 82%, transparent), 3px 3px 0 color-mix(in srgb, var(--c2) 62%, transparent), 4px 4px 0 color-mix(in srgb, var(--c2) 42%, transparent), 5px 5px 0 color-mix(in srgb, var(--c2) 22%, transparent); }
 .nm.ef-cromado { background-image: linear-gradient(180deg, #f4f7fa 0%, color-mix(in srgb, var(--c1) 25%, #c9d1d9) 34%, color-mix(in srgb, var(--c1) 30%, #3d454e) 50%, #e9eef3 56%, color-mix(in srgb, var(--c1) 45%, #7d8792) 80%, #262c33 100%);

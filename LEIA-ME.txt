@@ -1082,8 +1082,8 @@ PERFIL E APARÊNCIA
     por cima do fundo" (15% a 90%) escolhe quanto da imagem aparece.
 
   - Visual do perfil: em Configurações → Visual do perfil, cada um
-    escolhe a fonte do nome (10 opções), o efeito (Sólido, Degradê,
-    Neon, Contorno, 3D, Bala de goma, Etiqueta, Marca-texto, Vazado,
+    escolhe a fonte do nome (15 opções), o efeito (Sólido, Degradê,
+    Neon, Contorno, 3D, Bala de goma, Etiqueta, Vazado,
     Sombra longa, Cromado, e os animados Brilho, Arco-íris, Glitch,
     Holográfico, Fogo e Onda; os novos se inspiram nos estilos de
     texto do Instagram e são feitos em CSS),
@@ -1104,8 +1104,15 @@ PERFIL E APARÊNCIA
     Grafite e a Rabiscada, que ficam no próprio site (public/fontes,
     só com as letras do português): Grafite é a Degrassi, de Ray
     Larabie, em domínio público (CC0); Rabiscada é a Argor Brujsh
-    Scaqh, de JP Mallaroni ("100% Free" no DaFont). Fonte nova só entra
-    se a licença deixar pôr num site (as "só uso pessoal" não deixam).
+    Scaqh, de JP Mallaroni ("100% Free" no DaFont). Também ficam no
+    site, por decisão do dono (site de amigos, sem fim comercial), cinco
+    fontes cuja licença é "só uso pessoal" ou sem redistribuição:
+    Esportiva (Bauer, Samuel Park), Cyber (Zerowax, Yumnacreative),
+    Recorte (Cut and Paste, WSI), Spray (Sprayerz demo, Beraka Design;
+    só tem letras, o resto sai na fonte padrão) e PC antigo (a fonte de
+    sistema do Windows 3.1, da Microsoft, convertida dos pixels).
+    Se algum autor pedir, é só tirar a fonte da lista e o arquivo de
+    public/fontes.
     Cada aparelho só baixa as fontes que alguém está usando. As imagens ficam no
     Upstash (cada uma numa chave própria) e entram no backup do painel
     de admin.
