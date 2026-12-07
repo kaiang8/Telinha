@@ -2271,7 +2271,7 @@ html[data-festa-grupo="chines"] .lc-nuvem.n2 img { opacity: .8; }
 .festa-pasta .festas { margin-top: 10px; }
 .festa-pasta .fc-desenho > img { border-radius: 50%; }
 
-/* >>> Ano Novo Chinês: desenhos em traço dourado (public/festas/cn), gerados por script; não editar à mão */
+/* >>> Ano Novo Chinês: desenhos em traço dourado (os .svg ficam em public/festas/cn e podem ser editados direto) */
 html[data-festa-grupo="chines"] { --estampa: url("festas/cn/estampa.svg"); }
 .cn-arte { display: block; background: center / contain no-repeat; }
 .cn-nuvem { aspect-ratio: 128 / 50; background-image: url("festas/cn/nuvem.svg"); }

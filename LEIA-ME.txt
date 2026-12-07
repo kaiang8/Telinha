@@ -1232,6 +1232,9 @@ SERVIDOR E DADOS (ADMIN)
 ARQUIVOS
 =====================================================================
 
+  GUIA-DE-MANUTENCAO.md  como mexer no código com segurança: mapa dos
+                      arquivos, regras, testar, publicar e um texto
+                      pronto para passar a outra IA
   iniciar.bat         liga o servidor no Windows (dois cliques)
   server.js           servidor (chat, admin, sinalização WebRTC)
   render.yaml         configuração para publicar no Render
@@ -1243,8 +1246,8 @@ ARQUIVOS
   public/festas/      figuras das datas comemorativas (recortadas de
                       folhas geradas por IA; os medalhões do Ano Novo
                       Chinês são os cn-*.webp)
-  public/festas/cn/   desenhos dourados do Ano Novo Chinês (.svg),
-                      feitos por um script; só baixam com o tema ligado
+  public/festas/cn/   desenhos dourados do Ano Novo Chinês (.svg, dá
+                      para editar direto); só baixam com o tema ligado
   desktop/            o programa para Windows (Electron)
   desktop/nativo/     ajudante que pega o som de um programa só
                       (C++; o GitHub compila)
