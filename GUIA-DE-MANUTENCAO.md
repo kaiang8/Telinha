@@ -108,7 +108,7 @@ gh api "repos/kaiang8/Telinha/actions/runs?head_sha=$(git rev-parse HEAD)" --jq 
 O esperado é `Site no ar: completed success`.
 
 **Se quebrou algo:** `git revert HEAD` e `git push origin main` publicam de novo a versão
-anterior. No painel do Render também dá para voltar uma publicação ("Rollback").
+anterior. Sem terminal, use o "Rollback" do Render (veja "Problemas comuns", seção 9).
 
 ## 6. Programa para Windows
 
@@ -158,7 +158,131 @@ mantém acordado.
   usado.
 - **GitHub Actions**: grátis para repositório público.
 
-## 9. Pedir ajuda a outra IA
+## 9. Problemas comuns que você mesmo resolve
+
+### Site e publicação
+
+**O site demora uns segundos (ou 1 minuto) para abrir.**
+É normal logo depois de uma publicação ou de o servidor reiniciar. Se acontece toda hora, veja
+no painel → Servidor → "Servidor ligado" (a data só muda quando ele reinicia) e confira no
+Render, em Environment, se não existe `MANTER_ACORDADO` com o valor `0`.
+
+**O site saiu do ar no fim do mês.**
+O Render grátis suspende quando passam as 750 horas ou os 5 GB de tráfego do mês, e o site volta
+sozinho no mês seguinte. Para não acontecer: não crie outro serviço grátis na mesma conta do
+Render e fique de olho na barra de tráfego (painel → Servidor).
+
+**Publiquei uma mudança e o site quebrou.**
+Se a versão nova nem liga, o Render continua com a anterior no ar. Se ela liga mas está com
+defeito:
+1. No Render, abra o serviço → Events, ache a última publicação que funcionava e clique em
+   **Rollback** → **Rollback to this deploy**. Em 1 ou 2 minutos o site volta como era.
+2. O Rollback desliga a publicação automática (para o defeito não voltar no próximo envio).
+   Depois de corrigir o código, religue em Settings → Auto-Deploy → **On Commit**.
+
+**"Failed to fetch" testando no computador.**
+O `index.html` foi aberto direto da pasta. Abra pelo `iniciar.bat` (http://localhost:3000).
+
+### Entrar e contas
+
+**Esqueci a senha de admin.**
+Render → serviço → Environment → edite `ADMIN_SENHA` com uma senha nova (sem aspas) e clique em
+"Save and deploy". Espere terminar e entre com "Sou admin". No computador, acrescente
+`set "ADMIN_SENHA=senha-nova"` no `iniciar.bat`, embaixo de `set "ABRIR_NAVEGADOR=1"`.
+
+**Errei a senha de admin várias vezes e agora nem a certa entra.**
+Depois de 8 erros, aquele IP fica bloqueado por 10 minutos. Espere ou reinicie o serviço no
+painel do Render.
+
+**Um amigo trocou de celular ou limpou o navegador e não consegue entrar com o nome dele.**
+Painel → Nomes (ou clique no nome dele) → "Gerar código de acesso". Ele entra com "Já tenho um
+nome (entrar com código)". Se ele ainda tem outro aparelho logado, ele mesmo gera o código em
+Configurações → Conta e aparelhos.
+
+**Alguém ficou parado em "Pedido enviado!".**
+Nome novo espera um admin: painel → Pessoas → Aprovar. Pedidos sem resposta somem em 7 dias;
+aí a pessoa pede de novo.
+
+**Bani a pessoa errada.** Painel → Banidos → desbanir.
+
+**Um banido voltou com outra internet.**
+O banimento pega o IP e o navegador. Troque a senha de entrada (`.senha nova-senha` no chat) e
+passe a senha nova só para quem deve entrar. Em emergência, `.trancar` impede qualquer pessoa
+nova de entrar até você usar `.destrancar` (admins sempre entram).
+
+### Voz, câmera e transmissão
+
+**Ninguém me ouve.**
+1. Confira os botões embaixo à esquerda: o microfone tem que estar ligado e o fone não pode
+   estar riscado (sala mutada desliga o microfone junto).
+2. Configurações → Voz e áudio: escolha o microfone certo e fale; a barra tem que ficar verde.
+3. No navegador, clique no cadeado ao lado do endereço → Microfone → Permitir, e recarregue.
+4. No Windows: Configurações → Privacidade e segurança → Microfone → deixe ligado para os apps e
+   para os aplicativos da área de trabalho.
+
+**Não ouço ninguém.**
+O fone não pode estar riscado; em Voz e áudio, escolha a saída certa (use "Testar som"); e
+confira o volume da pessoa (clique no nome dela dentro da sala → "Volume da voz e dos sons").
+
+**A voz ou a transmissão de alguém não conecta (fica carregando), quase sempre no 4G ou na
+rede da faculdade/empresa.**
+Essas redes precisam do servidor TURN. Painel → Servidor → Servidor TURN mostra se ele está
+ligado e, se não estiver, o motivo:
+- desligado por um admin: ligue de novo ali mesmo;
+- chegou no limite de segurança (700 GB em 31 dias): ele volta sozinho quando o uso cair;
+- a chave não funcionou: veja "Algo que usa chave parou", mais abaixo.
+
+Enquanto isso, a pessoa pode usar o Wi-Fi de casa.
+
+**A transmissão vai sem som.**
+No navegador, marque a opção de compartilhar o áudio na janela de escolher o que mostrar. No
+programa, "Só desta janela" e "Só de um programa" precisam do Windows 11; no Windows 10, use
+"Computador todo" (sem chamada de voz aberta).
+
+### Programa para Windows
+
+**"O Windows protegeu o computador" ao instalar.**
+Clique em "Mais informações" → "Executar assim mesmo". O aviso aparece porque o programa não
+tem certificado pago, não porque tenha algo errado.
+
+**O site avisa que o programa está desatualizado.**
+Feche e abra o programa: ele baixa a versão nova e pergunta se pode reiniciar. Se não der, baixe
+o instalador de novo pelo link "Baixar o programa para Windows" na tela de entrada do site.
+
+### Visual
+
+**Alguém não vê a data comemorativa.**
+A pessoa desmarcou "Usar o visual de ..." em Configurações → Aparência. No modo leve, a
+animação não aparece (o resto aparece).
+
+**O site está pesado num computador fraco.**
+Configurações → Aparência → "Habilitar modo leve".
+
+### Espaço, chaves e Termo
+
+**A barra de espaço do Upstash ficou amarela (passou de 70%).**
+Painel → Servidor → Espaço guardado mostra o que está ocupando. Dá para tirar GIFs pesados de
+perfil (Moderar, no nome da pessoa) ou ligar o arquivo de mensagens antigas no GitHub (LEIA-ME,
+"Arquivo no GitHub"). `.limpar` apaga **todas** as mensagens do canal: baixe um backup antes. Em
+100%, o Upstash grátis para de aceitar mensagens novas, sem cobrar nada.
+
+**Algo que usa chave parou (GIFs, YouTube, Spotify, notícias com voz, TURN, arquivo no
+GitHub), ou o painel avisa que uma chave venceu.**
+Gere uma chave nova no site do serviço (o LEIA-ME explica onde, em cada um), cole no Render →
+Environment, na variável certa, e clique em "Save and deploy". A chave só vai no Render, em mais
+nenhum lugar.
+
+**Apaguei o canal #termo.**
+Ele não volta sozinho, e criar outro com o mesmo nome não traz o jogo de volta (precisa mexer no
+código). Renomear ou mudar o canal de lugar pode à vontade.
+
+### Quando nada disso resolve
+
+- Painel → Problemas mostra os erros que aconteceram na página das pessoas e os relatos do botão
+  "Relatar problema".
+- Antes de qualquer coisa arriscada, baixe um backup (painel → Servidor → "Baixar backup").
+
+## 10. Pedir ajuda a outra IA
 
 Cole isto no começo da conversa (e anexe o arquivo que for mudar, se a IA não ler o GitHub):
 
