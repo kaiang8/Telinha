@@ -2575,7 +2575,7 @@
     }
     const pidCartao = MM.pid || u?.pid || '';
     const estCartao = (pidCartao && S.perfis?.[pidCartao]?.estilo) || null;
-    el.innerHTML = `${cartaoHtml({ pid: pidCartao, nome, cor, estilo: estCartao, online: !!u, sub: status })}${corpo}`;
+    el.innerHTML = `${camadaDoFundo(pidCartao, estCartao)}${cartaoHtml({ pid: pidCartao, nome, cor, estilo: estCartao, online: !!u, sub: status })}${corpo}`;
     const tema = temaDoCartao(estCartao);
     el.classList.toggle('pc-tema', !!tema.cls);
     el.classList.toggle('pc-claro', tema.cls.includes('pc-claro'));
@@ -4848,7 +4848,7 @@
   // ---------- Fundo da tela (Aparência) ----------
   // Foto ou GIF de até 3 MB atrás do chat e dos painéis. Só quem escolheu vê; fica guardado neste
   // aparelho (IndexedDB), não vai para o servidor. Trocar grava por cima: o anterior não fica.
-  const FUNDO = { url: '', urlParado: '' };
+  const FUNDO = { url: '', urlParado: '', tam: null }; // tam: largura e altura da imagem (para arrastar no enquadramento)
   const alfaDoPainel = () => (Number.isFinite(salvo.fundoAlfa) ? Math.min(90, Math.max(15, salvo.fundoAlfa)) : 50);
   function guardaDoFundo(op, valor) {
     return new Promise((ok, erro) => {
@@ -4877,7 +4877,10 @@
       el.setAttribute('aria-hidden', 'true');
       document.body.prepend(el);
     }
-    el.style.backgroundImage = `url("${url}")`;
+    if (!el.firstChild) el.innerHTML = '<i class="ft-borrado"></i><i class="ft-img"></i>';
+    el.classList.add('fundo-camadas');
+    el.style.setProperty('--ft-url', `url("${url}")`);
+    pintarAjuste(el, salvo.fundoAjuste); // enquadramento escolhido em Aparência (só neste aparelho)
   }
   async function carregarFundoDaTela() {
     let x = null;
@@ -4885,6 +4888,12 @@
     for (const u of [FUNDO.url, FUNDO.urlParado]) if (u) URL.revokeObjectURL(u);
     FUNDO.url = x?.imagem ? URL.createObjectURL(x.imagem) : '';
     FUNDO.urlParado = x?.parado ? URL.createObjectURL(x.parado) : '';
+    FUNDO.tam = null;
+    if (FUNDO.url) {
+      const img = new Image();
+      img.onload = () => { FUNDO.tam = { w: img.naturalWidth, h: img.naturalHeight }; };
+      img.src = FUNDO.url;
+    }
     mostrarFundoDaTela();
     atualizarVidro(); // com fundo, os painéis ficam sem o vidro desfocado
   }
@@ -8110,6 +8119,9 @@
           <div class="se-botoes"><button type="button" class="btn sm" id="apFundoEscolher">${FUNDO.url ? 'Trocar' : 'Escolher'} fundo</button><button type="button" class="btn sm ghost" id="apFundoTirar"${FUNDO.url ? '' : ' hidden'}>Tirar</button></div>
           <label class="ap-fundo-alfa" id="apFundoAlfaCaixa"${FUNDO.url ? '' : ' hidden'}>Painéis por cima do fundo <input type="range" id="apFundoAlfa" min="15" max="90" step="5" value="${alfaDoPainel()}"> <span id="apFundoAlfaTxt">${alfaDoPainel()}%</span></label>
           <p class="ap-fundo-dica" id="apFundoAlfaDica"${FUNDO.url ? '' : ' hidden'}>Menos = mais fundo aparecendo. Mais = texto mais fácil de ler.</p>
+          <div class="ap-fundo-ajuste" id="apFundoAjuste"${FUNDO.url ? '' : ' hidden'}>
+            <div class="ap-fundo-previa fundo-camadas" id="apFundoPrevia" tabindex="0" role="img" aria-label="Prévia do fundo na sua tela. Arraste ou use as setas para mudar a parte que aparece."><i class="ft-borrado"></i><i class="ft-img"></i></div>
+            ${controlesDoAjuste(salvo.fundoAjuste)}</div>
           <input type="file" id="apFundoArq" accept="image/png,image/jpeg,image/webp,image/gif" hidden></div>
         <button type="button" class="btn sm ghost ap-restaurar" id="apRestaurar">Voltar ao padrão</button>
         <div class="ap-leve"><span class="ap-rotulo">Desempenho</span>
@@ -8160,7 +8172,37 @@
       $('#apFundoTirar').hidden = !FUNDO.url;
       $('#apFundoAlfaCaixa').hidden = !FUNDO.url;
       $('#apFundoAlfaDica').hidden = !FUNDO.url;
+      $('#apFundoAjuste').hidden = !FUNDO.url;
+      pintarPreviaDoFundo();
     };
+    // prévia do fundo no formato da sua tela; o que muda nela muda junto no fundo de verdade
+    const previaFundo = $('#apFundoPrevia');
+    const pintarPreviaDoFundo = () => {
+      const url = MODO_LEVE && FUNDO.urlParado ? FUNDO.urlParado : FUNDO.url;
+      previaFundo.style.aspectRatio = `${Math.max(1, innerWidth)} / ${Math.max(1, innerHeight)}`;
+      previaFundo.style.setProperty('--ft-url', url ? `url("${url}")` : 'none');
+      pintarAjuste(previaFundo, salvo.fundoAjuste);
+    };
+    let ctlFundo = null;
+    const mudarAjusteDoFundo = (a, final) => {
+      const v = ajusteValido(a);
+      salvo.fundoAjuste = ajusteEhPadrao(v) ? null : v;
+      pintarAjuste(previaFundo, v);
+      pintarAjuste(document.getElementById('fundoTela'), v);
+      ctlFundo?.mostrar(v);
+      if (final) salvar({ fundoAjuste: salvo.fundoAjuste });
+    };
+    ctlFundo = ligarControlesDoAjuste($('#apFundoAjuste'), { ler: () => salvo.fundoAjuste, mudar: mudarAjusteDoFundo });
+    arrastarParaAjustar(previaFundo, {
+      ler: () => salvo.fundoAjuste,
+      tamanho: () => {
+        if (!FUNDO.tam) return null;
+        const r = previaFundo.getBoundingClientRect();
+        return { bw: r.width, bh: r.height, iw: FUNDO.tam.w, ih: FUNDO.tam.h };
+      },
+      mudar: mudarAjusteDoFundo,
+    });
+    pintarPreviaDoFundo();
     $('#apFundoAlfa').addEventListener('input', (e) => {
       const v = Number(e.target.value);
       salvo.fundoAlfa = v;
@@ -8181,6 +8223,9 @@
         const pal = await paletaDaImagem(imagem);
         const parado = f.type === 'image/gif' ? await quadroParado(imagem) : null;
         await guardaDoFundo('gravar', { imagem, parado });
+        salvo.fundoAjuste = null; // o enquadramento era da imagem anterior
+        salvar({ fundoAjuste: null });
+        ctlFundo?.mostrar(ajusteValido(null));
         await carregarFundoDaTela();
         cfg = { ...cfg, modo: pal.modo, paleta: 'propria', principal: pal.principal, destaque: pal.destaque };
         for (const r of caixa.querySelectorAll('input[type=radio]')) r.checked = r.value === (r.name === 'modo' ? cfg.modo : cfg.paleta);
@@ -8188,13 +8233,16 @@
         caixa.querySelector('input[name=destaque]').value = cfg.destaque;
         mostrarPropria();
         aplicar();
-        toast('Fundo da tela trocado.');
+        toast('Fundo da tela trocado. Na prévia, arraste a imagem para escolher a parte que aparece.', 6000);
       } catch (err) { toast(err.message || 'Não consegui usar essa imagem.'); }
       botao.disabled = false;
       botoesDoFundo();
     });
     $('#apFundoTirar').addEventListener('click', async () => {
       try { await guardaDoFundo('apagar'); } catch (err) { toast(err.message); return; }
+      salvo.fundoAjuste = null;
+      salvar({ fundoAjuste: null });
+      ctlFundo?.mostrar(ajusteValido(null));
       await carregarFundoDaTela();
       botoesDoFundo();
       toast('Fundo da tela tirado.');
@@ -8433,14 +8481,129 @@
     const claro = corClara(a) && corClara(b) ? true : !corClara(a) && !corClara(b) ? false : corClara(b);
     return { cls: ` pc-tema ${claro ? 'pc-claro' : 'pc-escuro'}`, estilo: `background:linear-gradient(180deg, ${esc(a)}, ${esc(b)})` };
   }
-  // fundo do cartão inteiro: a imagem (parada no modo leve) com um véu das cores dela em cima
+  // ================= Enquadramento das imagens de fundo (cartão e tela) =================
+  // x, y: o ponto da imagem (0 a 100) que fica no mesmo ponto da caixa, como no object-position;
+  // z: zoom em % (100 a 300) em volta desse ponto; m: 'c' preenche (corta o que sobra) ou 'i' mostra
+  // a imagem inteira (o que sobra fica com as cores dela, ou com ela mesma desfocada na tela).
+  const AJUSTE_PADRAO = Object.freeze({ x: 50, y: 50, z: 100, m: 'c' });
+  function ajusteValido(a) {
+    if (!a || typeof a !== 'object') return { ...AJUSTE_PADRAO };
+    const n = (v, lo, hi, pad) => (Number.isFinite(Number(v)) ? Math.round(Math.min(hi, Math.max(lo, Number(v)))) : pad);
+    return { x: n(a.x, 0, 100, 50), y: n(a.y, 0, 100, 50), z: n(a.z, 100, 300, 100), m: a.m === 'i' ? 'i' : 'c' };
+  }
+  const ajusteEhPadrao = (a) => { const v = ajusteValido(a); return v.x === 50 && v.y === 50 && v.z === 100 && v.m === 'c'; };
+  function pintarAjuste(el, a) {
+    if (!el) return;
+    const v = ajusteValido(a);
+    el.style.setProperty('--ax', `${v.x}%`);
+    el.style.setProperty('--ay', `${v.y}%`);
+    el.style.setProperty('--az', String(v.z / 100));
+    el.classList.toggle('inteira', v.m === 'i');
+  }
+  // Controles (modo, zoom, centralizar): os mesmos no cartão e no fundo da tela
+  function controlesDoAjuste(a) {
+    const v = ajusteValido(a);
+    return `<div class="aj">
+        <div class="aj-modos" role="group" aria-label="Como a imagem ocupa o espaço">
+          <button type="button" class="btn sm aj-modo" data-aj-modo="c" aria-pressed="${v.m === 'c'}">Preencher</button>
+          <button type="button" class="btn sm aj-modo" data-aj-modo="i" aria-pressed="${v.m === 'i'}">Mostrar inteira</button>
+        </div>
+        <label class="aj-zoom"${v.m === 'i' ? ' hidden' : ''}>Zoom <input type="range" min="100" max="300" step="5" value="${v.z}" data-aj-zoom aria-label="Zoom"> <span data-aj-zoom-txt>${v.z}%</span></label>
+        <button type="button" class="btn sm ghost" data-aj-centro>Centralizar</button>
+        <p class="cfg-dica" data-aj-dica>${v.m === 'i' ? 'A imagem aparece inteira; o espaço que sobra fica com as cores dela.' : 'Arraste a imagem na prévia (ou use as setas do teclado nela) para escolher a parte que aparece.'}</p>
+      </div>`;
+  }
+  // o: { ler() -> ajuste, mudar(ajuste, final) }. final = soltou o controle (hora de guardar)
+  function ligarControlesDoAjuste(raiz, o) {
+    const caixa = raiz.querySelector('.aj');
+    if (!caixa) return;
+    const mostrar = (v) => {
+      for (const b of caixa.querySelectorAll('[data-aj-modo]')) b.setAttribute('aria-pressed', String(b.dataset.ajModo === v.m));
+      caixa.querySelector('.aj-zoom').hidden = v.m === 'i';
+      caixa.querySelector('[data-aj-zoom]').value = v.z;
+      caixa.querySelector('[data-aj-zoom-txt]').textContent = `${v.z}%`;
+      caixa.querySelector('[data-aj-dica]').textContent = v.m === 'i' ? 'A imagem aparece inteira; o espaço que sobra fica com as cores dela.'
+        : 'Arraste a imagem na prévia (ou use as setas do teclado nela) para escolher a parte que aparece.';
+    };
+    caixa.addEventListener('click', (ev) => {
+      const modo = ev.target.closest('[data-aj-modo]');
+      const centro = ev.target.closest('[data-aj-centro]');
+      if (!modo && !centro) return;
+      const v = modo ? { ...ajusteValido(o.ler()), m: modo.dataset.ajModo } : { ...AJUSTE_PADRAO, m: ajusteValido(o.ler()).m };
+      mostrar(v);
+      o.mudar(v, true);
+    });
+    const zoom = caixa.querySelector('[data-aj-zoom]');
+    // o zoom não sobe para os ouvintes da aba (no Visual do perfil eles montam a prévia de novo)
+    zoom.addEventListener('input', (ev) => { ev.stopPropagation(); const v = { ...ajusteValido(o.ler()), z: Number(zoom.value) }; mostrar(v); o.mudar(v, false); });
+    zoom.addEventListener('change', (ev) => { ev.stopPropagation(); o.mudar({ ...ajusteValido(o.ler()), z: Number(zoom.value) }, true); });
+    return { mostrar };
+  }
+  // Arrastar (mouse ou dedo) e setas do teclado na prévia. o: { ler(), tamanho() -> {bw, bh, iw, ih}, mudar(a, final) }
+  function arrastarParaAjustar(alvo, o) {
+    let ini = null;
+    const passo = (a, t) => {
+      const s = Math.max(t.bw / t.iw, t.bh / t.ih);
+      const z = a.z / 100;
+      // quanto a imagem anda na tela quando x ou y mudam 1%: o que sobra para fora, já com o zoom
+      return { dx: (z * (t.iw * s - t.bw) + t.bw * (z - 1)) / 100, dy: (z * (t.ih * s - t.bh) + t.bh * (z - 1)) / 100 };
+    };
+    const mover = (a, t, mx, my) => {
+      const p = passo(a, t);
+      const lim = (v) => Math.round(Math.min(100, Math.max(0, v)));
+      return { ...a, x: p.dx > 0.05 ? lim(a.x - mx / p.dx) : a.x, y: p.dy > 0.05 ? lim(a.y - my / p.dy) : a.y };
+    };
+    alvo.addEventListener('pointerdown', (ev) => {
+      if (ev.button > 0 || ev.target.closest('button, a, input, select, textarea, label')) return;
+      const a = ajusteValido(o.ler());
+      const t = o.tamanho();
+      if (!t || a.m === 'i') return;
+      ini = { px: ev.clientX, py: ev.clientY, a, t, atual: null };
+      try { alvo.setPointerCapture(ev.pointerId); } catch { /* ok */ }
+      alvo.classList.add('aj-arrastando');
+      ev.preventDefault();
+    });
+    alvo.addEventListener('pointermove', (ev) => {
+      if (!ini) return;
+      ini.atual = mover(ini.a, ini.t, ev.clientX - ini.px, ev.clientY - ini.py);
+      o.mudar(ini.atual, false);
+    });
+    const fim = () => {
+      if (!ini) return;
+      const a = ini.atual;
+      ini = null;
+      alvo.classList.remove('aj-arrastando');
+      if (a) o.mudar(a, true);
+    };
+    alvo.addEventListener('pointerup', fim);
+    alvo.addEventListener('pointercancel', fim);
+    alvo.addEventListener('keydown', (ev) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key]; // como arrastar para esse lado
+      if (!d || ev.target !== alvo) return;
+      const a = ajusteValido(o.ler());
+      if (a.m === 'i') return;
+      ev.preventDefault();
+      const k = ev.shiftKey ? 10 : 2;
+      o.mudar({ ...a, x: Math.min(100, Math.max(0, a.x - d[0] * k)), y: Math.min(100, Math.max(0, a.y - d[1] * k)) }, true);
+    });
+  }
+
+  // fundo do cartão inteiro: a imagem (parada no modo leve) numa camada atrás de tudo, com o
+  // enquadramento escolhido e um véu das cores dela em cima. A cor de baixo aparece enquanto
+  // a imagem carrega e nas sobras do "Mostrar inteira".
   function fundoDoCartao(pid, e) {
     if (e?.fd && pid) {
       const [a, b] = e.fdCores || ['#000000', '#000000'];
-      const url = urlImgPerfil(pid, e.fdp && leve() ? 'fdp' : 'fd', e.fd);
-      return `linear-gradient(180deg, ${a}59, ${b}b3), url("${url}") center / cover no-repeat`;
+      return `linear-gradient(180deg, ${a}, ${b})`;
     }
     return e?.cartao ? `linear-gradient(180deg, ${e.cartao[0]}, ${e.cartao[1]})` : '';
+  }
+  function camadaDoFundo(pid, e) {
+    if (!e?.fd || !pid) return '';
+    const v = ajusteValido(e.fdAjuste);
+    const [a, b] = (e.fdCores || ['#000000', '#000000']).map((c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#000000'));
+    const url = urlImgPerfil(pid, e.fdp && leve() ? 'fdp' : 'fd', e.fd);
+    return `<div class="pc-fundo${v.m === 'i' ? ' inteira' : ''}" style="--ax:${v.x}%;--ay:${v.y}%;--az:${v.z / 100};--fa:${a}59;--fb:${b}b3" aria-hidden="true"><img src="${url}" alt="" draggable="false"></div>`;
   }
   function cartaoHtml({ pid, nome, cor, estilo, online, sub, previa }) {
     const e = estilo || {};
@@ -8465,11 +8628,19 @@
       cores: EFEITOS_NOME[efeito]?.duas ? [c1, c2] : [c1],
       cartao: fd.get('estCartaoLigar') ? [String(fd.get('estCartao1')), String(fd.get('estCartao2'))] : null,
       moldura: String(fd.get('estMoldura') || '') || null,
+      fdAjuste: ajusteDoForm(fd),
     };
+  }
+  // o enquadramento do fundo do cartão fica num campo escondido do editor (null = o padrão)
+  function ajusteDoForm(fd) {
+    let a = null;
+    try { a = JSON.parse(String(fd.get('estFdAjuste') || 'null')); } catch { a = null; }
+    return a && !ajusteEhPadrao(a) ? ajusteValido(a) : null;
   }
   function estiloSemImagens(e) {
     const { av, avp, fx, fxp, fd, fdp, fdCores, ...resto } = e || {};
-    return { fonte: resto.fonte || 'padrao', efeito: resto.efeito || 'solido', cores: resto.cores || null, cartao: resto.cartao || null, moldura: resto.moldura || null };
+    return { fonte: resto.fonte || 'padrao', efeito: resto.efeito || 'solido', cores: resto.cores || null, cartao: resto.cartao || null, moldura: resto.moldura || null,
+      fdAjuste: resto.fdAjuste && !ajusteEhPadrao(resto.fdAjuste) ? ajusteValido(resto.fdAjuste) : null };
   }
   async function salvarEstiloDoForm(fd) {
     if (!S.myPid || fd.get('estFonte') === null) return;
@@ -8477,7 +8648,7 @@
     const atual = estiloSemImagens(S.perfis?.[S.myPid]?.estilo);
     // as cores só contam se mudaram de verdade (a cor 1 começa igual à sua cor)
     const igual = novo.fonte === atual.fonte && novo.efeito === atual.efeito && novo.moldura === atual.moldura
-      && JSON.stringify(novo.cartao) === JSON.stringify(atual.cartao)
+      && JSON.stringify(novo.cartao) === JSON.stringify(atual.cartao) && JSON.stringify(novo.fdAjuste) === JSON.stringify(atual.fdAjuste)
       && JSON.stringify(novo.cores) === JSON.stringify(atual.cores || (novo.efeito === 'solido' && novo.cores[0] === S.myColor ? novo.cores : null));
     if (igual) return;
     const r = await api('estilo', novo);
@@ -8486,6 +8657,20 @@
   }
   function lerArquivoComoDataUrl(blob) {
     return new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => erro(new Error('Não consegui ler o arquivo.')); r.readAsDataURL(blob); });
+  }
+  // diminui (sem cortar nada) até o lado maior caber em "lado" e vira WebP leve (ou JPEG)
+  async function imagemReduzida(arquivo, lado, q) {
+    let bmp;
+    try { bmp = await createImageBitmap(arquivo); } catch { throw new Error('Não consegui abrir essa imagem. Use PNG, JPG, WebP ou GIF.'); }
+    const s = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(bmp.width * s));
+    cv.height = Math.max(1, Math.round(bmp.height * s));
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    bmp.close?.();
+    let blob = await new Promise((ok) => cv.toBlob(ok, 'image/webp', q));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', q));
+    return lerArquivoComoDataUrl(blob);
   }
   // recorta no meio (como "cobrir") e vira WebP leve (JPEG se o navegador não fizer WebP)
   async function imagemRecortada(arquivo, w, h, q) {
@@ -8522,14 +8707,15 @@
   async function prepararImagemDoPerfil(tipo, arquivo) {
     if (tipo === 'fd') {
       // fundo do cartão: GIF de até 3 MB como veio; foto vira WebP leve (bem menos que 3 MB)
+      // a imagem vai inteira (só diminuída); a parte que aparece é escolhida depois, no enquadramento
       if (arquivo.type === 'image/gif') {
         if (arquivo.size > 3 * 1024 * 1024) throw new Error(`O GIF do fundo pode ter até 3 MB (esse tem ${(arquivo.size / 1048576).toFixed(1).replace('.', ',')} MB). Diminua ele num site de GIFs.`);
-        const capa = await imagemRecortada(arquivo, 480, 640, 0.82);
+        const capa = await imagemReduzida(arquivo, 640, 0.82);
         return { dados: await lerArquivoComoDataUrl(arquivo), capa, cores: await coresDaImagem(capa) };
       }
       if (!/^image\//.test(arquivo.type)) throw new Error('Escolha uma imagem (PNG, JPG, WebP) ou um GIF.');
       if (arquivo.size > 3 * 1024 * 1024) throw new Error(`A imagem do fundo pode ter até 3 MB (essa tem ${(arquivo.size / 1048576).toFixed(1).replace('.', ',')} MB).`);
-      const dados = await imagemRecortada(arquivo, 480, 640, 0.84);
+      const dados = await imagemReduzida(arquivo, 1280, 0.84);
       return { dados, cores: await coresDaImagem(dados) };
     }
     const av = tipo === 'av';
@@ -8561,7 +8747,8 @@
         <div class="vis-bloco"><b>Faixa do cartão</b><p class="cfg-dica">A imagem no topo do seu cartão. Uma foto ou um GIF de até 3 MB.</p>
           <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="fx">${e.fx ? 'Trocar' : 'Escolher'} faixa</button>${e.fx ? '<button type="button" class="btn sm ghost" data-vis-tirar="fx">Tirar</button>' : ''}</div></div>
         <div class="vis-bloco"><b>Fundo do cartão</b><p class="cfg-dica">Uma foto ou um GIF de até 3 MB, dos seus arquivos. As cores do cartão acompanham a imagem. Ao trocar, o fundo anterior é apagado.</p>
-          <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="fd">${e.fd ? 'Trocar' : 'Escolher'} fundo</button>${e.fd ? '<button type="button" class="btn sm ghost" data-vis-tirar="fd">Tirar</button>' : ''}</div></div>
+          <div class="se-botoes"><button type="button" class="btn sm" data-vis-enviar="fd">${e.fd ? 'Trocar' : 'Escolher'} fundo</button>${e.fd ? '<button type="button" class="btn sm ghost" data-vis-tirar="fd">Tirar</button>' : ''}</div>
+          ${e.fd ? `<input type="hidden" name="estFdAjuste" value="${esc(JSON.stringify(ajusteValido(at.fdAjuste)))}">${controlesDoAjuste(at.fdAjuste)}` : ''}</div>
         <div class="vis-bloco"><b>Cores do cartão</b><label class="av-op"><input type="checkbox" name="estCartaoLigar"${at.cartao ? ' checked' : ''}> Usar cores próprias (degradê de cima para baixo)</label>
           <div class="vis-cores" id="visCartao"><label><input type="color" name="estCartao1" value="${esc(at.cartao?.[0] || '#3b2a6b')}"> Em cima</label><label><input type="color" name="estCartao2" value="${esc(at.cartao?.[1] || '#16324f')}"> Embaixo</label></div></div>
         <div class="vis-bloco"><b>Moldura do avatar</b>${campeaoDoTermo(S.myPid) ? '<p class="cfg-dica">🏆 Você é o campeão do Termo do mês passado: até o fim deste mês, seu miniperfil usa a moldura e a borda exclusivas do campeão. A moldura que você escolher aqui volta depois.</p>' : ''}<div class="vis-grade vis-molduras">${radio('estMoldura', '', !at.moldura, '<span class="vis-sem">Nenhuma</span>', 'Sem moldura')}${Object.entries(MOLDURAS).map(([id, m]) => radio('estMoldura', id, at.moldura === id, `<span class="vis-mold"><i></i>${molduraHtml(id, 'vis-mold-img')}</span><small>${esc(m.nome)}</small>`, m.nome)).join('')}</div></div>
@@ -8588,7 +8775,9 @@
       const caixa = $('#visCartaoPrevia');
       caixa.className = `${tema.cls}${campeaoDoTermo(S.myPid) ? ' pc-campeao' : ''}`.trim();
       caixa.style.background = fundoDoCartao(S.myPid, est);
-      caixa.innerHTML = cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
+      caixa.innerHTML = camadaDoFundo(S.myPid, est) + cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
+      caixa.classList.toggle('aj-arrastavel', !!est.fd);
+      if (est.fd) { caixa.tabIndex = 0; caixa.setAttribute('aria-label', 'Prévia do cartão. Arraste ou use as setas para mudar a parte do fundo que aparece.'); } else { caixa.removeAttribute('tabindex'); caixa.removeAttribute('aria-label'); }
       $('#visMsg').innerHTML = `${avatar({ pid: S.myPid, name: S.myName, color: S.myColor }, '', { estilo: est })}<div><div>${nomeHtml(S.myPid, String(fd.get('nome') || S.myName), String(fd.get('cor') || S.myColor), 'm-name', { estilo: est })} <span class="m-time">agora</span></div><div>Será que alguém lê isso?</div></div>`;
       for (const s of p.querySelectorAll('.vis-efeitos .nm')) { s.style.setProperty('--c1', est.cores[0]); s.style.setProperty('--c2', est.cores[1] || COR2_PADRAO[s.className.match(/ef-(\S+)/)?.[1]] || est.cores[0]); }
     };
@@ -8613,7 +8802,7 @@
         const est = S.perfis[S.myPid].estilo || {};
         delete est[tirar.dataset.visTirar];
         delete est[`${tirar.dataset.visTirar}p`];
-        if (tirar.dataset.visTirar === 'fd') delete est.fdCores;
+        if (tirar.dataset.visTirar === 'fd') { delete est.fdCores; delete est.fdAjuste; }
         montarAbaVisual(p);
       } catch (err) { toast(err.message); tirar.disabled = false; }
     });
@@ -8631,19 +8820,44 @@
         est[tipo] = r.v;
         if (r.gif) est[`${tipo}p`] = r.v;
         else delete est[`${tipo}p`];
-        if (tipo === 'fd') est.fdCores = corpo.cores;
+        if (tipo === 'fd') { est.fdCores = corpo.cores; delete est.fdAjuste; }
         // guarda o que já foi escolhido no resto do editor e monta de novo
         const fd = new FormData(form);
         montarAbaVisual(p);
-        for (const [k, v] of fd) { const i = p.querySelector(`[name="${k}"]`); if (i?.type === 'radio') { const r2 = p.querySelector(`[name="${k}"][value="${CSS.escape(v)}"]`); if (r2) r2.checked = true; } else if (i?.type === 'checkbox') i.checked = true; else if (i && i.type !== 'file') i.value = v; }
+        for (const [k, v] of fd) { if (k === 'estFdAjuste') continue; const i = p.querySelector(`[name="${k}"]`); if (i?.type === 'radio') { const r2 = p.querySelector(`[name="${k}"][value="${CSS.escape(v)}"]`); if (r2) r2.checked = true; } else if (i?.type === 'checkbox') i.checked = true; else if (i && i.type !== 'file') i.value = v; }
         previa();
-        toast(tipo === 'av' ? 'Foto do perfil trocada.' : tipo === 'fd' ? 'Fundo do cartão trocado.' : 'Faixa do cartão trocada.');
+        toast(tipo === 'av' ? 'Foto do perfil trocada.' : tipo === 'fd' ? 'Fundo do cartão trocado. Arraste a imagem na prévia para escolher a parte que aparece.' : 'Faixa do cartão trocada.', tipo === 'fd' ? 6000 : undefined);
       } catch (err) {
         toast(err.message, 7000);
         botao.disabled = false;
         botao.textContent = tipo === 'av' ? 'Escolher foto ou GIF' : tipo === 'fd' ? 'Escolher fundo' : 'Escolher faixa';
       }
     });
+    // enquadramento do fundo do cartão: controles no bloco do fundo e arrastar na prévia
+    const campoAjuste = p.querySelector('[name=estFdAjuste]');
+    if (campoAjuste) {
+      const lerAj = () => { try { return JSON.parse(campoAjuste.value); } catch { return null; } };
+      const camada = () => $('#visCartaoPrevia .pc-fundo');
+      let ctl = null;
+      const mudar = (a) => {
+        const v = ajusteValido(a);
+        campoAjuste.value = JSON.stringify(v);
+        pintarAjuste(camada(), v);
+        ctl?.mostrar(v);
+      };
+      ctl = ligarControlesDoAjuste(raiz, { ler: lerAj, mudar });
+      arrastarParaAjustar($('#visCartaoPrevia'), {
+        ler: lerAj,
+        tamanho: () => {
+          const c = camada();
+          const img = c?.querySelector('img');
+          if (!c || !img?.naturalWidth) return null;
+          const r = c.getBoundingClientRect();
+          return { bw: r.width, bh: r.height, iw: img.naturalWidth, ih: img.naturalHeight };
+        },
+        mudar,
+      });
+    }
     previa();
   }
 
@@ -9066,6 +9280,7 @@
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
+      { t: 'Enquadrar o fundo: no fundo do cartão e no fundo da tela, arraste a imagem na prévia para escolher a parte que aparece, use o zoom, ou escolha "Mostrar inteira" para não cortar nada.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
       { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },
       { t: 'O jogador 2 (jogar na tela de quem transmite) saiu do programa. A sala Jogatina continua, como as outras salas.', p: true },

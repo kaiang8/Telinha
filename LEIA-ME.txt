@@ -1082,6 +1082,20 @@ PERFIL E APARÊNCIA
     painéis perdem o vidro desfocado e ficam translúcidos; a barra "Painéis
     por cima do fundo" (15% a 90%) escolhe quanto da imagem aparece.
 
+  - Enquadrar o fundo (do cartão e da tela): a imagem vai inteira, sem
+    corte, e a pessoa escolhe como ela ocupa o espaço. "Preencher" cobre
+    tudo e corta o que sobra: arraste a imagem na prévia (ou use as
+    setas do teclado com a prévia selecionada; Shift anda mais) para
+    escolher a parte que aparece, e o zoom vai de 100% a 300%.
+    "Mostrar inteira" não corta nada: no cartão, o que sobra fica com
+    as cores da imagem; na tela, com ela mesma desfocada, como nos
+    stories. "Centralizar" volta ao meio. No cartão, a prévia fica no
+    Visual do perfil, o ajuste salva no "Pronto" e todo mundo vê do
+    mesmo jeito (o cartão muda de altura conforme o menu, e o ponto
+    escolhido continua no lugar). Na tela, a prévia tem o formato da
+    sua tela, fica em Aparência e o ajuste vale só neste aparelho.
+    Trocar a imagem volta o enquadramento ao padrão.
+
   - Visual do perfil: em Configurações → Visual do perfil, cada um
     escolhe a fonte do nome (15 opções), o efeito (Sólido, Degradê,
     Neon, Contorno, 3D, Bala de goma, Etiqueta, Vazado,

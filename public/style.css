@@ -1829,6 +1829,24 @@ body.leve .nm, body.leve .nm > i { animation: none !important; }
 .vis-previa { position: sticky; top: 0; display: grid; gap: 10px; }
 .vis-previa #visCartaoPrevia { border-radius: 14px; overflow: visible; border: 1px solid var(--borda-vidro); background: linear-gradient(180deg, var(--pop-1), var(--pop-2)); padding: 6px; box-shadow: var(--sombra-flutuante); }
 .vis-previa .pc { margin-bottom: 0; }
+.vis-previa #visCartaoPrevia { position: relative; }
+/* fundo do cartão: uma camada atrás de tudo, com o enquadramento escolhido (posição, zoom, inteira) */
+.menu-membro, #visCartaoPrevia { isolation: isolate; }
+.pc-fundo { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.pc-fundo > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--ax, 50%) var(--ay, 50%);
+  transform: scale(var(--az, 1)); transform-origin: var(--ax, 50%) var(--ay, 50%); user-select: none; }
+.pc-fundo.inteira > img { object-fit: contain; object-position: 50% 50%; transform: none; }
+.pc-fundo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, var(--fa, transparent), var(--fb, transparent)); }
+#visCartaoPrevia.aj-arrastavel:not(:has(.pc-fundo.inteira)) { cursor: grab; touch-action: none; }
+#visCartaoPrevia.aj-arrastando { cursor: grabbing; }
+#visCartaoPrevia.aj-arrastavel:focus-visible { outline: 2px solid var(--p2); outline-offset: 3px; }
+/* controles do enquadramento (cartão e fundo da tela) */
+.aj { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.aj-modos { display: inline-flex; gap: 6px; }
+.aj-modo[aria-pressed="true"] { background: var(--p-suave); border-color: var(--p2); color: var(--texto-forte); }
+.aj-zoom { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.aj-zoom input { width: 120px; }
+.aj .cfg-dica { flex-basis: 100%; margin: 0; }
 .vis-msg { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--hover); font-size: 14px; color: var(--texto); }
 .vis-msg .m-time { font-size: 11px; color: var(--fraco); }
 @media (max-width: 760px) {
@@ -2070,7 +2088,20 @@ html[data-festa="halloween"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(
 /* ---------- Fundo da tela escolhido pela pessoa (Aparência) ---------- */
 :root { --fundo-veu: rgba(255, 255, 255, .1); --sombra-texto-fundo: rgba(255, 255, 255, .55); }
 :root[data-tema="escuro"] { --fundo-veu: rgba(6, 10, 22, .2); --sombra-texto-fundo: rgba(0, 0, 0, .55); }
-#fundoTela { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: center / cover no-repeat; }
+#fundoTela { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+/* camadas do fundo (a da tela e a prévia em Aparência): a imagem com o enquadramento escolhido e,
+   no "Mostrar inteira", ela mesma desfocada preenchendo o que sobra */
+.fundo-camadas > i { position: absolute; inset: 0; background-image: var(--ft-url, none); background-repeat: no-repeat; }
+.fundo-camadas > .ft-img { background-size: cover; background-position: var(--ax, 50%) var(--ay, 50%); transform: scale(var(--az, 1)); transform-origin: var(--ax, 50%) var(--ay, 50%); }
+.fundo-camadas > .ft-borrado { display: none; inset: calc(var(--ft-desfoque, 28px) * -2); background-size: cover; background-position: center; filter: blur(var(--ft-desfoque, 28px)) saturate(1.15) brightness(.9); }
+.fundo-camadas.inteira > .ft-borrado { display: block; }
+.fundo-camadas.inteira > .ft-img { background-size: contain; background-position: center; transform: none; }
+.ap-fundo-ajuste { margin-top: 12px; }
+.ap-fundo-previa { position: relative; overflow: hidden; width: min(100%, 360px); border-radius: 10px; border: 1px solid var(--linha-forte); background: var(--campo-1); --ft-desfoque: 10px; cursor: grab; touch-action: none; }
+@media (max-aspect-ratio: 1/1) { .ap-fundo-previa { width: min(100%, 170px); } } /* tela em pé (celular): prévia menor */
+.ap-fundo-previa.inteira { cursor: default; }
+.ap-fundo-previa.aj-arrastando { cursor: grabbing; }
+.ap-fundo-previa:focus-visible { outline: 2px solid var(--p2); outline-offset: 3px; }
 #fundoTela::after { content: ""; position: absolute; inset: 0; background: var(--fundo-veu); }
 body.com-fundo::before, body.com-fundo::after { display: none; }
 /* com fundo: os painéis perdem o vidro desfocado e ficam translúcidos (Aparência → "Painéis por cima do fundo") */

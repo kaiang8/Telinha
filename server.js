@@ -1317,7 +1317,7 @@ async function definirImagemDoPerfil(pid, t, dados, capa, cores) {
     if (p.estilo?.[t]) {
       delete p.estilo[t];
       delete p.estilo[tc];
-      if (t === 'fd') delete p.estilo.fdCores;
+      if (t === 'fd') { delete p.estilo.fdCores; delete p.estilo.fdAjuste; }
       if (!Object.keys(p.estilo).length) delete p.estilo;
       salvar();
       avisarPerfil(pid);
@@ -1344,6 +1344,7 @@ async function definirImagemDoPerfil(pid, t, dados, capa, cores) {
   if (t === 'fd') {
     if (Array.isArray(cores) && cores.length === 2 && cores.every((x) => COR_HEX.test(String(x)))) p.estilo.fdCores = cores.map((x) => String(x).toLowerCase());
     else delete p.estilo.fdCores;
+    delete p.estilo.fdAjuste; // o enquadramento era da imagem anterior
   }
   salvar();
   avisarPerfil(pid);
@@ -1361,6 +1362,16 @@ function limparEstilo(b, atual = {}) {
   // cores tiradas do fundo (em cima e embaixo): o cartão acompanha a imagem; só valem com um fundo
   const fc = Array.isArray(atual.fdCores) ? atual.fdCores : b?.fdCores;
   if ((e.fd || b?.fd) && Array.isArray(fc) && fc.length === 2 && fc.every((c) => COR_HEX.test(String(c)))) e.fdCores = fc.map((c) => String(c).toLowerCase());
+  // enquadramento do fundo: x e y (0 a 100, o ponto da imagem que fica no lugar), zoom (100 a 300%) e
+  // modo ('c' preenche cortando o que sobra, 'i' mostra inteira). Sem mandar, fica o que estava.
+  const fa = b && typeof b === 'object' && 'fdAjuste' in b ? b.fdAjuste : atual.fdAjuste;
+  if ((e.fd || b?.fd) && fa && typeof fa === 'object') {
+    const n = (v, a, z) => Math.round(Math.min(z, Math.max(a, Number(v))));
+    if ([fa.x, fa.y, fa.z].every((v) => Number.isFinite(Number(v))) && ['c', 'i'].includes(fa.m)) {
+      const aj = { x: n(fa.x, 0, 100), y: n(fa.y, 0, 100), z: n(fa.z, 100, 300), m: fa.m };
+      if (aj.x !== 50 || aj.y !== 50 || aj.z !== 100 || aj.m !== 'c') e.fdAjuste = aj;
+    }
+  }
   return e;
 }
 
