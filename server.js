@@ -1603,7 +1603,8 @@ const VERSAO_PROGRAMA = (() => {
 // O Render informa qual envio do GitHub está no ar (aparece no detalhe da versão)
 const COMMIT = /^[0-9a-f]{7,40}$/i.test(process.env.RENDER_GIT_COMMIT || '') ? process.env.RENDER_GIT_COMMIT.slice(0, 7) : '';
 // datas comemorativas: o admin liga uma e o visual de todo mundo muda (cores, enfeites e animação)
-const FESTAS = new Set(['ano-novo', 'carnaval', 'pascoa', 'namorados', 'halloween', 'natal']);
+const FESTAS = new Set(['ano-novo', 'carnaval', 'pascoa', 'namorados', 'halloween', 'natal',
+  ...['rato', 'boi', 'tigre', 'coelho', 'dragao', 'serpente', 'cavalo', 'cabra', 'macaco', 'galo', 'cao', 'porco'].map((a) => `cn-${a}`)]); // Ano Novo Chinês
 const festaAtual = () => (FESTAS.has(data.settings.festa) ? data.settings.festa : '');
 function configPublica() {
   return {

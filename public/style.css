@@ -2036,6 +2036,7 @@ html[data-festa] .sidebar-header, html[data-festa] .main-body, html[data-festa] 
 .fd-cabeca .fd-varal { left: 0; bottom: -13px; }
 .fd-membros .fd-varal-membros { right: 0; top: -3px; }
 .main-body:not(:has(> .members:not([hidden]))) > .fd-membros { display: none; }
+@media (max-width: 900px) { .fd-membros { display: none; } } /* no celular a lista de membros some (só abre por cima, tampando os enfeites) */
 .fd-cabeca .fd-teia-e { left: 0; top: 0; }
 .fd-cabeca .fd-teia-d { right: 0; top: 0; transform: scaleX(-1); }
 .fd-membros .fd-teia-membros { right: 0; top: 0; transform: scaleX(-1); }
@@ -2235,3 +2236,52 @@ body.sem-foco :is(.mfc-casa, .mfc-estrela) { animation: none; }
 .nm.ef-onda { color: var(--c1); }
 .nm.ef-onda > i { font-style: inherit; display: inline-block; white-space: pre; animation: nmOnda 1.8s steps(24) infinite; animation-delay: calc(var(--i) * -.1s); }
 @keyframes nmOnda { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.16em); } }
+
+/* ---------- Ano Novo Chinês: vermelho e dourado (os 12 animais dividem este visual) ---------- */
+/* fio dourado por dentro dos painéis, como moldura de cartão chinês */
+html[data-festa-grupo="chines"] :is(.sidebar, .main) { outline: 1px solid rgba(242, 193, 78, .38); outline-offset: -6px; }
+html[data-festa-grupo="chines"] .main-header { background: linear-gradient(180deg, #d42320, #a3111a); border-bottom: 1px solid rgba(242, 193, 78, .6); }
+html[data-festa-grupo="chines"] .main-header, html[data-festa-grupo="chines"] .main-header .icon-btn { color: #ffe2a0; }
+html[data-festa-grupo="chines"] .logo-ct :is(.lc-letras, .lc-base) { filter: sepia(1) saturate(4) brightness(1.4) contrast(1.1); }
+.lc-festa-chines { left: 61px; top: 24px; width: 17px; transform-origin: 50% 0; animation: cnBalanca 5s ease-in-out infinite; }
+.lc-festa-chines > .cn-arte { width: 100%; }
+@keyframes cnBalanca { 0%, 100% { transform: rotate(5deg); } 50% { transform: rotate(-5deg); } }
+body.leve .lc-festa-chines { animation: none; transform: rotate(3deg); }
+/* cantos: treliça no alto da lateral, nuvem perto do logo; lanternas, ondas e o medalhão do animal na lista de membros */
+.fd-cabeca .fd-cn-trelica-e { left: 9px; top: 9px; width: 40px; }
+.fd-cabeca .fd-cn-nuvem-logo { right: 10px; bottom: 30px; width: 50px; }
+.fd-membros .fd-cn-lanterna-1 { right: 16px; top: 0; width: 30px; }
+.fd-membros .fd-cn-lanterna-2 { right: 50px; top: 0; width: 24px; }
+.fd-membros .fd-cn-ondas { right: 0; bottom: 0; width: 176px; opacity: .95; }
+.fd-membros .fd-cn-medalhao { right: 22px; bottom: 26px; width: 98px; filter: drop-shadow(0 4px 10px rgba(60, 0, 0, .45)); }
+.fd-membros .fd-cn-nuvem-medalhao { right: 82px; bottom: 18px; width: 64px; }
+.fd-barra .cn-envelope.fd-barra-baixo { left: 15px; width: 34px; transform: rotate(-8deg); }
+/* no celular a lista de membros não aparece: o medalhão vai para o lado do logo */
+.fd-cabeca .fd-cn-medalhao-logo { display: none; left: 10px; bottom: 30px; width: 46px; filter: drop-shadow(0 3px 6px rgba(60, 0, 0, .4)); }
+@media (max-width: 900px) { .fd-cabeca .fd-cn-medalhao-logo { display: block; } }
+/* as nuvenzinhas brancas que passam atrás do logo não combinam com o vermelho: saem */
+html[data-festa-grupo="chines"] .lc-nuvens { display: none; }
+/* pasta do Ano Novo Chinês no painel do admin (Datas) */
+.festa-pasta { margin-top: 14px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #d42a31 8%, var(--campo-1)); border: 1px solid color-mix(in srgb, #d42a31 30%, var(--linha)); }
+.festa-pasta > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 4px 2px; list-style: none; }
+.festa-pasta > summary::-webkit-details-marker { display: none; }
+.festa-pasta > summary::before { content: '▸'; transition: transform .15s; }
+.festa-pasta[open] > summary::before { transform: rotate(90deg); }
+.festa-pasta .festas { margin-top: 10px; }
+.festa-pasta .fc-desenho > img { border-radius: 50%; }
+
+/* >>> Ano Novo Chinês: desenhos em traço dourado (public/festas/cn), gerados por script; não editar à mão */
+html[data-festa-grupo="chines"] { --estampa: url("festas/cn/estampa.svg"); }
+.cn-arte { display: block; background: center / contain no-repeat; }
+.cn-nuvem { aspect-ratio: 128 / 50; background-image: url("festas/cn/nuvem.svg"); }
+.cn-lanterna-curta { aspect-ratio: 48 / 81; background-image: url("festas/cn/lanterna-curta.svg"); }
+.cn-lanterna-longa { aspect-ratio: 48 / 113; background-image: url("festas/cn/lanterna-longa.svg"); }
+.cn-lanterna-logo { aspect-ratio: 48 / 73; background-image: url("festas/cn/lanterna-logo.svg"); }
+.cn-ondas-painel { aspect-ratio: 176 / 80; background-image: url("festas/cn/ondas-painel.svg"); }
+.cn-trelica { aspect-ratio: 66 / 66; background-image: url("festas/cn/trelica.svg"); }
+.cn-envelope { aspect-ratio: 42 / 56; background-image: url("festas/cn/envelope.svg"); }
+/* fundo da página: vermelho, lanternas e nuvens no alto, montanhas em camadas e ondas nos cantos de baixo */
+html[data-festa-grupo="chines"] body { background: url("festas/cn/cena.svg") center top / cover no-repeat, radial-gradient(900px 520px at 50% 34%, rgba(255, 110, 70, .28), transparent 70%), linear-gradient(180deg, #cc1a1e, #a8111a 55%, #7a0a10); background-attachment: fixed; }
+html[data-festa-grupo="chines"] body::before { height: 42%; -webkit-mask-image: none; mask-image: none; background: url("festas/cn/montanhas.svg") center bottom / cover no-repeat; }
+html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: none; mask-image: none; background: url("festas/cn/ondas.svg") left bottom / auto 100% no-repeat, url("festas/cn/ondas-d.svg") right bottom / auto 100% no-repeat; }
+/* <<< */

@@ -85,6 +85,17 @@
       natal: { nome: 'Natal', quando: '25 de dezembro', saudacao: () => 'Feliz Natal!', anim: 'neve caindo' },
     },
   };
+  // Ano Novo Chinês: 12 temas, um por animal (a ordem do zodiaco começa no Rato, ano de 2020)
+  const ANIMAIS_CHINESES = [['rato', 'Rato'], ['boi', 'Boi'], ['tigre', 'Tigre'], ['coelho', 'Coelho'], ['dragao', 'Dragão'], ['serpente', 'Serpente'],
+    ['cavalo', 'Cavalo'], ['cabra', 'Cabra'], ['macaco', 'Macaco'], ['galo', 'Galo'], ['cao', 'Cão'], ['porco', 'Porco']];
+  // quando começa cada ano chinês (calendário lunar; muda todo ano)
+  const ANO_NOVO_CHINES = { 2026: '02-17', 2027: '02-06', 2028: '01-26', 2029: '02-13', 2030: '02-03', 2031: '01-23', 2032: '02-11', 2033: '01-31',
+    2034: '02-19', 2035: '02-08', 2036: '01-28', 2037: '02-15', 2038: '02-04', 2039: '01-24', 2040: '02-12' };
+  const animalDoAno = (ano) => ANIMAIS_CHINESES[(((ano - 2020) % 12) + 12) % 12];
+  const doDa = (a) => (a === 'serpente' || a === 'cabra' ? 'da' : 'do'); // "ano da Cabra", "ano do Cavalo"
+  ANIMAIS_CHINESES.forEach(([a, nome], i) => {
+    FESTA.info[`cn-${a}`] = { nome: `Ano Novo Chinês: ${nome}`, curto: nome, grupo: 'chines', ordem: i, quando: '', saudacao: () => `Feliz Ano ${doDa(a)} ${nome}!`, anim: 'moedas e flores caindo' };
+  });
   const formaDeCoracao = (cor) => `<path d="M16 28.5C6.3 21.2 1 15 1 9 1 4.6 4.4 1.2 8.7 1.2c3 0 5.6 1.6 7.3 4.2 1.7-2.6 4.3-4.2 7.3-4.2C27.6 1.2 31 4.6 31 9c0 6-5.3 12.2-15 19.5Z" fill="${cor}"/><path d="M6.4 8.2c.8-2.1 2.4-3.2 4.3-3.1" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2" stroke-linecap="round"/>`;
   const coracao = (cor) => `<svg viewBox="0 0 32 30">${formaDeCoracao(cor)}</svg>`;
   const orelha = (x, giro) => `<g transform="translate(${x} 54) rotate(${giro})"><path d="M0 0C-11-12-11-40 0-51 11-40 11-12 0 0Z" fill="#fffdfb" stroke="#e2d3f2" stroke-width="1.6"/><path d="M0-7C-5.6-15-5.6-34 0-43 5.6-34 5.6-15 0-7Z" fill="#f7b2cf"/></g>`;
@@ -102,6 +113,8 @@
   const figura = (nome, attrs = '') => `<img src="festas/${nome}.webp" alt="" draggable="false" decoding="async"${attrs}>`;
   Object.assign(ENFEITES, { natal: figura('gorro'), pascoa: figura('orelhas'), carnaval: figura('mascara'), namorados: figura('coracao') });
   const FIGURA_DO_CARTAO = { 'ano-novo': 'tacas', carnaval: 'mascara', pascoa: 'coelho', namorados: 'cupido', halloween: 'abobora', natal: 'gorro' };
+  // Ano Novo Chinês: lanterninha pendurada na estrela; no cartão do painel, o medalhão do animal
+  for (const [a] of ANIMAIS_CHINESES) { ENFEITES[`cn-${a}`] = '<i class="cn-arte cn-lanterna-logo"></i>'; FIGURA_DO_CARTAO[`cn-${a}`] = `cn-${a}`; }
 
   const CORES = ['#ffb23f', '#ff9a76', '#ff6b81', '#f78fd3', '#c39bff', '#9fa8ff', '#6cc6ff', '#4fe0d0', '#43d9a3', '#c3e86b'];
 
@@ -7728,6 +7741,8 @@
   const vh = (a, b) => `${n1(sorte(a, b))}vh`;
   const px = (a, b) => `${n1(sorte(a, b))}px`;
   const deg = (a, b) => `${Math.round(sorte(a, b))}deg`;
+  const MOEDA = '<svg viewBox="-10 -10 20 20"><circle r="9.2" fill="#f2c14e" stroke="#b8860b" stroke-width="1.2"/><circle r="6.6" fill="none" stroke="#fff1a8" stroke-width=".8" opacity=".8"/><rect x="-2.6" y="-2.6" width="5.2" height="5.2" fill="#9a1721" stroke="#b8860b" stroke-width=".8"/></svg>';
+  const florDeAmeixeira = (c) => `<svg viewBox="-10 -10 20 20">${[0, 72, 144, 216, 288].map((g) => `<ellipse cx="0" cy="-5" rx="3.8" ry="4.6" transform="rotate(${g})" fill="${c}"/>`).join('')}<circle r="2.2" fill="#ffd66b"/></svg>`;
   const PARTICULAS = {
     natal: () => Array.from({ length: 14 }, (_, i) => (i % 3
       ? particula('fx-floco', { x: vw(0, 100), t: px(10, 18), ...tempo(11, 19), b: vw(-4, 4), g: deg(-200, 200), o: n1(sorte(0.7, 1)), a: 'fxCai' }, FLOCO)
@@ -7746,6 +7761,13 @@
       ovo(umDe(['#f7c3d8', '#c4e4f7', '#d3efc0', '#fbe39e', '#e1cff6'])))).join(''),
     namorados: () => Array.from({ length: 10 }, () => particula('fx-coracao', { x: vw(0, 100), t: px(11, 19), ...tempo(12, 20, 2), b: vw(-5, 5), o: n1(sorte(0.5, 0.85)), a: 'fxSobe' },
       coracao(umDe(['#ff4f86', '#ff7aa5', '#e23d73', '#ffb0c6'])))).join(''),
+ ...Object.fromEntries(ANIMAIS_CHINESES.map(([a]) => [`cn-${a}`, () => [
+      ...Array.from({ length: 5 }, () => particula('fx-ovo', { x: vw(0, 100), t: px(14, 20), ...tempo(12, 19), b: vw(-4, 4), g: deg(-360, 360), o: n1(sorte(0.8, 1)), a: 'fxCai' }, MOEDA)),
+      ...Array.from({ length: 6 }, () => particula('fx-ovo', { x: vw(0, 100), t: px(12, 18), ...tempo(13, 20), b: vw(-6, 6), g: deg(-200, 200), o: n1(sorte(0.6, 0.9)), a: 'fxCai' },
+        florDeAmeixeira(umDe(['#ffb3c7', '#ff8fb0', '#ffd0dc'])))),
+      ...Array.from({ length: 6 }, () => particula('fx-brilho', { x: vw(2, 97), y: vh(3, 90), t: px(10, 18), ...tempo(2.6, 4.8, 2), o: n1(sorte(0.7, 1)), a: 'fxBrilha' },
+        brilho(umDe(['#ffd66b', '#ffe9a8', '#f2c14e'])))),
+    ].join('')])),
     halloween: () => teia() + Array.from({ length: 4 }, (_, i) => particula('fx-morcego', { x: '0px', y: vh(5 + i * 15, 15 + i * 15), t: px(40, 58), ...tempo(15, 25, 3), a: 'fxVoa', o: 0.95 }, MORCEGO)).join(''),
   };
   // Animação: qualquer coisa se mexendo por cima da tela inteira custa processador (em PC sem placa
@@ -7791,7 +7813,7 @@
     if (est) {
       let el = est.querySelector('.lc-festa');
       if (el && el.dataset.f !== id) { el.remove(); el = null; }
-      if (id && !el) est.insertAdjacentHTML('afterbegin', `<span class="lc-festa lc-festa-${id}${ENFEITE_ATRAS.has(id) ? ' atras' : ''}" data-f="${id}" aria-hidden="true">${ENFEITES[id]}</span>`);
+      if (id && !el) est.insertAdjacentHTML('afterbegin', `<span class="lc-festa lc-festa-${id}${FESTA.info[id]?.grupo ? ` lc-festa-${FESTA.info[id].grupo}` : ''}${ENFEITE_ATRAS.has(id) ? ' atras' : ''}" data-f="${id}" aria-hidden="true">${ENFEITES[id]}</span>`);
     }
     let sd = sn?.querySelector('.festa-saudacao');
     if (sd && (!id || !est)) { sd.remove(); sd = null; }
@@ -7877,6 +7899,16 @@
       barra: () => fig('pandeiro', 'fd-barra-baixo'),
     },
   };
+  // Ano Novo Chinês (os desenhos dourados são do style.css; o medalhão do animal é imagem)
+  const arteCn = (nome, cls) => `<i class="fd cn-arte cn-${nome} ${cls}"></i>`;
+  for (const [a] of ANIMAIS_CHINESES) {
+    DECO[`cn-${a}`] = {
+      cabeca: () => arteCn('trelica', 'fd-cn-trelica-e') + arteCn('nuvem', 'fd-cn-nuvem-logo') + fig(`cn-${a}`, 'fd-cn-medalhao-logo'),
+      membros: () => arteCn('lanterna-longa', 'fd-cn-lanterna-1') + arteCn('lanterna-curta', 'fd-cn-lanterna-2') + arteCn('ondas-painel', 'fd-cn-ondas')
+        + fig(`cn-${a}`, 'fd-cn-medalhao') + arteCn('nuvem', 'fd-cn-nuvem-medalhao'),
+      barra: () => arteCn('envelope', 'fd-barra-baixo'),
+    };
+  }
   function montarDeco() {
     const id = FESTA.atual;
     const lugares = { cabeca: document.querySelector('.sidebar-header'), membros: document.querySelector('.main-body'), barra: document.querySelector('.rail') };
@@ -10209,6 +10241,29 @@
   }
 
   // ----- Datas comemorativas: um clique muda o visual de todo mundo -----
+  // A pasta do Ano Novo Chinês: os 12 animais, com os anos de cada um e qual é o ano chinês de agora
+  function pastaChinesa(atual, cartao) {
+    const hoje = new Date();
+    const anoChines = (() => { // o ano chinês só começa no Ano Novo Chinês (janeiro ou fevereiro)
+      const a = hoje.getFullYear();
+      const ini = ANO_NOVO_CHINES[a] ? new Date(`${a}-${ANO_NOVO_CHINES[a]}T00:00:00`) : new Date(a, 1, 5);
+      return hoje < ini ? a - 1 : a;
+    })();
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const comeco = (ano) => { const d = ANO_NOVO_CHINES[ano]; return d ? `${+d.slice(3)}/${MESES[+d.slice(0, 2) - 1]}/${ano}` : String(ano); };
+    const [aAtual, nomeAtual] = animalDoAno(anoChines);
+    const [aProx, nomeProx] = animalDoAno(anoChines + 1);
+    // em ordem de calendário: o ano de agora primeiro, depois os próximos 11
+    const cards = Array.from({ length: 12 }, (_, i) => {
+      const ano = anoChines + i;
+      const [a, nome] = animalDoAno(ano);
+      return cartao(`cn-${a}`, nome, `${i ? `começa ${comeco(ano)}` : `agora (${ano})`} · volta em ${ano + 12}`, figura(`cn-${a}`, ' loading="lazy"'));
+    }).join('');
+    const aberta = String(atual).startsWith('cn-');
+    return `<details class="festa-pasta"${aberta ? ' open' : ''}><summary>🏮 <b>Ano Novo Chinês</b> <span class="muted small">12 temas, um por animal. Agora é o ano ${doDa(aAtual)} ${esc(nomeAtual)}; o ${doDa(aProx)} ${esc(nomeProx)} começa em ${esc(comeco(anoChines + 1))}.</span></summary>
+      <div class="festas">${cards}</div>
+      <p class="muted small">Todos com o mesmo visual de festa chinesa (vermelho e dourado, lanternas, nuvens, moedas e flores de ameixeira caindo); o que muda é o animal do medalhão e a saudação. O ano chinês começa entre o fim de janeiro e meados de fevereiro.</p></details>`;
+  }
   function abaDatas(d) {
     const atual = d.settings.festa || '';
     const previa = (festa) => {
@@ -10223,8 +10278,9 @@
         <p>Um clique muda o visual de todo mundo, na hora: o fundo e as cores do site, figuras e enfeites nos cantos, um enfeite na estrela do logo, uma saudação embaixo dele e uma animação leve por cima da tela. Fica ligado até você trocar ou voltar ao normal.</p>
         <div class="festas">
           ${cartao('', 'Normal', 'sem data comemorativa', '<svg viewBox="-10 -10 20 20"><path d="M0-9 2.6-3 9-2.6 4.1 1.7 5.6 8 0 4.6-5.6 8-4.1 1.7-9-2.6-2.6-3Z" fill="#ffd23f" stroke="#e0a400" stroke-width="1"/></svg>')}
-          ${Object.entries(FESTA.info).map(([id, f]) => cartao(id, f.nome, f.quando, figura(FIGURA_DO_CARTAO[id]))).join('')}
+          ${Object.entries(FESTA.info).filter(([, f]) => !f.grupo).map(([id, f]) => cartao(id, f.nome, f.quando, figura(FIGURA_DO_CARTAO[id]))).join('')}
         </div>
+        ${pastaChinesa(atual, cartao)}
         <p class="muted small">Cada data tem o fundo dela: Halloween, Natal e Ano Novo escuros; Páscoa, Dia dos Namorados e Carnaval claros. A animação passa por uns 40 segundos quando a pessoa abre o site (ou volta depois de um tempo fora) e some devagar, para não pesar no computador; no modo leve ela não aparece. Quem não quiser o visual da data pode desligar só para si em Configurações → Aparência.</p></div>`;
   }
   function abaServidor(d) {

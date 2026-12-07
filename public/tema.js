@@ -29,6 +29,23 @@
       vars: { '--lateral-1': 'hsla(345, 100%, 98%, .9)', '--lateral-2': 'hsla(345, 90%, 93%, .78)', '--vidro-1': 'hsla(345, 100%, 98.5%, .88)', '--vidro-2': 'hsla(345, 85%, 95%, .76)' } },
     { id: 'halloween', nome: 'Halloween', principal: '#f07318', destaque: '#8a4cf0', ceu: 272, modo: 'escuro', k: 1.6, sobreEscuro: true },
     { id: 'natal', nome: 'Natal', principal: '#1f9150', destaque: '#e2b13c', ceu: 354, modo: 'escuro', k: 1.55 },
+    // Ano Novo Chinês: um tema para cada animal do zodíaco, todos no mesmo vermelho e dourado (o que
+    // muda é o medalhão do animal; os enfeites ficam no app.js e no style.css)
+    ...['rato', 'boi', 'tigre', 'coelho', 'dragao', 'serpente', 'cavalo', 'cabra', 'macaco', 'galo', 'cao', 'porco'].map((a) => ({
+      id: `cn-${a}`, nome: 'Ano Novo Chinês', grupo: 'chines', principal: '#e9b238', destaque: '#f2c14e', ceu: 356, modo: 'escuro', k: 1, sobreEscuro: true,
+      vars: {
+        '--ceu-alto': '#d42320', '--ceu': '#b3121a', '--ceu-fundo': '#7a0a10', '--ceu-luz': 'rgba(255, 170, 90, .25)', '--bolha': 'transparent',
+        '--lateral-1': 'rgba(150, 13, 20, .84)', '--lateral-2': 'rgba(108, 8, 14, .8)', '--vidro-1': 'rgba(142, 12, 19, .82)', '--vidro-2': 'rgba(100, 7, 12, .78)',
+        '--pop-1': 'rgba(152, 16, 22, .98)', '--pop-2': 'rgba(112, 9, 15, .97)', '--sup-1': '#b8302a', '--sup-2': '#8a1219',
+        '--campo-1': 'rgba(64, 3, 7, .5)', '--campo-2': 'rgba(84, 5, 10, .5)', '--hover': 'rgba(255, 214, 140, .09)',
+        '--faixa': 'rgba(70, 3, 8, .22)', '--faixa-chat': 'rgba(70, 3, 8, .26)', '--palco-1': 'rgba(60, 3, 7, .3)', '--palco-2': 'rgba(50, 2, 6, .5)',
+        '--borda-vidro': 'rgba(242, 193, 78, .45)', '--realce': 'rgba(255, 226, 160, .22)',
+        '--linha': 'rgba(242, 193, 78, .16)', '--linha-forte': 'rgba(242, 193, 78, .3)', '--veu': 'rgba(40, 0, 4, .55)',
+        '--texto-forte': '#fff7e3', '--texto': '#fbe8c8', '--suave': '#f1c99d', '--fraco': '#dca17e',
+        '--p-sobre': '#5a0b0f', '--p-sobre-sombra': 'rgba(255, 240, 200, .5)', '--p-texto': '#ffd779', '--titulo-sombra': 'rgba(255, 180, 70, .4)',
+        '--moldura-1': 'rgba(255, 226, 160, .3)', '--moldura-2': 'rgba(242, 193, 78, .3)', '--erro': '#ffc2c2', '--ouro': '#ffd66b',
+      },
+    })),
   ];
   const festaPorId = (id) => FESTAS.find((f) => f.id === id) || null;
   const PADRAO = { modo: 'claro', paleta: 'ceu', principal: '#1d93df', destaque: '#46b62b' };
@@ -186,6 +203,9 @@
     raiz.dataset.tema = g.escuro ? 'escuro' : 'claro';
     if (g.festa) raiz.dataset.festa = g.festa;
     else delete raiz.dataset.festa;
+    const grupo = g.festa && festaPorId(g.festa)?.grupo; // ex.: os 12 do Ano Novo Chinês dividem enfeites
+    if (grupo) raiz.dataset.festaGrupo = grupo;
+    else delete raiz.dataset.festaGrupo;
     raiz.style.colorScheme = g.escuro ? 'dark' : 'light';
     atual = g.cfg;
     for (const fn of ouvintes) {
