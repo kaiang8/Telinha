@@ -1168,8 +1168,9 @@ PERFIL E APARÊNCIA
     Os 12 dividem o mesmo visual vermelho e dourado: fundo vermelho com
     lanternas penduradas, nuvens chinesas, montanhas em camadas e ondas
     nos cantos, fio dourado por dentro dos painéis, botões dourados,
-    lanterninha na estrela do logo e moedas, flores de ameixeira e
-    brilhos caindo. O que muda é o medalhão do animal (no canto da
+    lanterninha na estrela do logo, nuvens chinesas douradas
+    passando atrás do logo e moedas, flores de ameixeira e brilhos
+    caindo. O que muda é o medalhão do animal (no canto da
     lista de membros; no celular, ao lado do logo) e a saudação ("Feliz
     Ano do Cavalo!"). Não liga sozinho: o admin escolhe o animal.
 

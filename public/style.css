@@ -2259,8 +2259,9 @@ body.leve .lc-festa-chines { animation: none; transform: rotate(3deg); }
 /* no celular a lista de membros não aparece: o medalhão vai para o lado do logo */
 .fd-cabeca .fd-cn-medalhao-logo { display: none; left: 10px; bottom: 30px; width: 46px; filter: drop-shadow(0 3px 6px rgba(60, 0, 0, .4)); }
 @media (max-width: 900px) { .fd-cabeca .fd-cn-medalhao-logo { display: block; } }
-/* as nuvenzinhas brancas que passam atrás do logo não combinam com o vermelho: saem */
-html[data-festa-grupo="chines"] .lc-nuvens { display: none; }
+/* as nuvenzinhas que passam atrás do logo viram nuvens chinesas douradas (a mesma animação) */
+html[data-festa-grupo="chines"] .lc-nuvem img { content: url("festas/cn/nuvem.svg"); }
+html[data-festa-grupo="chines"] .lc-nuvem.n2 img { opacity: .8; }
 /* pasta do Ano Novo Chinês no painel do admin (Datas) */
 .festa-pasta { margin-top: 14px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, #d42a31 8%, var(--campo-1)); border: 1px solid color-mix(in srgb, #d42a31 30%, var(--linha)); }
 .festa-pasta > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 4px 2px; list-style: none; }
