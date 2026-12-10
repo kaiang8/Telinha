@@ -2047,7 +2047,8 @@
   function arteDoIndicado(cat, nome) {
     const [principal, extra] = partesDoIndicado(nome);
     // na Atuação, a capa do jogo de cada ator
-    const capa = CATEGORIAS_DE_PESSOAS.has(cat.nome) ? (cat.nome === 'Melhor Atuação' && extra ? capaTga(extra) : '') : capaTga(nome);
+    // na Atuação, a capa do jogo de cada ator (se não tiver foto própria); nas outras, a imagem do próprio indicado
+    const capa = capaTga(nome) || (cat.nome === 'Melhor Atuação' && extra ? capaTga(extra) : '');
     if (capa) return `<img src="${capa}" alt="" loading="lazy" draggable="false">`;
     const iniciais = principal.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
     return `<span class="bl-sem-capa"><b>${esc(iniciais || '?')}</b></span>`;
