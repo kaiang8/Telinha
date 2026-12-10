@@ -146,7 +146,7 @@ Tudo isto se faz pelo painel de admin:
   chat quando o tráfego do mês está acabando.
 - **Relatos de problema** (aba Problemas).
 - **Bolão da TGA** (canal #tga-2026, botão do troféu): fechar a votação antes da hora ou
-  reabrir por 10 minutos, e, depois que fecha, tocar em **Venceu** no indicado que ganhou cada
+  reabri-la (antes das 21h25 volta ao horário; depois, fica aberta até um admin fechar), e, depois que fecha, tocar em **Venceu** no indicado que ganhou cada
   categoria (dá para desmarcar se errar). O placar se atualiza sozinho para todo mundo.
 
 Coisas que rodam sozinhas: a palavra do Termo de cada dia (1.134 palavras, uns 3 anos sem

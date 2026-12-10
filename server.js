@@ -2041,6 +2041,7 @@ const BOLAO = guardadoSeparado('bolao-tga2026', () => ({
   votos: {}, // pid -> { índice da categoria: índice do indicado }
   venc: {}, // índice da categoria -> índice do indicado que ganhou
 }));
+const BOLAO_SEM_PRAZO = 8.64e15; // "aberta até um admin fechar" (a maior data que o JavaScript aceita)
 const canalDoBolao = () => data.channels.find((c) => c.bolao);
 function criarCanalDoBolao() {
   if (!podeSalvar || data.settings.bolaoTga2026Criado) return;
@@ -2058,7 +2059,7 @@ function bolaoEstado() {
   const d = BOLAO.dados;
   const nomes = {};
   for (const pid of Object.keys(d.votos)) nomes[pid] = quemE(pid);
-  return { titulo: TGA.titulo, fecha: d.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
+  return { titulo: TGA.titulo, fecha: d.fecha, programado: TGA.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
 }
 function bolaoMensagem(campos, text) {
   const c = canalDoBolao();
@@ -4302,14 +4303,16 @@ async function api(req, res, url) {
     }
 
     case 'bolao-prazo': {
-      // só admin: fechar a votação agora (min 0) ou deixar aberta por mais N minutos a partir de agora
+      // só admin: fechar a votação agora (min 0), reabrir (min -1: volta para o horário programado
+      // ou, se ele já passou, fica aberta sem horário até um admin fechar) ou mais N minutos
       if (!u.admin) return json(res, 403, { error: 'Só um admin pode mudar o prazo' });
       if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
       if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
       const min = Number(body.min);
-      if (!Number.isFinite(min) || min < 0 || min > 24 * 60) return json(res, 400, { error: 'Prazo inválido' });
-      if (min > 0 && Object.keys(BOLAO.dados.venc).length) return json(res, 400, { error: 'Já tem vencedor marcado: não dá para reabrir.' });
-      BOLAO.dados.fecha = Date.now() + Math.round(min) * 60e3;
+      if (!Number.isFinite(min) || min < -1 || min > 24 * 60) return json(res, 400, { error: 'Prazo inválido' });
+      if (min !== 0 && Object.keys(BOLAO.dados.venc).length) return json(res, 400, { error: 'Já tem vencedor marcado: não dá para reabrir.' });
+      if (min === -1) BOLAO.dados.fecha = TGA.fecha > Date.now() ? TGA.fecha : BOLAO_SEM_PRAZO;
+      else BOLAO.dados.fecha = Date.now() + Math.round(min) * 60e3;
       BOLAO.sujo = true;
       BOLAO.gravar();
       broadcast({ type: 'bolao-prazo', fecha: BOLAO.dados.fecha, agora: Date.now() });

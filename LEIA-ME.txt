@@ -738,7 +738,9 @@ CHAT
     as 21h25 de 10/12/2026 (5 minutos antes do show) e pode trocar até
     lá; clicar de novo no mesmo tira o voto. Os votos são abertos: todo
     mundo vê quem votou em quê, ao vivo. Admin: "Fechar a votação agora"
-    ou "Reabrir por 10 min" (só enquanto nenhum vencedor foi marcado).
+    ou "Reabrir a votação" (só enquanto nenhum vencedor foi marcado):
+    antes das 21h25 volta a fechar às 21h25; depois, fica aberta sem
+    horário até um admin fechar.
     Depois que fecha, o admin toca em "Venceu" no indicado que ganhou
     (dá para desmarcar ou corrigir); o cartão fica dourado, aparece uma
     mensagem no canal com quem acertou e o placar se atualiza para todo

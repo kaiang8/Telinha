@@ -1791,6 +1791,7 @@
   const BOL = { estado: null, erro: '', aba: 'votar', carregando: null, relogio: null, dif: 0, estavaAberto: null };
   const agoraBolao = () => Date.now() + BOL.dif;
   const bolaoAberto = () => !!BOL.estado && agoraBolao() < BOL.estado.fecha;
+  const bolaoSemPrazo = () => !!BOL.estado && BOL.estado.fecha >= 8e15; // reaberta depois do horário: até um admin fechar
   const horaCurta = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   const corDaCategoria = (i) => `hsl(${Math.round((i * 137.5 + 40) % 360)} 70% 60%)`;
   const nomeNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.nome || nomeP(pid);
@@ -1872,7 +1873,7 @@
     const rk = bolaoRanking(e);
     let info;
     if (bolaoAberto()) {
-      info = `Fecha em <b>${tempoAte(e.fecha - agoraBolao())}</b> (às ${horaCurta(e.fecha)}) · você votou em <b>${meus}/${e.cats.length}</b>`;
+      info = `${bolaoSemPrazo() ? 'Votação aberta até um admin fechar' : `Fecha em <b>${tempoAte(e.fecha - agoraBolao())}</b> (às ${horaCurta(e.fecha)})`} · você votou em <b>${meus}/${e.cats.length}</b>`;
     } else if (!anunciadas) {
       info = `Votação fechada · ${rk.length === 1 ? '1 pessoa votou' : `${rk.length} pessoas votaram`} · esperando os vencedores`;
     } else {
@@ -1946,7 +1947,7 @@
     let admin = '';
     if (e && S.isAdmin) {
       if (bolaoAberto()) admin = '<button type="button" class="btn sm ghost" data-bolao-prazo="0">Fechar a votação agora</button>';
-      else if (!Object.keys(e.venc).length) admin = '<button type="button" class="btn sm ghost" data-bolao-prazo="10">Reabrir por 10 min</button>';
+      else if (!Object.keys(e.venc).length) admin = `<button type="button" class="btn sm ghost" data-bolao-prazo="-1" title="${agoraBolao() < BOL.estado.programado ? `Volta a fechar às ${horaCurta(BOL.estado.programado)}` : 'Fica aberta até um admin fechar'}">Reabrir a votação</button>`;
     }
     el.innerHTML = `<div class="termo-caixa bolao-caixa">
       <div class="tm-topo"><strong>${icon('trofeu')} The Game Awards 2026</strong>
@@ -1961,7 +1962,7 @@
   function bolaoStatusHtml(e) {
     const meus = Object.keys(e.votos[S.myPid] || {}).length;
     if (bolaoAberto()) {
-      return `<span>Votação aberta até <b>${horaCurta(e.fecha)}</b> (faltam ${tempoAte(e.fecha - agoraBolao())}). Você votou em <b>${meus}/${e.cats.length}</b>. Todo mundo vê os votos. Jogo do Ano vale 5 pontos, o resto 1.</span>`;
+      return `<span>${bolaoSemPrazo() ? 'Votação aberta até um admin fechar.' : `Votação aberta até <b>${horaCurta(e.fecha)}</b> (faltam ${tempoAte(e.fecha - agoraBolao())}).`} Você votou em <b>${meus}/${e.cats.length}</b>. Todo mundo vê os votos. Jogo do Ano vale 5 pontos, o resto 1.</span>`;
     }
     const anunciadas = Object.keys(e.venc).length;
     return `<span>Votação fechada. ${anunciadas ? `${anunciadas}/${e.cats.length} categorias anunciadas.` : 'Os vencedores aparecem aqui conforme forem anunciados.'}${S.isAdmin ? ' Admin: toque em <b>Venceu</b> no indicado que ganhou.' : ''}</span>`;
@@ -2044,8 +2045,8 @@
       });
     }
     try {
-      await api('bolao-prazo', { min });
-      toast(min ? `Votação reaberta por ${min} minutos.` : 'Votação fechada.');
+      const r = await api('bolao-prazo', { min });
+      toast(min === 0 ? 'Votação fechada.' : r.fecha >= 8e15 ? 'Votação reaberta, sem horário: fica aberta até um admin fechar.' : `Votação reaberta até as ${horaCurta(r.fecha)}.`);
     } catch (err) { toast(err.message); }
   }
   function onBolaoVoto(m) {
