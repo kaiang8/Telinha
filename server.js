@@ -2044,6 +2044,10 @@ const BOLAO = guardadoSeparado('bolao-tga2026', () => ({
   campeao: null, // { pid, pts, ac, de, ts }: o 1º lugar premiado por um admin (o prêmio é para sempre)
   mostrar: { moldura: true, borda: true, titulo: true }, // o campeão escolhe o que aparece no perfil dele
 }));
+// capas dos jogos: public/tga/capas/<nome-do-jogo-sem-acento>.webp (lidas ao ligar; jogo sem capa fica só com o nome)
+const slugTga = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let CAPAS_TGA = [];
+try { CAPAS_TGA = fs.readdirSync(path.join(__dirname, 'public', 'tga', 'capas')).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)); } catch { /* sem capas */ }
 const BOLAO_SEM_PRAZO = 8.64e15; // "aberta até um admin fechar" (a maior data que o JavaScript aceita)
 const canalDoBolao = () => data.channels.find((c) => c.bolao);
 function criarCanalDoBolao() {
@@ -2062,7 +2066,7 @@ function bolaoEstado() {
   const d = BOLAO.dados;
   const nomes = {};
   for (const pid of Object.keys(d.votos)) nomes[pid] = quemE(pid);
-  return { titulo: TGA.titulo, fecha: d.fecha, programado: TGA.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
+  return { titulo: TGA.titulo, capas: CAPAS_TGA, fecha: d.fecha, programado: TGA.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
 }
 // mesmo cálculo do placar da página: pontos, depois acertos
 function bolaoRanking() {

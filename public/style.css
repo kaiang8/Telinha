@@ -2379,6 +2379,9 @@ html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: n
   .bl-ops { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .bl-escolher { transition: none; } }
+.bl-capa { width: 36px; height: 48px; flex-shrink: 0; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.bl-op.perdeu .bl-capa { filter: grayscale(.7); }
+.bolao-msg .bm-capa { width: 48px; height: 64px; object-fit: cover; border-radius: 8px; flex-shrink: 0; align-self: center; box-shadow: 0 0 0 2px #e9b238, 0 3px 8px rgba(0, 0, 0, .3); }
 /* <<< Bolão */
 
 /* >>> Prêmio do campeão do bolão da TGA 2026 (para sempre; o campeão liga e desliga cada parte) */

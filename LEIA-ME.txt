@@ -748,6 +748,9 @@ CHAT
     indicados fica em bolao-tga2026.js (não mude a ordem depois que
     alguém votar: os votos guardam a posição). Os votos ficam à parte
     no Upstash (poucos KB).
+    Capas: public/tga/capas/<nome-do-jogo>.webp (96x128, nome sem acento
+    e com hífens, ex.: grand-theft-auto-vi.webp). O servidor lê a pasta
+    ao ligar; jogo sem capa aparece só com o nome.
     Prêmio do campeão (só o 1º lugar, para sempre): na aba Placar do
     bolão, o admin toca em "Premiar o 1º lugar" (melhor no fim do show).
     O 1º lugar é quem fez mais pontos; empatou, quem acertou mais

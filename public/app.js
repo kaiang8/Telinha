@@ -1838,6 +1838,8 @@
   const bolaoAberto = () => !!BOL.estado && agoraBolao() < BOL.estado.fecha;
   const bolaoSemPrazo = () => !!BOL.estado && BOL.estado.fecha >= 8e15; // reaberta depois do horário: até um admin fechar
   const horaCurta = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const slugTga = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const capaTga = (nome) => (BOL.estado?.capas?.includes(slugTga(nome)) ? `/tga/capas/${slugTga(nome)}.webp` : '');
   const corDaCategoria = (i) => `hsl(${Math.round((i * 137.5 + 40) % 360)} 70% 60%)`;
   const nomeNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.nome || nomeP(pid);
   const corNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.cor || corP(pid);
@@ -2034,7 +2036,7 @@
         return `<div class="bl-op${cls}">
           <button type="button" class="bl-escolher" data-bolao-voto="${i}:${j}" aria-pressed="${meu === j}"${aberto ? '' : ' disabled'}>
             <span class="bl-marca" aria-hidden="true">${venc === j ? '🏆' : meu === j ? '✓' : ''}</span>
-            <span class="bl-nome">${esc(nome)}</span>${quem.length ? `<span class="bl-n" title="${quem.length === 1 ? '1 voto' : `${quem.length} votos`}">${quem.length}</span>` : ''}</button>
+            ${capaTga(nome) ? `<img class="bl-capa" src="${capaTga(nome)}" alt="" loading="lazy" draggable="false">` : ''}<span class="bl-nome">${esc(nome)}</span>${quem.length ? `<span class="bl-n" title="${quem.length === 1 ? '1 voto' : `${quem.length} votos`}">${quem.length}</span>` : ''}</button>
           ${quem.length ? `<div class="bl-quem">${quem.map((p) => `<span style="--c:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</span>`).join('')}</div>` : ''}${coroa}</div>`;
       }).join('');
       return `<section class="bl-cat${tem ? ' anunciada' : ''}${i === 0 ? ' principal' : ''}" style="--cat:${corDaCategoria(i)}">
@@ -2165,7 +2167,8 @@
     }
     const quem = (b.acertaram || []).map((p) => `<b style="color:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</b>`).join(', ');
     const eu = (b.acertaram || []).includes(S.myPid);
-    return `<div class="msg boas-vindas jogo-mes bolao-msg${cls}" ${attrs}><span class="bm-trofeu" aria-hidden="true">🏆</span>
+    const capa = capaTga(b.vencedor || '');
+    return `<div class="msg boas-vindas jogo-mes bolao-msg${cls}" ${attrs}>${capa ? `<img class="bm-capa" src="${capa}" alt="" loading="lazy">` : '<span class="bm-trofeu" aria-hidden="true">🏆</span>'}
       <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">${esc(b.nome || '')} · ${b.pts === 1 ? '1 ponto' : `${b.pts} pontos`}${b.troca ? ' · corrigido' : ''}</small>
         <span class="jm-jogo">${esc(b.vencedor || '')}</span></div>
         <div class="bm-quem">${quem ? `Acertaram: ${quem}${eu ? ' 🎉' : ''}` : 'Ninguém acertou essa.'}</div>
