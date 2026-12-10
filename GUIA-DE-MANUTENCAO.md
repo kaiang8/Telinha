@@ -29,6 +29,7 @@ do jeito que está.
 | `public/voz-efeito.js`, `public/voz-portao.js` | o "Mudar a voz" e o corte de ruído do microfone (rodam como AudioWorklet) |
 | `public/som-programa.js` | o som de um programa só (programa para Windows) |
 | `public/festas/` | figuras das datas comemorativas; `cn-*.webp` são os medalhões do Ano Novo Chinês |
+| `public/premios/` | prêmio do campeão do bolão da TGA: `tga-moldura.webp` (furo da foto no centro), `tga-borda.webp` (cortada em 9 pedaços em volta do cartão) e `tga-titulo.webp` (o texto é escrito em código por cima da placa) |
 | `public/festas/cn/` | desenhos dourados do Ano Novo Chinês (.svg; dá para editar direto) |
 | `public/fontes/`, `public/molduras/`, `public/logo/`, `public/sons/`, `public/stickers/` | fontes dos nomes, molduras do avatar, logo, soundboard, figurinhas |
 | `termo-palavras.js` | palavras do Termo: `RESPOSTAS` (as do dia, 5 letras) e `ACEITAS` |
@@ -148,6 +149,9 @@ Tudo isto se faz pelo painel de admin:
 - **Bolão da TGA** (canal #tga-2026, botão do troféu): fechar a votação antes da hora ou
   reabri-la (antes das 21h25 volta ao horário; depois, fica aberta até um admin fechar), e, depois que fecha, tocar em **Venceu** no indicado que ganhou cada
   categoria (dá para desmarcar se errar). O placar se atualiza sozinho para todo mundo.
+  No fim, na aba Placar, **Premiar o 1º lugar** dá ao campeão (para sempre) a moldura, a borda e
+  o título "Verdadeiro Gaymer: JOGOU TODOS!!!". Empate em pontos e acertos: você escolhe quem.
+  Errou? **Premiar de novo** passa o prêmio para quem estiver em 1º.
 
 Coisas que rodam sozinhas: a palavra do Termo de cada dia (1.134 palavras, uns 3 anos sem
 repetir; depois a lista recomeça), os rankings do Termo e o campeão do mês, e o servidor se

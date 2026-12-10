@@ -1621,6 +1621,7 @@ function configPublica() {
   return {
     serverName: nomeServidor(), needsPassword: precisaSenha(), locked: !!data.settings.locked, festa: festaAtual(),
     ...(TERMO.dados.premios || Object.keys(TERMO.dados.titulos).length ? { termo: { premios: TERMO.dados.premios, titulos: TERMO.dados.titulos } } : {}),
+    ...(premioDaTga() ? { tga: premioDaTga() } : {}),
     ...(VERSAO_PROGRAMA ? { programa: VERSAO_PROGRAMA } : {}),
     ...(COMMIT ? { build: COMMIT } : {}),
     // só se o TURN da Cloudflare está funcionando (nada de senha): ajuda a conferir de fora
@@ -2040,6 +2041,8 @@ const BOLAO = guardadoSeparado('bolao-tga2026', () => ({
   fecha: TGA.fecha, // quando a votação fecha (um admin pode fechar antes ou dar mais tempo)
   votos: {}, // pid -> { índice da categoria: índice do indicado }
   venc: {}, // índice da categoria -> índice do indicado que ganhou
+  campeao: null, // { pid, pts, ac, de, ts }: o 1º lugar premiado por um admin (o prêmio é para sempre)
+  mostrar: { moldura: true, borda: true, titulo: true }, // o campeão escolhe o que aparece no perfil dele
 }));
 const BOLAO_SEM_PRAZO = 8.64e15; // "aberta até um admin fechar" (a maior data que o JavaScript aceita)
 const canalDoBolao = () => data.channels.find((c) => c.bolao);
@@ -2061,6 +2064,21 @@ function bolaoEstado() {
   for (const pid of Object.keys(d.votos)) nomes[pid] = quemE(pid);
   return { titulo: TGA.titulo, fecha: d.fecha, programado: TGA.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
 }
+// mesmo cálculo do placar da página: pontos, depois acertos
+function bolaoRanking() {
+  const d = BOLAO.dados;
+  const r = [];
+  for (const [pid, v] of Object.entries(d.votos)) {
+    let pts = 0;
+    let ac = 0;
+    for (const [i, op] of Object.entries(v)) {
+      if (d.venc[i] !== undefined && d.venc[i] === op) { ac++; pts += TGA.cats[i]?.pts || 0; }
+    }
+    if (Object.keys(v).length) r.push({ pid, pts, ac });
+  }
+  return r.sort((a, b) => b.pts - a.pts || b.ac - a.ac);
+}
+const premioDaTga = () => (BOLAO.dados.campeao ? { campeao: BOLAO.dados.campeao.pid, mostrar: BOLAO.dados.mostrar } : null);
 function bolaoMensagem(campos, text) {
   const c = canalDoBolao();
   if (!c) return;
@@ -4300,6 +4318,49 @@ async function api(req, res, url) {
           `🏆 ${cat.nome}: ${cat.op[op]}${acertaram.length ? ` (acertaram: ${acertaram.map((p) => quemE(p).nome).join(', ')})` : ' (ninguém acertou)'}`);
       }
       return json(res, 200, { ok: true });
+    }
+
+    case 'bolao-premiar': {
+      // só admin, com a votação fechada e algum vencedor marcado: o 1º lugar ganha o prêmio (para sempre).
+      // Empate em pontos e acertos: responde com os empatados e o admin escolhe um (pid). pid null tira o prêmio.
+      if (!u.admin) return json(res, 403, { error: 'Só um admin pode premiar' });
+      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
+      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const d = BOLAO.dados;
+      if (body.pid === null) {
+        d.campeao = null;
+      } else {
+        if (Date.now() < d.fecha) return json(res, 400, { error: 'Feche a votação antes de premiar.' });
+        const anunciadas = Object.keys(d.venc).length;
+        if (!anunciadas) return json(res, 400, { error: 'Marque os vencedores antes de premiar.' });
+        const rk = bolaoRanking();
+        if (!rk.length || !rk[0].pts) return json(res, 400, { error: 'Ninguém fez ponto ainda.' });
+        const topo = rk.filter((x) => x.pts === rk[0].pts && x.ac === rk[0].ac);
+        let escolhido = topo[0];
+        if (topo.length > 1) {
+          escolhido = topo.find((x) => x.pid === String(body.pid || ''));
+          if (!escolhido) return json(res, 409, { error: 'Empate no 1º lugar', empate: topo.map((x) => ({ pid: x.pid, ...quemE(x.pid), pts: x.pts, ac: x.ac })) });
+        }
+        d.campeao = { pid: escolhido.pid, pts: escolhido.pts, ac: escolhido.ac, de: anunciadas, ts: Date.now() };
+        d.mostrar = { moldura: true, borda: true, titulo: true };
+        bolaoMensagem({ bolao: { campeao: escolhido.pid, pts: escolhido.pts, ac: escolhido.ac, de: anunciadas } },
+          `👑 ${quemE(escolhido.pid).nome} é o campeão do bolão da TGA 2026, com ${escolhido.pts} pontos! Ganhou o título "Verdadeiro Gaymer: JOGOU TODOS!!!"`);
+      }
+      BOLAO.sujo = true;
+      BOLAO.gravar();
+      broadcastConfig();
+      return json(res, 200, { ok: true, campeao: d.campeao });
+    }
+
+    case 'bolao-premio-mostrar': {
+      // o campeão escolhe o que aparece: moldura, borda do miniperfil e título
+      const d = BOLAO.dados;
+      if (!u.pid || d.campeao?.pid !== u.pid) return json(res, 403, { error: 'Só o campeão do bolão pode mudar isso' });
+      for (const k of ['moldura', 'borda', 'titulo']) if (typeof body[k] === 'boolean') d.mostrar[k] = body[k];
+      BOLAO.sujo = true;
+      BOLAO.gravar();
+      broadcastConfig();
+      return json(res, 200, { ok: true, mostrar: d.mostrar });
     }
 
     case 'bolao-prazo': {

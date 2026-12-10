@@ -748,6 +748,16 @@ CHAT
     indicados fica em bolao-tga2026.js (não mude a ordem depois que
     alguém votar: os votos guardam a posição). Os votos ficam à parte
     no Upstash (poucos KB).
+    Prêmio do campeão (só o 1º lugar, para sempre): na aba Placar do
+    bolão, o admin toca em "Premiar o 1º lugar" (melhor no fim do show).
+    O 1º lugar é quem fez mais pontos; empatou, quem acertou mais
+    categorias; se ainda empatar, o admin escolhe entre os empatados. O
+    campeão ganha uma moldura na foto, uma borda no miniperfil e o título
+    "Verdadeiro Gaymer: JOGOU TODOS!!!" (artes em public/premios/), e
+    escolhe o que aparece em Configurações → Visual do perfil. Ligados,
+    eles ficam no lugar da moldura e da borda escolhidas e do prêmio do
+    Termo. O admin pode premiar de novo (se errou) e o prêmio passa para
+    a pessoa nova.
   - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
     embaixo do seu nome aparece o jogo que você está jogando. O programa
     confere a cada 20 segundos, pelo lugar onde o jogo está instalado

@@ -726,6 +726,7 @@
     S.locked = !!m.locked;
     S.serverName = m.serverName;
     S.termo = m.termo || null;
+    S.tga = m.tga || null;
     aplicarFesta(m.festa);
     S.channels = m.channels;
     S.messages = m.messages || {};
@@ -1580,6 +1581,23 @@
     }
     return SVG_CAMPEAO;
   }
+  // Prêmio do campeão do bolão da TGA 2026 (para sempre): moldura, borda do miniperfil e título.
+  // O campeão liga e desliga cada um; ligado, vale mais que o prêmio do Termo e que a moldura escolhida.
+  const premioTga = (pid, item) => !!pid && S.tga?.campeao === pid && S.tga?.mostrar?.[item] !== false;
+  const molduraTgaHtml = () => '<span class="pc-moldura mf-tga" aria-hidden="true"><img src="/premios/tga-moldura.webp" alt="" draggable="false"></span>';
+  const tituloTgaHtml = () => `<div class="pc-tga-titulo" title="Campeão do bolão da The Game Awards 2026"><span><small>Verdadeiro Gaymer:</small><b>JOGOU TODOS!!!</b></span></div>`;
+  function molduraDoCartao(pid, e) {
+    if (premioTga(pid, 'moldura')) return molduraTgaHtml();
+    if (campeaoDoTermo(pid)) return molduraDoCampeaoHtml();
+    return molduraHtml(e.moldura, 'pc-moldura', true);
+  }
+  const temMolduraNoCartao = (pid, e) => !!(MOLDURAS[e.moldura] || campeaoDoTermo(pid) || premioTga(pid, 'moldura'));
+  // a borda: a da TGA (se ligada) no lugar da do Termo
+  function bordaDoCartao(el, pid) {
+    const tga = premioTga(pid, 'borda');
+    el.classList.toggle('pc-tga', tga);
+    el.classList.toggle('pc-campeao', !tga && campeaoDoTermo(pid));
+  }
   function premiosDoTermoHtml(pid) {
     const i = pid && S.termo?.premios?.top ? S.termo.premios.top.indexOf(pid) : -1;
     const n = S.termo?.titulos?.[pid] || 0;
@@ -1908,7 +1926,8 @@
       if (w) return marcarVencedor(w.dataset.bolaoVenc);
       const pz = e.target.closest('[data-bolao-prazo]');
       if (pz) return mudarPrazoDoBolao(Number(pz.dataset.bolaoPrazo));
-      if (e.target.closest('[data-bolao-tentar]')) carregarBolao();
+      if (e.target.closest('[data-bolao-tentar]')) return carregarBolao();
+      if (e.target.closest('[data-bolao-premiar]')) premiarCampeao();
     });
     return el;
   }
@@ -2005,7 +2024,12 @@
       <b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b>
       <span class="bl-acertos">${anunciadas ? `${x.ac}/${anunciadas} acertos` : `${x.n}/${e.cats.length} palpites`}</span>
       <span class="bl-total">${anunciadas ? `${x.pts} pts` : ''}</span></li>`).join('');
-    return `${anunciadas ? '' : '<p class="tm-aviso">O placar começa quando o primeiro vencedor for marcado. Por enquanto, quem já votou:</p>'}<ol class="bl-placar">${linhas}</ol>`;
+    const camp = S.tga?.campeao;
+    const topo = camp ? `<div class="bl-campeao">👑 <span>Campeão: <b style="color:${esc(corNoBolao(camp))}">${esc(nomeNoBolao(camp))}</b><small>Ganhou para sempre a moldura, a borda e o título "Verdadeiro Gaymer: JOGOU TODOS!!!"</small></span></div>` : '';
+    const premiar = S.isAdmin && !bolaoAberto() && anunciadas
+      ? `<div class="bl-premiar"><button type="button" class="btn sm ${camp ? 'ghost' : 'primary'}" data-bolao-premiar>👑 ${camp ? 'Premiar de novo' : 'Premiar o 1º lugar'}</button><span class="muted small">${anunciadas < e.cats.length ? `Ainda faltam ${e.cats.length - anunciadas} categorias. Premie no fim.` : 'Todas as categorias marcadas.'}</span></div>`
+      : '';
+    return `${topo}${premiar}${anunciadas ? '' : '<p class="tm-aviso">O placar começa quando o primeiro vencedor for marcado. Por enquanto, quem já votou:</p>'}<ol class="bl-placar">${linhas}</ol>`;
   }
   async function votarNoBolao(i, j) {
     const e = BOL.estado;
@@ -2026,6 +2050,34 @@
       if (/fechou/.test(err.message)) carregarBolao();
       else bolaoMudou();
     }
+  }
+  // o admin premia o 1º lugar (pontos, depois acertos); empatado nos dois, ele escolhe quem
+  function premiarCampeao() {
+    const e = BOL.estado;
+    if (!e) return;
+    const rk = bolaoRanking(e);
+    if (!rk.length || !rk[0].pts) return toast('Ninguém fez ponto ainda.');
+    const topo = rk.filter((x) => x.pos === 1);
+    const anunciadas = Object.keys(e.venc).length;
+    const falta = anunciadas < e.cats.length ? `<p>Atenção: ainda faltam <b>${e.cats.length - anunciadas}</b> categorias sem vencedor marcado.</p>` : '';
+    const premio = '<p>O prêmio é para sempre: moldura na foto, borda no miniperfil e o título "Verdadeiro Gaymer: JOGOU TODOS!!!". A pessoa pode esconder cada um nas Configurações → Visual do perfil.</p>';
+    fecharBolao(); // a confirmação aparece por baixo da janela do bolão
+    if (topo.length === 1) {
+      const x = topo[0];
+      return abrirModal({
+        titulo: 'Premiar o campeão?',
+        ok: 'Premiar',
+        corpo: `<p><b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b> está em 1º lugar, com <b>${x.pts} pontos</b> (${x.ac} acertos).</p>${premio}${falta}`,
+        aoConfirmar: () => api('bolao-premiar', { pid: x.pid }),
+      });
+    }
+    abrirModal({
+      titulo: 'Empate no 1º lugar',
+      ok: 'Premiar',
+      corpo: `<p>${topo.length} pessoas empataram com <b>${topo[0].pts} pontos</b> e <b>${topo[0].ac} acertos</b>. O prêmio é só para uma: escolha quem ganha.</p>
+        <div class="bl-empate">${topo.map((x, i) => `<label class="check"><input type="radio" name="campeao" value="${esc(x.pid)}"${i ? '' : ' checked'}> <b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b></label>`).join('')}</div>${premio}${falta}`,
+      aoConfirmar: (fd) => api('bolao-premiar', { pid: String(fd.get('campeao') || '') }),
+    });
   }
   async function marcarVencedor(alvo) {
     const [i, j] = alvo.split(':');
@@ -2077,6 +2129,13 @@
   // a mensagem que aparece no canal quando um admin marca um vencedor
   function bolaoMsgHtml(m, cls, attrs, acoes, d) {
     const b = m.bolao;
+    if (b.campeao) {
+      return `<div class="msg boas-vindas jogo-mes bolao-msg bolao-campeao${cls}" ${attrs}><img class="bm-moldura" src="/premios/tga-moldura.webp" alt="" aria-hidden="true">
+        <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">Campeão do bolão da The Game Awards 2026 · ${b.pts} pontos (${b.ac} de ${b.de} categorias)</small>
+          <span class="jm-jogo" style="color:${esc(corNoBolao(b.campeao))}">👑 ${esc(nomeNoBolao(b.campeao))}</span></div>
+          <div class="bm-quem">Ganhou para sempre a moldura, a borda e o título <b>Verdadeiro Gaymer: JOGOU TODOS!!!</b>${b.campeao === S.myPid ? ' 🎉 Dá para escolher o que aparece em Configurações → Visual do perfil.' : ''}</div>
+          <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+    }
     const quem = (b.acertaram || []).map((p) => `<b style="color:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</b>`).join(', ');
     const eu = (b.acertaram || []).includes(S.myPid);
     return `<div class="msg boas-vindas jogo-mes bolao-msg${cls}" ${attrs}><span class="bm-trofeu" aria-hidden="true">🏆</span>
@@ -2086,6 +2145,17 @@
         <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
   }
   $('#bolaoBtn').addEventListener('click', () => abrirBolao());
+  document.addEventListener('change', async (e) => {
+    const c = e.target.closest?.('[data-tga-mostrar]');
+    if (!c) return;
+    c.disabled = true;
+    try {
+      const r = await api('bolao-premio-mostrar', { [c.dataset.tgaMostrar]: c.checked });
+      if (S.tga) S.tga.mostrar = r.mostrar;
+      c.dispatchEvent(new Event('input', { bubbles: true })); // a prévia do cartão nas Configurações
+    } catch (err) { c.checked = !c.checked; toast(err.message); }
+    c.disabled = false;
+  });
 
   // ----- Prévia de links: título, descrição e imagem do primeiro link (o servidor busca) -----
   const PV = { cache: new Map(), timer: null, semImagem: new Set() };
@@ -2890,7 +2960,7 @@
     el.classList.toggle('pc-claro', tema.cls.includes('pc-claro'));
     el.classList.toggle('pc-escuro', tema.cls.includes('pc-escuro'));
     el.classList.toggle('pc-off', !u);
-    el.classList.toggle('pc-campeao', campeaoDoTermo(pidCartao));
+    bordaDoCartao(el, pidCartao);
     el.style.background = fundoDoCartao(pidCartao, estCartao);
     posicionarMenuMembro();
     if (focoAntes) (el.querySelector(`[data-mm="${CSS.escape(focoAntes)}"]`) || el.querySelector('button'))?.focus();
@@ -8921,8 +8991,8 @@
     const fundoFaixa = e.cartao ? `background:linear-gradient(135deg, ${esc(e.cartao[0])}, ${esc(e.cartao[1])})` : `background:linear-gradient(135deg, ${esc(cor)}, color-mix(in srgb, ${esc(cor)} 45%, #1b2433))`;
     return `<div class="pc${previa ? ' pc-previa' : ''}">
       <div class="pc-faixa" style="${fundoFaixa}">${faixa}</div>
-      <div class="pc-av${MOLDURAS[e.moldura] || campeaoDoTermo(pid) ? ' pc-com-moldura' : ''}">${avatar({ pid, name: nome, color: cor }, `pc-avatar${online ? ' dotted' : ''}`, { estilo: e, animar: true })}${campeaoDoTermo(pid) ? molduraDoCampeaoHtml() : molduraHtml(e.moldura, 'pc-moldura', true)}</div>
-      <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}${previa ? '' : premiosDoTermoHtml(pid)}</div>
+      <div class="pc-av${temMolduraNoCartao(pid, e) ? ' pc-com-moldura' : ''}">${avatar({ pid, name: nome, color: cor }, `pc-avatar${online ? ' dotted' : ''}`, { estilo: e, animar: true })}${molduraDoCartao(pid, e)}</div>
+      <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}${premioTga(pid, 'titulo') ? tituloTgaHtml() : ''}${previa ? '' : premiosDoTermoHtml(pid)}</div>
     </div>`;
   }
 
@@ -9060,6 +9130,9 @@
           ${e.fd ? `<input type="hidden" name="estFdAjuste" value="${esc(JSON.stringify(ajusteValido(at.fdAjuste)))}">${controlesDoAjuste(at.fdAjuste)}` : ''}</div>
         <div class="vis-bloco"><b>Cores do cartão</b><label class="av-op"><input type="checkbox" name="estCartaoLigar"${at.cartao ? ' checked' : ''}> Usar cores próprias (degradê de cima para baixo)</label>
           <div class="vis-cores" id="visCartao"><label><input type="color" name="estCartao1" value="${esc(at.cartao?.[0] || '#3b2a6b')}"> Em cima</label><label><input type="color" name="estCartao2" value="${esc(at.cartao?.[1] || '#16324f')}"> Embaixo</label></div></div>
+        ${S.tga?.campeao === S.myPid ? `<div class="vis-bloco vis-tga"><b>👑 Prêmio de campeão do bolão da TGA 2026</b>
+          <p class="cfg-dica">É seu para sempre. Escolha o que aparece no seu miniperfil (todo mundo vê na hora). Ligado, ele fica no lugar da moldura e da borda que você escolher${campeaoDoTermo(S.myPid) ? ' e do prêmio do Termo' : ''}.</p>
+          ${[['moldura', 'Moldura de campeão na foto'], ['borda', 'Borda de campeão no miniperfil'], ['titulo', 'Título "Verdadeiro Gaymer: JOGOU TODOS!!!"']].map(([k, t]) => `<label class="check"><input type="checkbox" data-tga-mostrar="${k}"${S.tga.mostrar?.[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}</div>` : ''}
         <div class="vis-bloco"><b>Moldura do avatar</b>${campeaoDoTermo(S.myPid) ? '<p class="cfg-dica">🏆 Você é o campeão do Termo do mês passado: até o fim deste mês, seu miniperfil usa a moldura e a borda exclusivas do campeão. A moldura que você escolher aqui volta depois.</p>' : ''}<div class="vis-grade vis-molduras">${radio('estMoldura', '', !at.moldura, '<span class="vis-sem">Nenhuma</span>', 'Sem moldura')}${Object.entries(MOLDURAS).map(([id, m]) => radio('estMoldura', id, at.moldura === id, `<span class="vis-mold"><i></i>${molduraHtml(id, 'vis-mold-img')}</span><small>${esc(m.nome)}</small>`, m.nome)).join('')}</div></div>
         <button type="button" class="btn sm ghost" id="visPadrao">Voltar o nome ao padrão</button>
         <input type="file" id="visArquivo" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -9082,7 +9155,8 @@
       const sub = st ? textoDoStatus(st) : 'Online';
       const tema = temaDoCartao(est);
       const caixa = $('#visCartaoPrevia');
-      caixa.className = `${tema.cls}${campeaoDoTermo(S.myPid) ? ' pc-campeao' : ''}`.trim();
+      caixa.className = tema.cls;
+      bordaDoCartao(caixa, S.myPid);
       caixa.style.background = fundoDoCartao(S.myPid, est);
       caixa.innerHTML = camadaDoFundo(S.myPid, est) + cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
       caixa.classList.toggle('aj-arrastavel', !!est.fd);
@@ -9589,6 +9663,7 @@
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
+      { t: 'Prêmio do bolão da TGA: o 1º lugar ganha para sempre uma moldura, uma borda no miniperfil e o título "Verdadeiro Gaymer: JOGOU TODOS!!!". O campeão escolhe o que aparece em Configurações → Visual do perfil.' },
       { t: 'Bolão da The Game Awards 2026: no canal #tga-2026, escolha quem vai ganhar em cada uma das 30 categorias até as 21h25 de hoje. Os votos são abertos, e o placar sai ao vivo durante o show (o Jogo do Ano vale 5 pontos).' },
       { t: 'Enquadrar o fundo: no fundo do cartão e no fundo da tela, arraste a imagem na prévia para escolher a parte que aparece, use o zoom, ou escolha "Mostrar inteira" para não cortar nada.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
@@ -9961,7 +10036,9 @@
   function onSettings(m) {
     S.serverName = m.serverName;
     S.termo = m.termo || null;
+    S.tga = m.tga || null;
     S.locked = !!m.locked;
+    renderBolao();
     aplicarFesta(m.festa, true);
     document.title = MARCA;
     renderTudo();
