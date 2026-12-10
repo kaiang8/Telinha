@@ -2384,26 +2384,64 @@ html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: n
 /* >>> Prêmio do campeão do bolão da TGA 2026 (para sempre; o campeão liga e desliga cada parte) */
 /* moldura: a imagem tem 320 px e o furo da foto ocupa 176 px no centro; aqui ela fica com 160 px,
    então o furo (88 px) cai em cima da foto de 84 px do cartão */
-.mf-tga { left: -38px; top: -38px; width: 160px; height: 160px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
-.mf-tga img { width: 100%; height: 100%; display: block; }
+.mf-tga { left: -38px; top: -38px; width: 160px; height: 160px; }
+.mf-tga img { width: 100%; height: 100%; display: block; animation: tgPulso 3.2s ease-in-out infinite alternate; }
+@keyframes tgPulso { from { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)) drop-shadow(0 0 0 rgba(255, 210, 80, 0)); }
+  to { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)) drop-shadow(0 0 7px rgba(255, 210, 80, .85)); } }
+/* faixa de luz que atravessa só a parte desenhada (a própria imagem serve de máscara) */
+.tg-luz { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .9) 50%, transparent 62%) no-repeat; background-size: 260% 100%;
+  animation: tgLuz 4.6s ease-in-out infinite; }
+.mf-tga .tg-luz { -webkit-mask: url("premios/tga-moldura.webp") center / 100% 100%; mask: url("premios/tga-moldura.webp") center / 100% 100%; }
+@keyframes tgLuz { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
+/* estrelinhas de 4 pontas que piscam */
+.tg-est { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle, #fff 0 22%, #ffe27a 45%, transparent 72%);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: tgPisca 4.2s ease-in-out infinite; opacity: 0; }
+@keyframes tgPisca { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 12% { opacity: 1; transform: scale(1.15) rotate(45deg); } 26% { opacity: 0; transform: scale(.4) rotate(90deg); } }
 /* borda: a imagem é cortada em 9 pedaços (cantos com enfeites ficam do tamanho certo, as barras esticam),
-   e a barra colorida fica centrada na beirada do cartão */
+   e a barra colorida fica centrada na beirada do cartão. Fica atrás da moldura e da foto (z 2 e 3). */
 .menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga { border-color: transparent; }
 .vis-previa #visCartaoPrevia.pc-tga { position: relative; }
-.menu-membro.pc-tga::before, .vis-previa #visCartaoPrevia.pc-tga::before {
-  content: ""; position: absolute; top: -15px; right: -10px; bottom: -9px; left: -7px; pointer-events: none; z-index: 6;
+:is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::before, :is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::after {
+  content: ""; position: absolute; top: -15px; right: -10px; bottom: -9px; left: -7px; pointer-events: none; z-index: 1;
   border-style: solid; border-width: 40px 65px 50px 65px; border-color: transparent;
   border-image: url("premios/tga-borda.webp") 80 130 100 130 stretch;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .25));
 }
+/* embaixo: o brilho em volta troca de cor devagar, passando pelo arco-íris */
+:is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::before { animation: tgAura 6s linear infinite; }
+@keyframes tgAura {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 80, 80, .75)); } 20% { filter: drop-shadow(0 0 5px rgba(255, 190, 60, .8)); }
+  40% { filter: drop-shadow(0 0 5px rgba(90, 220, 110, .75)); } 60% { filter: drop-shadow(0 0 5px rgba(70, 170, 255, .8)); }
+  80% { filter: drop-shadow(0 0 5px rgba(180, 110, 255, .8)); } }
+/* em cima: a mesma borda, mais clara, aparecendo só numa faixa de luz que corre na diagonal */
+:is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::after { filter: brightness(1.7) saturate(1.2);
+  -webkit-mask: linear-gradient(120deg, transparent 42%, #000 50%, transparent 58%) no-repeat; mask: linear-gradient(120deg, transparent 42%, #000 50%, transparent 58%) no-repeat;
+  -webkit-mask-size: 300% 300%; mask-size: 300% 300%; animation: tgCorre 5s ease-in-out infinite; }
+@keyframes tgCorre { 0% { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; } 60%, 100% { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 /* título: a faixa tem a placa escura no meio, e o texto vai dentro dela */
 .pc-tga-titulo { position: relative; width: 100%; max-width: 276px; aspect-ratio: 552 / 208; margin: 2px 0 0;
   background: url("premios/tga-titulo.webp") center / contain no-repeat; }
+.pc-tga-titulo .tg-luz { -webkit-mask: url("premios/tga-titulo.webp") center / contain no-repeat; mask: url("premios/tga-titulo.webp") center / contain no-repeat; animation-delay: 1.8s; }
+.pc-tga-titulo .tg-est { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
 .pc-tga-titulo > span { position: absolute; left: 17%; right: 17%; top: 45.5%; height: 27.5%; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; text-align: center; line-height: 1.05; white-space: nowrap; }
-.pc-tga-titulo small { font-size: 9.5px; font-weight: 700; color: #ffe27a; letter-spacing: .02em; }
+  align-items: center; justify-content: center; text-align: center; line-height: 1.05; white-space: nowrap; z-index: 1; }
+.pc-tga-titulo small { font-size: 9.5px; font-weight: 700; color: #ffe27a; letter-spacing: .02em; text-shadow: 0 0 6px rgba(255, 210, 80, .5); }
 .pc-tga-titulo b { font-size: 11.5px; font-weight: 900; letter-spacing: .03em;
-  background: linear-gradient(90deg, #ff5a5a, #ffb13b, #ffe65a, #5ee26a, #4fb3ff, #b27bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  background: linear-gradient(90deg, #ff5a5a, #ffb13b, #ffe65a, #5ee26a, #4fb3ff, #b27bff, #ff5a5a); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tgArco 4s linear infinite; }
+@keyframes tgArco { to { background-position: -200% 0; } }
+/* parado no modo leve, para quem pede menos movimento e com a janela fora de foco */
+body.leve :is(.mf-tga img, .tg-luz, .tg-est, .pc-tga-titulo b),
+body.leve :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::before, body.leve :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { animation: none; }
+body.leve .tg-luz, body.leve .tg-est, body.leve :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.mf-tga img, .tg-luz, .tg-est, .pc-tga-titulo b), :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::before, :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { animation: none; }
+  .tg-luz, .tg-est, :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { display: none; }
+}
+body.sem-foco :is(.mf-tga img, .tg-luz, .tg-est, .pc-tga-titulo b), body.sem-foco :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::before,
+body.sem-foco :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { animation-play-state: paused; }
 .vis-tga { border: 1px solid #e6b422; border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, #e6b422 10%, transparent); }
 .vis-tga .check { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .bl-campeao { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e6b422;

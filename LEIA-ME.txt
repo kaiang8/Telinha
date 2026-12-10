@@ -753,7 +753,8 @@ CHAT
     O 1º lugar é quem fez mais pontos; empatou, quem acertou mais
     categorias; se ainda empatar, o admin escolhe entre os empatados. O
     campeão ganha uma moldura na foto, uma borda no miniperfil e o título
-    "Verdadeiro Gaymer: JOGOU TODOS!!!" (artes em public/premios/), e
+    "Verdadeiro Gaymer: JOGOU TODOS!!!" (artes em public/premios/, com
+    brilho, estrelinhas e cores animados em código; param no modo leve), e
     escolhe o que aparece em Configurações → Visual do perfil. Ligados,
     eles ficam no lugar da moldura e da borda escolhidas e do prêmio do
     Termo. O admin pode premiar de novo (se errou) e o prêmio passa para

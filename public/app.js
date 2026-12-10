@@ -1584,8 +1584,9 @@
   // Prêmio do campeão do bolão da TGA 2026 (para sempre): moldura, borda do miniperfil e título.
   // O campeão liga e desliga cada um; ligado, vale mais que o prêmio do Termo e que a moldura escolhida.
   const premioTga = (pid, item) => !!pid && S.tga?.campeao === pid && S.tga?.mostrar?.[item] !== false;
-  const molduraTgaHtml = () => '<span class="pc-moldura mf-tga" aria-hidden="true"><img src="/premios/tga-moldura.webp" alt="" draggable="false"></span>';
-  const tituloTgaHtml = () => `<div class="pc-tga-titulo" title="Campeão do bolão da The Game Awards 2026"><span><small>Verdadeiro Gaymer:</small><b>JOGOU TODOS!!!</b></span></div>`;
+  // animada em código por cima da mesma imagem: brilho de luz passando no ouro, estrelinhas piscando e um leve pulsar
+  const molduraTgaHtml = () => '<span class="pc-moldura mf-tga" aria-hidden="true"><img src="/premios/tga-moldura.webp" alt="" draggable="false"><i class="tg-luz"></i><i class="tg-est" style="left:111px;top:22px;animation-delay:0s"></i><i class="tg-est" style="left:25px;top:48px;animation-delay:0.7s"></i><i class="tg-est" style="left:140px;top:99px;animation-delay:1.4s"></i><i class="tg-est" style="left:49px;top:139px;animation-delay:2.1s"></i><i class="tg-est" style="left:65px;top:10px;animation-delay:2.8s"></i><i class="tg-est" style="left:22px;top:101px;animation-delay:3.5s"></i></span>';
+  const tituloTgaHtml = () => `<div class="pc-tga-titulo" title="Campeão do bolão da The Game Awards 2026"><i class="tg-luz"></i><i class="tg-est" style="left:50%;top:4%"></i><i class="tg-est" style="left:9%;top:58%;animation-delay:1.1s"></i><i class="tg-est" style="left:91%;top:58%;animation-delay:2.2s"></i><span><small>Verdadeiro Gaymer:</small><b>JOGOU TODOS!!!</b></span></div>`;
   function molduraDoCartao(pid, e) {
     if (premioTga(pid, 'moldura')) return molduraTgaHtml();
     if (campeaoDoTermo(pid)) return molduraDoCampeaoHtml();
