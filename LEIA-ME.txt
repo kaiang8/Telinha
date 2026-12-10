@@ -753,9 +753,13 @@ CHAT
     O 1º lugar é quem fez mais pontos; empatou, quem acertou mais
     categorias; se ainda empatar, o admin escolhe entre os empatados. O
     campeão ganha uma moldura na foto, uma borda no miniperfil e o título
-    "Verdadeiro Gaymer: JOGOU TODOS!!!" (artes em public/premios/, com
-    brilho, estrelinhas e cores animados em código; param no modo leve), e
-    escolhe o que aparece em Configurações → Visual do perfil. Ligados,
+    "Verdadeiro Gaymer: JOGOU TODOS!!!" (artes em public/premios/). Tudo
+    animado: na moldura, os controles vibram, o troféu do "1" pula, os
+    raios atrás dele giram e a bandeira ondula (cada peça é uma camada
+    recortada da arte, tga-m-*.webp); na borda, as cores giram em volta
+    do cartão como LED RGB; no título, os raios atrás da coroa giram e o
+    "JOGOU TODOS!!!" grita em RGB. No modo leve fica tudo parado. O
+    campeão escolhe o que aparece em Configurações → Visual do perfil. Ligados,
     eles ficam no lugar da moldura e da borda escolhidas e do prêmio do
     Termo. O admin pode premiar de novo (se errou) e o prêmio passa para
     a pessoa nova.

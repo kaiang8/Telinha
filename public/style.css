@@ -2382,66 +2382,107 @@ html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: n
 /* <<< Bolão */
 
 /* >>> Prêmio do campeão do bolão da TGA 2026 (para sempre; o campeão liga e desliga cada parte) */
-/* moldura: a imagem tem 320 px e o furo da foto ocupa 176 px no centro; aqui ela fica com 160 px,
-   então o furo (88 px) cai em cima da foto de 84 px do cartão */
+/* moldura: as imagens têm 320 px e o furo da foto ocupa 176 px no centro; aqui ficam com 160 px,
+   então o furo (88 px) cai em cima da foto de 84 px do cartão. Cada camada é do mesmo tamanho,
+   uma em cima da outra, e gira/pula em volta do próprio centro (os % abaixo). */
 .mf-tga { left: -38px; top: -38px; width: 160px; height: 160px; }
-.mf-tga img { width: 100%; height: 100%; display: block; animation: tgPulso 3.2s ease-in-out infinite alternate; }
+.mf-tga img, .tg-anim, .tg-bandeira, .tg-bandeira i { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tg-anim { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); animation: tgPulso 3.2s ease-in-out infinite alternate; }
+.mf-tga .tg-estatica { display: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
 @keyframes tgPulso { from { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)) drop-shadow(0 0 0 rgba(255, 210, 80, 0)); }
-  to { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)) drop-shadow(0 0 7px rgba(255, 210, 80, .85)); } }
+  to { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)) drop-shadow(0 0 6px rgba(255, 210, 80, .8)); } }
+/* raios dourados girando (atrás do troféu do "1" e atrás da coroa do título) */
+.tg-raios-caixa { position: absolute; pointer-events: none; }
+.tg-raios { position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 236, 150, .95) 0deg 5deg, rgba(255, 196, 50, .55) 8deg, rgba(255, 190, 40, 0) 14deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, rgba(0, 0, 0, .8) 38%, transparent 70%); mask: radial-gradient(circle, #000 12%, rgba(0, 0, 0, .8) 38%, transparent 70%);
+  animation: tgRaios 10s linear infinite; }
+@keyframes tgRaios { to { transform: rotate(360deg); } }
+.tg-raios-trofeu { left: 92px; top: -3px; width: 74px; height: 74px; }
+/* troféu do "1": agacha, pula girando um pouco e cai balançando (a base é o ponto de apoio) */
+.tg-trofeu { transform-origin: 79.2% 36.4%; animation: tgPulo 2.6s ease-in-out infinite; }
+@keyframes tgPulo {
+  0%, 38%, 100% { transform: none; }
+  46% { transform: scale(1.07, .9); }
+  56% { transform: translateY(-3.2%) rotate(-7deg) scale(.96, 1.07); }
+  66% { transform: translateY(0) rotate(5deg) scale(1.06, .94); }
+  74% { transform: rotate(-3deg); } 82% { transform: rotate(1.5deg); } 90% { transform: none; } }
+/* controles: vibram de vez em quando, como quando o jogo treme (um pouco maiores para cobrir o desenho de baixo) */
+.tg-ctrl { animation: tgVibra 3s linear infinite; }
+.tg-ctrl1 { transform-origin: 12.8% 55.5%; }
+.tg-ctrl2 { transform-origin: 86% 61.6%; animation-delay: -1.5s; }
+@keyframes tgVibra {
+  0%, 55%, 100% { transform: scale(1.07); }
+  58% { transform: scale(1.09) rotate(-6deg); } 61% { transform: scale(1.09) rotate(6deg); }
+  64% { transform: scale(1.09) rotate(-5deg); } 67% { transform: scale(1.09) rotate(5deg); }
+  70% { transform: scale(1.08) rotate(-3deg); } 73% { transform: scale(1.08) rotate(3deg); } 77% { transform: scale(1.07) rotate(0); } }
+/* bandeira: em faixas verticais que sobem e descem com um atraso uma da outra = onda andando com o vento */
+.tg-bandeira i { background: url("premios/tga-m-bandeira.webp") center / 100% 100% no-repeat; animation: tgOnda 1.5s ease-in-out infinite alternate; }
+@keyframes tgOnda { from { translate: 0 calc(var(--a) * -1); } to { translate: 0 var(--a); } }
 /* faixa de luz que atravessa só a parte desenhada (a própria imagem serve de máscara) */
 .tg-luz { position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 38%, rgba(255, 255, 255, .9) 50%, transparent 62%) no-repeat; background-size: 260% 100%;
+  background: linear-gradient(110deg, transparent 44%, rgba(255, 255, 255, .6) 50%, transparent 56%) no-repeat; background-size: 260% 100%;
   animation: tgLuz 4.6s ease-in-out infinite; }
-.mf-tga .tg-luz { -webkit-mask: url("premios/tga-moldura.webp") center / 100% 100%; mask: url("premios/tga-moldura.webp") center / 100% 100%; }
+.mf-tga .tg-luz { -webkit-mask: url("premios/tga-m-base.webp") center / 100% 100%; mask: url("premios/tga-m-base.webp") center / 100% 100%; }
 @keyframes tgLuz { 0% { background-position: 130% 0; } 55%, 100% { background-position: -30% 0; } }
 /* estrelinhas de 4 pontas que piscam */
-.tg-est { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; z-index: 1;
+.tg-est { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; pointer-events: none; z-index: 3;
   background: radial-gradient(circle, #fff 0 22%, #ffe27a 45%, transparent 72%);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
   animation: tgPisca 4.2s ease-in-out infinite; opacity: 0; }
 @keyframes tgPisca { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 12% { opacity: 1; transform: scale(1.15) rotate(45deg); } 26% { opacity: 0; transform: scale(.4) rotate(90deg); } }
-/* borda: a imagem é cortada em 9 pedaços (cantos com enfeites ficam do tamanho certo, as barras esticam),
-   e a barra colorida fica centrada na beirada do cartão. Fica atrás da moldura e da foto (z 2 e 3). */
+/* borda do miniperfil: cores girando como LED RGB (gradiente cônico) por baixo do brilho e da sombra
+   da barra desenhada (que entra em cinza, só com a luz), e os enfeites dos cantos por cima. Fica atrás
+   da moldura e da foto (z 2 e 3). A barra desenhada fica centrada na beirada do cartão. */
 .menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga { border-color: transparent; }
 .vis-previa #visCartaoPrevia.pc-tga { position: relative; }
-:is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::before, :is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::after {
-  content: ""; position: absolute; top: -15px; right: -10px; bottom: -9px; left: -7px; pointer-events: none; z-index: 1;
-  border-style: solid; border-width: 40px 65px 50px 65px; border-color: transparent;
-  border-image: url("premios/tga-borda.webp") 80 130 100 130 stretch;
-}
-/* embaixo: o brilho em volta troca de cor devagar, passando pelo arco-íris */
-:is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::before { animation: tgAura 6s linear infinite; }
-@keyframes tgAura {
-  0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 80, 80, .75)); } 20% { filter: drop-shadow(0 0 5px rgba(255, 190, 60, .8)); }
-  40% { filter: drop-shadow(0 0 5px rgba(90, 220, 110, .75)); } 60% { filter: drop-shadow(0 0 5px rgba(70, 170, 255, .8)); }
-  80% { filter: drop-shadow(0 0 5px rgba(180, 110, 255, .8)); } }
-/* em cima: a mesma borda, mais clara, aparecendo só numa faixa de luz que corre na diagonal */
-:is(.menu-membro.pc-tga, .vis-previa #visCartaoPrevia.pc-tga)::after { filter: brightness(1.7) saturate(1.2);
+@property --tg-giro { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+.tga-borda { position: absolute; top: -15px; right: -10px; bottom: -9px; left: -7px; pointer-events: none; z-index: 1; animation: tgGiro 3.2s linear infinite; }
+@keyframes tgGiro { to { --tg-giro: 360deg; } }
+.tga-borda > * { position: absolute; inset: 0; display: block; }
+.tb-barra, .tb-enfeites, .tb-luz { border-style: solid; border-width: 40px 65px 50px 65px; border-color: transparent; }
+.tb-barra { border-image: url("premios/tga-borda-barra.webp") 80 130 100 130 stretch; mix-blend-mode: luminosity; }
+.tb-enfeites { border-image: url("premios/tga-borda-enfeites.webp") 80 130 100 130 stretch; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+.tb-cor, .tb-brilho > i { inset: 12.5px 7.25px 5.5px 4px; padding: 6px; border-radius: 17px;
+  background: conic-gradient(from var(--tg-giro), #ff1f4b, #ff8a00, #ffe600, #36f05a, #00d5ff, #2f6bff, #b14bff, #ff1f4b);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.tb-brilho { filter: blur(6px); opacity: .8; }
+.tb-brilho > i { position: absolute; display: block; padding: 8px; }
+/* reflexo correndo na diagonal (a borda inteira, mais clara, só numa faixa de luz) */
+.tb-luz { border-image: url("premios/tga-borda.webp") 80 130 100 130 stretch; filter: brightness(1.7) saturate(1.2);
   -webkit-mask: linear-gradient(120deg, transparent 42%, #000 50%, transparent 58%) no-repeat; mask: linear-gradient(120deg, transparent 42%, #000 50%, transparent 58%) no-repeat;
   -webkit-mask-size: 300% 300%; mask-size: 300% 300%; animation: tgCorre 5s ease-in-out infinite; }
 @keyframes tgCorre { 0% { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; } 60%, 100% { -webkit-mask-position: 0 0; mask-position: 0 0; } }
-/* título: a faixa tem a placa escura no meio, e o texto vai dentro dela */
-.pc-tga-titulo { position: relative; width: 100%; max-width: 276px; aspect-ratio: 552 / 208; margin: 2px 0 0;
-  background: url("premios/tga-titulo.webp") center / contain no-repeat; }
-.pc-tga-titulo .tg-luz { -webkit-mask: url("premios/tga-titulo.webp") center / contain no-repeat; mask: url("premios/tga-titulo.webp") center / contain no-repeat; animation-delay: 1.8s; }
+/* título: raios atrás da coroa, a faixa (sem os raios desenhados) e o texto dentro da placa escura */
+.pc-tga-titulo { position: relative; isolation: isolate; width: 100%; max-width: 276px; aspect-ratio: 552 / 208; margin: 2px 0 0; }
+.pc-tga-titulo .tg-faixa { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.tg-raios-coroa { left: 51.1%; top: 24.3%; width: 66%; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(.42); z-index: 0; }
+.pc-tga-titulo .tg-luz { z-index: 2; -webkit-mask: url("premios/tga-titulo-base.webp") center / contain no-repeat; mask: url("premios/tga-titulo-base.webp") center / contain no-repeat; animation-delay: 1.8s; }
 .pc-tga-titulo .tg-est { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
-.pc-tga-titulo > span { position: absolute; left: 17%; right: 17%; top: 45.5%; height: 27.5%; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; text-align: center; line-height: 1.05; white-space: nowrap; z-index: 1; }
-.pc-tga-titulo small { font-size: 9.5px; font-weight: 700; color: #ffe27a; letter-spacing: .02em; text-shadow: 0 0 6px rgba(255, 210, 80, .5); }
-.pc-tga-titulo b { font-size: 11.5px; font-weight: 900; letter-spacing: .03em;
-  background: linear-gradient(90deg, #ff5a5a, #ffb13b, #ffe65a, #5ee26a, #4fb3ff, #b27bff, #ff5a5a); background-size: 200% 100%;
-  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tgArco 4s linear infinite; }
+.tg-texto { position: absolute; left: 17%; right: 17%; top: 45.5%; height: 27.5%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; line-height: 1.05; white-space: nowrap; z-index: 3; }
+.tg-texto small { font-size: 9.5px; font-weight: 700; color: #ffe27a; letter-spacing: .02em; text-shadow: 0 0 6px rgba(255, 210, 80, .5); }
+/* "JOGOU TODOS!!!": RGB correndo rápido e, de tempos em tempos, um grito (cresce e treme) */
+.tg-texto b { display: inline-block; font-size: 11.5px; font-weight: 900; letter-spacing: .03em;
+  background: linear-gradient(90deg, #ff1f4b, #ff8a00, #ffe600, #36f05a, #00d5ff, #2f6bff, #b14bff, #ff1f4b); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .35));
+  animation: tgArco 1.6s linear infinite, tgGrito 3s ease-out infinite; }
 @keyframes tgArco { to { background-position: -200% 0; } }
+@keyframes tgGrito {
+  0%, 58%, 100% { transform: none; }
+  62% { transform: scale(1.32) rotate(-3deg); } 65% { transform: scale(1.26) rotate(3deg) translateX(1px); }
+  68% { transform: scale(1.3) rotate(-2.5deg) translateX(-1px); } 71% { transform: scale(1.24) rotate(2deg); }
+  74% { transform: scale(1.27) rotate(-1.5deg); } 80% { transform: scale(1.1) rotate(0); } 88% { transform: none; } }
 /* parado no modo leve, para quem pede menos movimento e com a janela fora de foco */
-body.leve :is(.mf-tga img, .tg-luz, .tg-est, .pc-tga-titulo b),
-body.leve :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::before, body.leve :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { animation: none; }
-body.leve .tg-luz, body.leve .tg-est, body.leve :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { display: none; }
+body.leve :is(.tg-anim, .tg-anim *, .tg-luz, .tg-est, .tg-texto b, .tg-raios, .tga-borda) { animation: none; }
+body.leve .mf-tga .tg-anim, body.leve :is(.tg-luz, .tg-est, .tb-luz) { display: none; }
+body.leve .mf-tga .tg-estatica { display: block; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.mf-tga img, .tg-luz, .tg-est, .pc-tga-titulo b), :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::before, :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { animation: none; }
-  .tg-luz, .tg-est, :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { display: none; }
+  :is(.tg-anim, .tg-anim *, .tg-luz, .tg-est, .tg-texto b, .tg-raios, .tga-borda) { animation: none; }
+  .mf-tga .tg-anim, .tg-luz, .tg-est, .tb-luz { display: none; }
+  .mf-tga .tg-estatica { display: block; }
 }
-body.sem-foco :is(.mf-tga img, .tg-luz, .tg-est, .pc-tga-titulo b), body.sem-foco :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::before,
-body.sem-foco :is(.menu-membro.pc-tga, #visCartaoPrevia.pc-tga)::after { animation-play-state: paused; }
+body.sem-foco :is(.tg-anim, .tg-anim *, .tg-luz, .tg-est, .tg-texto b, .tg-raios, .tga-borda, .tb-luz) { animation-play-state: paused; }
 .vis-tga { border: 1px solid #e6b422; border-radius: 12px; padding: 10px 12px; background: color-mix(in srgb, #e6b422 10%, transparent); }
 .vis-tga .check { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .bl-campeao { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid #e6b422;

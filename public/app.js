@@ -1584,9 +1584,35 @@
   // Prêmio do campeão do bolão da TGA 2026 (para sempre): moldura, borda do miniperfil e título.
   // O campeão liga e desliga cada um; ligado, vale mais que o prêmio do Termo e que a moldura escolhida.
   const premioTga = (pid, item) => !!pid && S.tga?.campeao === pid && S.tga?.mostrar?.[item] !== false;
-  // animada em código por cima da mesma imagem: brilho de luz passando no ouro, estrelinhas piscando e um leve pulsar
-  const molduraTgaHtml = () => '<span class="pc-moldura mf-tga" aria-hidden="true"><img src="/premios/tga-moldura.webp" alt="" draggable="false"><i class="tg-luz"></i><i class="tg-est" style="left:111px;top:22px;animation-delay:0s"></i><i class="tg-est" style="left:25px;top:48px;animation-delay:0.7s"></i><i class="tg-est" style="left:140px;top:99px;animation-delay:1.4s"></i><i class="tg-est" style="left:49px;top:139px;animation-delay:2.1s"></i><i class="tg-est" style="left:65px;top:10px;animation-delay:2.8s"></i><i class="tg-est" style="left:22px;top:101px;animation-delay:3.5s"></i></span>';
-  const tituloTgaHtml = () => `<div class="pc-tga-titulo" title="Campeão do bolão da The Game Awards 2026"><i class="tg-luz"></i><i class="tg-est" style="left:50%;top:4%"></i><i class="tg-est" style="left:9%;top:58%;animation-delay:1.1s"></i><i class="tg-est" style="left:91%;top:58%;animation-delay:2.2s"></i><span><small>Verdadeiro Gaymer:</small><b>JOGOU TODOS!!!</b></span></div>`;
+  // Moldura animada em camadas recortadas da arte (todas do mesmo tamanho, uma por cima da outra):
+  // raios girando atrás do "1", o aro, a bandeira ondulando em faixas, os controles vibrando e o troféu
+  // pulando. No modo leve (ou com menos movimento) aparece só a imagem inteira, parada.
+  const FAIXAS_BANDEIRA = 14;
+  const bandeiraHtml = () => Array.from({ length: FAIXAS_BANDEIRA }, (_, i) => {
+    const x0 = 14.5 + (i * 32) / FAIXAS_BANDEIRA;
+    const x1 = x0 + 32 / FAIXAS_BANDEIRA + 0.15; // um tiquinho de sobra para não aparecer fresta entre as faixas
+    const amp = (3.4 * (1 - i / (FAIXAS_BANDEIRA - 1)) ** 1.3).toFixed(2); // a ponta solta (esquerda) balança mais
+    return `<i style="clip-path:inset(0 ${(100 - x1).toFixed(2)}% 0 ${x0.toFixed(2)}%);--a:${amp}px;animation-delay:${(-i * 0.1).toFixed(2)}s"></i>`;
+  }).join('');
+  const ESTRELAS_MOLDURA = [[-62, 66, 0], [-150, 64, 0.7], [18, 63, 1.4], [118, 67, 2.1], [-102, 72, 2.8], [160, 62, 3.5]]
+    .map(([g, r, d]) => `<i class="tg-est" style="left:${Math.round(80 + r * Math.cos((g * Math.PI) / 180))}px;top:${Math.round(80 + r * Math.sin((g * Math.PI) / 180))}px;animation-delay:${d}s"></i>`).join('');
+  const molduraTgaHtml = () => `<span class="pc-moldura mf-tga" aria-hidden="true">
+    <img class="tg-estatica" src="/premios/tga-moldura.webp" alt="" draggable="false">
+    <span class="tg-anim"><span class="tg-raios-caixa tg-raios-trofeu"><i class="tg-raios"></i></span>
+      <img src="/premios/tga-m-base.webp" alt="" draggable="false">
+      <span class="tg-bandeira">${bandeiraHtml()}</span>
+      <img class="tg-ctrl tg-ctrl1" src="/premios/tga-m-ctrl1.webp" alt="" draggable="false">
+      <img class="tg-ctrl tg-ctrl2" src="/premios/tga-m-ctrl2.webp" alt="" draggable="false">
+      <img class="tg-trofeu" src="/premios/tga-m-trofeu.webp" alt="" draggable="false"></span>
+    <i class="tg-luz"></i>${ESTRELAS_MOLDURA}</span>`;
+  // título: raios girando atrás da coroa, luz passando na placa e o "JOGOU TODOS!!!" gritando em RGB
+  const tituloTgaHtml = () => `<div class="pc-tga-titulo" title="Campeão do bolão da The Game Awards 2026">
+    <span class="tg-raios-caixa tg-raios-coroa"><i class="tg-raios"></i></span><img class="tg-faixa" src="/premios/tga-titulo-base.webp" alt="" draggable="false">
+    <i class="tg-luz"></i><i class="tg-est" style="left:9%;top:58%;animation-delay:1.1s"></i><i class="tg-est" style="left:91%;top:58%;animation-delay:2.2s"></i>
+    <span class="tg-texto"><small>Verdadeiro Gaymer:</small><b>JOGOU TODOS!!!</b></span></div>`;
+  // borda: as cores giram em volta do cartão (como LED RGB) por baixo do brilho e da sombra do desenho;
+  // os enfeites dos cantos ficam por cima, parados
+  const bordaTgaHtml = () => '<div class="tga-borda" aria-hidden="true"><span class="tb-brilho"><i></i></span><i class="tb-cor"></i><i class="tb-barra"></i><i class="tb-enfeites"></i><i class="tb-luz"></i></div>';
   function molduraDoCartao(pid, e) {
     if (premioTga(pid, 'moldura')) return molduraTgaHtml();
     if (campeaoDoTermo(pid)) return molduraDoCampeaoHtml();
@@ -2955,7 +2981,7 @@
     }
     const pidCartao = MM.pid || u?.pid || '';
     const estCartao = (pidCartao && S.perfis?.[pidCartao]?.estilo) || null;
-    el.innerHTML = `${camadaDoFundo(pidCartao, estCartao)}${cartaoHtml({ pid: pidCartao, nome, cor, estilo: estCartao, online: !!u, sub: status })}${corpo}`;
+    el.innerHTML = `${camadaDoFundo(pidCartao, estCartao)}${cartaoHtml({ pid: pidCartao, nome, cor, estilo: estCartao, online: !!u, sub: status })}${corpo}${premioTga(pidCartao, 'borda') ? bordaTgaHtml() : ''}`;
     const tema = temaDoCartao(estCartao);
     el.classList.toggle('pc-tema', !!tema.cls);
     el.classList.toggle('pc-claro', tema.cls.includes('pc-claro'));
@@ -9159,7 +9185,7 @@
       caixa.className = tema.cls;
       bordaDoCartao(caixa, S.myPid);
       caixa.style.background = fundoDoCartao(S.myPid, est);
-      caixa.innerHTML = camadaDoFundo(S.myPid, est) + cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
+      caixa.innerHTML = (premioTga(S.myPid, 'borda') ? bordaTgaHtml() : '') + camadaDoFundo(S.myPid, est) + cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
       caixa.classList.toggle('aj-arrastavel', !!est.fd);
       if (est.fd) { caixa.tabIndex = 0; caixa.setAttribute('aria-label', 'Prévia do cartão. Arraste ou use as setas para mudar a parte do fundo que aparece.'); } else { caixa.removeAttribute('tabindex'); caixa.removeAttribute('aria-label'); }
       $('#visMsg').innerHTML = `${avatar({ pid: S.myPid, name: S.myName, color: S.myColor }, '', { estilo: est })}<div><div>${nomeHtml(S.myPid, String(fd.get('nome') || S.myName), String(fd.get('cor') || S.myColor), 'm-name', { estilo: est })} <span class="m-time">agora</span></div><div>Será que alguém lê isso?</div></div>`;
