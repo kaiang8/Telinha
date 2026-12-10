@@ -2317,3 +2317,66 @@ html[data-festa-grupo="chines"] body { background: url("festas/cn/cena.svg") cen
 html[data-festa-grupo="chines"] body::before { height: 42%; -webkit-mask-image: none; mask-image: none; background: url("festas/cn/montanhas.svg") center bottom / cover no-repeat; }
 html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: none; mask-image: none; background: url("festas/cn/ondas.svg") left bottom / auto 100% no-repeat, url("festas/cn/ondas-d.svg") right bottom / auto 100% no-repeat; }
 /* <<< */
+
+/* >>> Bolão da The Game Awards (#tga-2026) */
+.bolao-barra { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--linha);
+  background: linear-gradient(90deg, color-mix(in srgb, #e9b238 16%, transparent), transparent 70%); }
+.bolao-barra[hidden] { display: none; }
+.bb-texto { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 13px; color: var(--suave); }
+.bb-texto strong { display: inline-flex; align-items: center; gap: 6px; color: var(--texto-forte); font-size: 14px; }
+.bb-texto b { color: var(--texto-forte); }
+.bolao-barra svg, .bolao-caixa .tm-topo svg { width: 18px; height: 18px; color: #e9b238; }
+.bolao-barra .btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
+.bolao-barra .btn svg { width: 15px; height: 15px; color: currentColor; }
+.bolao-caixa { width: min(760px, 100%); height: calc(100dvh - 24px); max-height: 900px; overflow: hidden; grid-template-rows: auto auto auto 1fr; }
+.bl-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--suave); }
+.bl-status > span { flex: 1 1 280px; }
+.bl-status b { color: var(--texto-forte); }
+.bl-corpo { overflow-y: auto; min-height: 0; display: grid; gap: 12px; align-content: start; padding: 2px 4px 4px 0; overscroll-behavior: contain; }
+.bl-cat { border: 1px solid var(--linha); border-left: 4px solid var(--cat); border-radius: 14px; padding: 10px 12px 12px; background: var(--campo-1); }
+.bl-cat.principal { border-color: #e9b238; border-left-width: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, #e9b238 35%, transparent); }
+.bl-cat header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.bl-cat h3 { margin: 0; font-size: 15px; color: var(--texto-forte); }
+.bl-pts { font-size: 12px; color: var(--cat); font-weight: 600; }
+.bl-cat.principal .bl-pts { color: #e9b238; }
+.bl-selo { margin-left: auto; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; }
+.bl-selo.falta { color: var(--suave); border: 1px dashed var(--linha-forte); }
+.bl-selo.ok { color: #1f9d55; background: color-mix(in srgb, #2ecc71 16%, transparent); }
+.bl-selo.nao { color: var(--suave); background: var(--hover); }
+.bl-ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.bl-op { display: grid; gap: 4px; align-content: start; padding: 2px; border-radius: 11px; }
+.bl-escolher { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 10px; text-align: left;
+  border: 1px solid var(--linha); border-radius: 10px; background: var(--campo-2); color: var(--texto); font: inherit; font-size: 14px; cursor: pointer;
+  transition: border-color .15s, background-color .15s; }
+.bl-escolher:hover:not(:disabled) { border-color: var(--cat); background: var(--hover); }
+.bl-escolher:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.bl-escolher:disabled { cursor: default; }
+.bl-marca { width: 18px; flex-shrink: 0; text-align: center; font-weight: 700; color: var(--cat); }
+.bl-nome { flex: 1; min-width: 0; }
+.bl-n { flex-shrink: 0; min-width: 22px; padding: 0 6px; border-radius: 99px; background: var(--hover); font-size: 12px; text-align: center; color: var(--suave); }
+.bl-op.meu .bl-escolher { border-color: var(--cat); border-width: 2px; padding: 7px 9px; background: color-mix(in srgb, var(--cat) 14%, var(--campo-2)); color: var(--texto-forte); font-weight: 600; }
+.bl-op.venceu .bl-escolher { border-color: #e9b238; border-width: 2px; padding: 7px 9px; background: color-mix(in srgb, #e9b238 22%, var(--campo-2)); color: var(--texto-forte); font-weight: 700; }
+.bl-op.perdeu { opacity: .55; }
+.bl-quem { display: flex; flex-wrap: wrap; gap: 3px; padding: 0 2px; }
+.bl-quem span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 1; padding: 3px 7px 3px 5px; border-radius: 99px; color: var(--texto-forte); background: var(--hover); border: 1px solid var(--linha); }
+.bl-quem span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.bl-coroa { justify-self: start; border: 1px solid #e9b238; border-radius: 8px; background: none; color: var(--texto); font: inherit; font-size: 12px; padding: 3px 8px; cursor: pointer; }
+.bl-coroa:hover { background: color-mix(in srgb, #e9b238 18%, transparent); }
+.bl-coroa.ativo { background: #e9b238; color: #1a1300; }
+.bl-placar { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bl-placar li { display: grid; grid-template-columns: 34px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--campo-1); border: 1px solid var(--linha); }
+.bl-placar li.eu { border-color: var(--foco); }
+.bl-pos { font-size: 16px; text-align: center; color: var(--suave); }
+.bl-acertos { font-size: 12px; color: var(--suave); }
+.bl-total { font-weight: 700; color: var(--texto-forte); min-width: 48px; text-align: right; }
+.bolao-msg .bm-trofeu { font-size: 34px; line-height: 1; flex-shrink: 0; align-self: center; }
+.bolao-msg .bm-cat { display: block; font-size: 12px; color: var(--suave); }
+.bolao-msg .bm-quem { font-size: 13px; color: var(--suave); margin-top: 2px; }
+@media (max-width: 600px) {
+  .bolao-barra { padding: 6px 10px; gap: 8px; }
+  .bb-texto { font-size: 12px; }
+  .bolao-caixa { height: calc(100dvh - 24px); padding: 12px; }
+  .bl-ops { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .bl-escolher { transition: none; } }
+/* <<< Bolão */

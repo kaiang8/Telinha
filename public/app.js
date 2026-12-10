@@ -44,6 +44,7 @@
     janelas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>',
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
     crown: '<path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z" fill="currentColor" stroke-width="1.5"/>',
+    trofeu: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11"/><path d="M12 14v3M8.5 20.5h7l-.8-3.5H9.3z"/>',
     termo: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
     roleta: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
     camera: '<rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5z"/>',
@@ -686,6 +687,9 @@
       case 'enquete': return onEnquete(m);
       case 'x1': return onX1(m);
       case 'termo': return termoAtualizar(m);
+      case 'bolao-voto': return onBolaoVoto(m);
+      case 'bolao-venc': return onBolaoVencedor(m);
+      case 'bolao-prazo': return onBolaoPrazo(m);
       case 'lance': return toast(`${m.nome || 'Alguém'} salvou um lance da sua tela 🎬`, 5000);
       case 'clear': return onClear(m);
       case 'settings': return onSettings(m);
@@ -1043,6 +1047,7 @@
     if (m.sistema === 'roleta' && m.roleta) return h + roletaHtml(m, cls, attrs, acoes);
     if (m.sistema === 'x1' && m.x1) return h + x1Html(m, cls, attrs, acoes);
     if (m.sistema === 'termo' && m.termo) return h + termoMsgHtml(m, cls, attrs, acoes, d);
+    if (m.sistema === 'bolao' && m.bolao) return h + bolaoMsgHtml(m, cls, attrs, acoes, d);
     if (m.sistema === 'termo-dia' && m.termoDia) return h + termoDiaHtml(m, cls, attrs, acoes, d);
     if (m.sistema === 'termo-mes' && m.termoMes) return h + termoMesHtml(m, cls, attrs, acoes, d);
     if (m.sistema === 'jogomes' && m.jogomes) return h + jogoDoMesHtml(m, cls, attrs, acoes, d);
@@ -1119,9 +1124,10 @@
       <p>Começo da sua conversa com ${esc(c.name)}.</p></div>`
       : `<div class="welcome"><div class="wicon">${icon(sala ? 'screen' : 'hash')}</div>
       <h2>${sala ? 'Chat da ' + esc(c.name) : 'Bem-vindo(a) a #' + esc(c.name) + '!'}</h2>
-      <p>${sala ? 'Converse aqui enquanto assistem juntos.' : c.termo ? 'Uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Quem termina aparece aqui só com as cores (sem spoiler). Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha no nome durante o mês seguinte.' : c.x1 ? 'Decisão difícil? Resolve no pedra, papel e tesoura. Desafie alguém: cada um escolhe escondido, e o vencedor é anunciado aqui.' : c.roleta ? 'Na dúvida entre duas (ou vinte) opções? Crie uma roleta: todo mundo vê girar, e cada opção tem a mesma chance.' : `Este é o começo do canal #${esc(c.name)}.`}</p>
+      <p>${sala ? 'Converse aqui enquanto assistem juntos.' : c.bolao ? 'Bolão da The Game Awards 2026: escolha quem você acha que vai ganhar em cada categoria antes do show. Os votos são abertos. Depois, cada acerto vale ponto (o Jogo do Ano vale 5) e o placar sai ao vivo.' : c.termo ? 'Uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Quem termina aparece aqui só com as cores (sem spoiler). Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha no nome durante o mês seguinte.' : c.x1 ? 'Decisão difícil? Resolve no pedra, papel e tesoura. Desafie alguém: cada um escolhe escondido, e o vencedor é anunciado aqui.' : c.roleta ? 'Na dúvida entre duas (ou vinte) opções? Crie uma roleta: todo mundo vê girar, e cada opção tem a mesma chance.' : `Este é o começo do canal #${esc(c.name)}.`}</p>
       ${c.roleta ? `<button type="button" class="btn primary rl-criar" data-criar-roleta>${icon('roleta')} Criar roleta</button>` : ''}
       ${c.x1 ? '<button type="button" class="btn primary rl-criar" data-x1-desafiar>✊ Desafiar alguém</button>' : ''}
+      ${c.bolao ? `<button type="button" class="btn primary rl-criar" data-bolao-abrir>${icon('trofeu')} Abrir o bolão</button>` : ''}
       ${c.termo ? `<button type="button" class="btn primary rl-criar" data-termo-abrir>${icon('termo')} Jogar o Termo de hoje</button>` : ''}</div>`;
     lista.forEach((m, i) => { h += msgHtml(m, lista[i - 1]); });
     const box = $('#messages');
@@ -1214,6 +1220,7 @@
     if (e.target.closest('[data-criar-roleta]')) return criarRoleta();
     if (e.target.closest('[data-x1-desafiar]')) return desafiarX1();
     if (e.target.closest('[data-termo-abrir]')) return abrirTermo();
+    if (e.target.closest('[data-bolao-abrir]')) return abrirBolao();
     const x1b = e.target.closest('[data-x1]');
     if (x1b) {
       const el = x1b.closest('.msg');
@@ -1779,6 +1786,305 @@
     teclaDoTermo(k);
   }, true);
   $('#termoBtn').addEventListener('click', () => abrirTermo());
+
+  // ----- Bolão da The Game Awards: um palpite por categoria, votos abertos, placar ao vivo -----
+  const BOL = { estado: null, erro: '', aba: 'votar', carregando: null, relogio: null, dif: 0, estavaAberto: null };
+  const agoraBolao = () => Date.now() + BOL.dif;
+  const bolaoAberto = () => !!BOL.estado && agoraBolao() < BOL.estado.fecha;
+  const horaCurta = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const corDaCategoria = (i) => `hsl(${Math.round((i * 137.5 + 40) % 360)} 70% 60%)`;
+  const nomeNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.nome || nomeP(pid);
+  const corNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.cor || corP(pid);
+  function tempoAte(ms) {
+    const min = Math.max(0, Math.ceil(ms / 60e3));
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return h ? `${h}h${m ? ` ${String(m).padStart(2, '0')}min` : ''}` : `${m} min`;
+  }
+  function carregarBolao() {
+    if (BOL.carregando) return BOL.carregando;
+    BOL.carregando = (async () => {
+      try {
+        const e = await api('bolao');
+        BOL.dif = e.agora - Date.now();
+        BOL.estado = e;
+        BOL.erro = '';
+        BOL.estavaAberto = bolaoAberto();
+      } catch (err) { BOL.erro = err.message; }
+      BOL.carregando = null;
+      bolaoMudou();
+    })();
+    return BOL.carregando;
+  }
+  // pontos: acertar o vencedor da categoria vale os pontos dela; empate fica na mesma posição
+  function bolaoRanking(e) {
+    const r = [];
+    for (const [pid, v] of Object.entries(e.votos)) {
+      const n = Object.keys(v).length;
+      let pts = 0;
+      let ac = 0;
+      for (const [i, op] of Object.entries(v)) {
+        if (e.venc[i] !== undefined && e.venc[i] === op) { ac++; pts += e.cats[i]?.pts || 0; }
+      }
+      if (n) r.push({ pid, pts, ac, n });
+    }
+    r.sort((a, b) => b.pts - a.pts || b.ac - a.ac || nomeNoBolao(a.pid).localeCompare(nomeNoBolao(b.pid), 'pt-BR'));
+    r.forEach((x, i) => { x.pos = i && r[i - 1].pts === x.pts && r[i - 1].ac === x.ac ? r[i - 1].pos : i + 1; });
+    return r;
+  }
+  function bolaoMudou() {
+    renderBolao();
+    pintarBarraDoBolao();
+  }
+  // a barra fixa no topo do #tga-2026: prazo, quantos você votou, líder e sua posição
+  function atualizarBarraDoBolao() {
+    const el = $('#bolaoBarra');
+    const mostrar = !!chan(S.view)?.bolao;
+    if (el.hidden === !mostrar && (mostrar ? BOL.relogio : !BOL.relogio)) return;
+    el.hidden = !mostrar;
+    clearInterval(BOL.relogio);
+    BOL.relogio = null;
+    if (!mostrar) return;
+    BOL.relogio = setInterval(tiqueDoBolao, 15e3);
+    if (!BOL.estado && !BOL.carregando) carregarBolao();
+    pintarBarraDoBolao();
+  }
+  function tiqueDoBolao() {
+    const aberto = bolaoAberto();
+    if (BOL.estado && BOL.estavaAberto !== null && aberto !== BOL.estavaAberto) {
+      BOL.estavaAberto = aberto;
+      if (!aberto) toast('🏆 A votação do bolão fechou! Agora é torcer.', 6000);
+      return bolaoMudou();
+    }
+    pintarBarraDoBolao();
+  }
+  function pintarBarraDoBolao() {
+    const el = $('#bolaoBarra');
+    if (!el || el.hidden) return;
+    const e = BOL.estado;
+    const botao = `<button type="button" class="btn sm primary" data-bolao-abrir>${icon('trofeu')} ${e && bolaoAberto() ? 'Votar' : 'Abrir o bolão'}</button>`;
+    if (!e) {
+      el.innerHTML = `<div class="bb-texto"><strong>${icon('trofeu')} Bolão TGA 2026</strong><span>${esc(BOL.erro || 'Carregando…')}</span></div>${botao}`;
+      return;
+    }
+    const meus = Object.keys(e.votos[S.myPid] || {}).length;
+    const anunciadas = Object.keys(e.venc).length;
+    const rk = bolaoRanking(e);
+    let info;
+    if (bolaoAberto()) {
+      info = `Fecha em <b>${tempoAte(e.fecha - agoraBolao())}</b> (às ${horaCurta(e.fecha)}) · você votou em <b>${meus}/${e.cats.length}</b>`;
+    } else if (!anunciadas) {
+      info = `Votação fechada · ${rk.length === 1 ? '1 pessoa votou' : `${rk.length} pessoas votaram`} · esperando os vencedores`;
+    } else {
+      const lider = rk[0];
+      const eu = rk.find((x) => x.pid === S.myPid);
+      info = `${anunciadas}/${e.cats.length} anunciadas · líder: <b style="color:${esc(corNoBolao(lider.pid))}">${esc(nomeNoBolao(lider.pid))}</b> (${lider.pts} pts)`
+        + (eu && eu.pid !== lider.pid ? ` · você: ${eu.pos}º (${eu.pts} pts)` : '');
+    }
+    el.innerHTML = `<div class="bb-texto"><strong>${icon('trofeu')} Bolão TGA 2026</strong><span>${info}</span></div>${botao}`;
+  }
+  $('#bolaoBarra').addEventListener('click', (e) => {
+    if (e.target.closest('[data-bolao-abrir]')) abrirBolao();
+  });
+  function janelaDoBolao() {
+    let el = document.getElementById('bolaoJanela');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'bolaoJanela';
+    el.className = 'termo-janela bolao-janela';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', 'Bolão da The Game Awards 2026');
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-bolao-fechar]')) return fecharBolao();
+      const aba = e.target.closest('[data-bolao-aba]');
+      if (aba) { BOL.aba = aba.dataset.bolaoAba; return renderBolao(true); }
+      const v = e.target.closest('[data-bolao-voto]');
+      if (v && !v.disabled) return votarNoBolao(...v.dataset.bolaoVoto.split(':').map(Number));
+      const w = e.target.closest('[data-bolao-venc]');
+      if (w) return marcarVencedor(w.dataset.bolaoVenc);
+      const pz = e.target.closest('[data-bolao-prazo]');
+      if (pz) return mudarPrazoDoBolao(Number(pz.dataset.bolaoPrazo));
+      if (e.target.closest('[data-bolao-tentar]')) carregarBolao();
+    });
+    return el;
+  }
+  function abrirBolao() {
+    const el = janelaDoBolao();
+    BOL.aba = BOL.estado && !bolaoAberto() && Object.keys(BOL.estado.venc).length ? 'placar' : 'votar';
+    el.hidden = false;
+    renderBolao(true);
+    carregarBolao();
+    el.querySelector('[data-bolao-fechar]')?.focus();
+  }
+  function fecharBolao() {
+    const el = document.getElementById('bolaoJanela');
+    if (el) el.hidden = true;
+  }
+  document.addEventListener('keydown', (e) => {
+    const el = document.getElementById('bolaoJanela');
+    if (el && !el.hidden && e.key === 'Escape') { fecharBolao(); e.preventDefault(); }
+  });
+  // redesenha sem perder a rolagem nem o botão em foco (chega voto dos outros o tempo todo)
+  function renderBolao(doTopo = false) {
+    const el = document.getElementById('bolaoJanela');
+    if (!el || el.hidden) return;
+    const corpoAntes = el.querySelector('.bl-corpo');
+    const rolagem = doTopo ? 0 : corpoAntes?.scrollTop || 0;
+    const foco = document.activeElement?.closest?.('#bolaoJanela [data-bolao-voto], #bolaoJanela [data-bolao-venc]');
+    const chaveFoco = foco ? (foco.dataset.bolaoVoto ? `[data-bolao-voto="${foco.dataset.bolaoVoto}"]` : `[data-bolao-venc^="${foco.dataset.bolaoVenc.split(':')[0]}:"]`) : '';
+    const e = BOL.estado;
+    let corpo;
+    if (!e) {
+      corpo = BOL.erro
+        ? `<p class="tm-aviso">${esc(BOL.erro)} <button type="button" class="btn sm" data-bolao-tentar>Tentar de novo</button></p>`
+        : '<p class="tm-aviso">Carregando…</p>';
+    } else corpo = BOL.aba === 'placar' ? bolaoPlacarHtml(e) : bolaoVotarHtml(e);
+    const abas = [['votar', 'Palpites'], ['placar', '🏆 Placar']];
+    let admin = '';
+    if (e && S.isAdmin) {
+      if (bolaoAberto()) admin = '<button type="button" class="btn sm ghost" data-bolao-prazo="0">Fechar a votação agora</button>';
+      else if (!Object.keys(e.venc).length) admin = '<button type="button" class="btn sm ghost" data-bolao-prazo="10">Reabrir por 10 min</button>';
+    }
+    el.innerHTML = `<div class="termo-caixa bolao-caixa">
+      <div class="tm-topo"><strong>${icon('trofeu')} The Game Awards 2026</strong>
+        <button type="button" class="icon-btn" data-bolao-fechar title="Fechar (Esc)" aria-label="Fechar">${icon('close')}</button></div>
+      <div class="bl-status">${e ? bolaoStatusHtml(e) : ''}${admin}</div>
+      <div class="tm-abas" role="tablist">${abas.map(([id, n]) => `<button type="button" role="tab" aria-selected="${BOL.aba === id}" data-bolao-aba="${id}">${n}</button>`).join('')}</div>
+      <div class="bl-corpo">${corpo}</div></div>`;
+    const corpoNovo = el.querySelector('.bl-corpo');
+    if (corpoNovo) corpoNovo.scrollTop = rolagem;
+    if (chaveFoco) el.querySelector(chaveFoco)?.focus({ preventScroll: true });
+  }
+  function bolaoStatusHtml(e) {
+    const meus = Object.keys(e.votos[S.myPid] || {}).length;
+    if (bolaoAberto()) {
+      return `<span>Votação aberta até <b>${horaCurta(e.fecha)}</b> (faltam ${tempoAte(e.fecha - agoraBolao())}). Você votou em <b>${meus}/${e.cats.length}</b>. Todo mundo vê os votos. Jogo do Ano vale 5 pontos, o resto 1.</span>`;
+    }
+    const anunciadas = Object.keys(e.venc).length;
+    return `<span>Votação fechada. ${anunciadas ? `${anunciadas}/${e.cats.length} categorias anunciadas.` : 'Os vencedores aparecem aqui conforme forem anunciados.'}${S.isAdmin ? ' Admin: toque em <b>Venceu</b> no indicado que ganhou.' : ''}</span>`;
+  }
+  function bolaoVotarHtml(e) {
+    const aberto = bolaoAberto();
+    const meus = e.votos[S.myPid] || {};
+    return e.cats.map((cat, i) => {
+      const meu = meus[i];
+      const venc = e.venc[i];
+      const tem = venc !== undefined;
+      const quemVotou = cat.op.map(() => []);
+      for (const [pid, v] of Object.entries(e.votos)) if (v[i] !== undefined && quemVotou[v[i]]) quemVotou[v[i]].push(pid);
+      let selo = '';
+      if (tem && meu !== undefined) selo = meu === venc ? `<span class="bl-selo ok">✓ acertou (+${cat.pts})</span>` : '<span class="bl-selo nao">errou</span>';
+      else if (aberto && meu === undefined) selo = '<span class="bl-selo falta">falta votar</span>';
+      const ops = cat.op.map((nome, j) => {
+        const quem = quemVotou[j];
+        const cls = `${meu === j ? ' meu' : ''}${tem ? (venc === j ? ' venceu' : ' perdeu') : ''}`;
+        const coroa = S.isAdmin && !aberto
+          ? `<button type="button" class="bl-coroa${venc === j ? ' ativo' : ''}" data-bolao-venc="${i}:${venc === j ? 'x' : j}" title="${venc === j ? 'Desmarcar o vencedor' : `Marcar ${esc(nome)} como vencedor`}">${venc === j ? 'Desmarcar' : '👑 Venceu'}</button>`
+          : '';
+        return `<div class="bl-op${cls}">
+          <button type="button" class="bl-escolher" data-bolao-voto="${i}:${j}" aria-pressed="${meu === j}"${aberto ? '' : ' disabled'}>
+            <span class="bl-marca" aria-hidden="true">${venc === j ? '🏆' : meu === j ? '✓' : ''}</span>
+            <span class="bl-nome">${esc(nome)}</span>${quem.length ? `<span class="bl-n" title="${quem.length === 1 ? '1 voto' : `${quem.length} votos`}">${quem.length}</span>` : ''}</button>
+          ${quem.length ? `<div class="bl-quem">${quem.map((p) => `<span style="--c:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</span>`).join('')}</div>` : ''}${coroa}</div>`;
+      }).join('');
+      return `<section class="bl-cat${tem ? ' anunciada' : ''}${i === 0 ? ' principal' : ''}" style="--cat:${corDaCategoria(i)}">
+        <header><h3>${esc(cat.nome)}</h3><span class="bl-pts">${cat.pts === 1 ? '1 ponto' : `${cat.pts} pontos`}</span>${selo}</header>
+        <div class="bl-ops">${ops}</div></section>`;
+    }).join('');
+  }
+  function bolaoPlacarHtml(e) {
+    const rk = bolaoRanking(e);
+    const anunciadas = Object.keys(e.venc).length;
+    if (!rk.length) return '<p class="tm-aviso">Ninguém votou ainda.</p>';
+    const linhas = rk.map((x) => `<li class="${x.pid === S.myPid ? 'eu' : ''}">
+      <span class="bl-pos">${anunciadas ? (MEDALHAS[x.pos - 1] || `${x.pos}º`) : ''}</span>
+      <b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b>
+      <span class="bl-acertos">${anunciadas ? `${x.ac}/${anunciadas} acertos` : `${x.n}/${e.cats.length} palpites`}</span>
+      <span class="bl-total">${anunciadas ? `${x.pts} pts` : ''}</span></li>`).join('');
+    return `${anunciadas ? '' : '<p class="tm-aviso">O placar começa quando o primeiro vencedor for marcado. Por enquanto, quem já votou:</p>'}<ol class="bl-placar">${linhas}</ol>`;
+  }
+  async function votarNoBolao(i, j) {
+    const e = BOL.estado;
+    if (!e || !bolaoAberto() || !S.myPid) return;
+    const v = (e.votos[S.myPid] ||= {});
+    const antes = v[i];
+    // mostra na hora; se o servidor recusar, volta como estava
+    if (antes === j) delete v[i];
+    else v[i] = j;
+    bolaoMudou();
+    try {
+      await api('bolao-voto', { cat: i, op: j });
+    } catch (err) {
+      const w = (e.votos[S.myPid] ||= {});
+      if (antes === undefined) delete w[i];
+      else w[i] = antes;
+      toast(err.message);
+      if (/fechou/.test(err.message)) carregarBolao();
+      else bolaoMudou();
+    }
+  }
+  async function marcarVencedor(alvo) {
+    const [i, j] = alvo.split(':');
+    try {
+      await api('bolao-vencedor', { cat: Number(i), op: j === 'x' ? null : Number(j) });
+    } catch (err) { toast(err.message); }
+  }
+  async function mudarPrazoDoBolao(min) {
+    if (min === 0) {
+      fecharBolao(); // a confirmação aparece por baixo da janela do bolão
+      return abrirModal({
+        titulo: 'Fechar a votação agora?',
+        ok: 'Fechar',
+        perigo: true,
+        corpo: '<p>Ninguém mais vai poder votar nem trocar o voto. Depois disso você já pode marcar os vencedores.</p>',
+        aoConfirmar: () => api('bolao-prazo', { min: 0 }),
+      });
+    }
+    try {
+      await api('bolao-prazo', { min });
+      toast(min ? `Votação reaberta por ${min} minutos.` : 'Votação fechada.');
+    } catch (err) { toast(err.message); }
+  }
+  function onBolaoVoto(m) {
+    const e = BOL.estado;
+    if (!e) return;
+    const v = (e.votos[m.pid] ||= {});
+    if (m.op === null) delete v[m.cat];
+    else v[m.cat] = m.op;
+    if (!Object.keys(v).length) delete e.votos[m.pid];
+    e.nomes[m.pid] = { nome: m.nome, cor: m.cor };
+    bolaoMudou();
+  }
+  function onBolaoVencedor(m) {
+    const e = BOL.estado;
+    if (!e) return;
+    if (m.op === null) delete e.venc[m.cat];
+    else e.venc[m.cat] = m.op;
+    bolaoMudou();
+  }
+  function onBolaoPrazo(m) {
+    const e = BOL.estado;
+    if (!e) return;
+    BOL.dif = m.agora - Date.now();
+    e.fecha = m.fecha;
+    BOL.estavaAberto = bolaoAberto();
+    bolaoMudou();
+  }
+  // a mensagem que aparece no canal quando um admin marca um vencedor
+  function bolaoMsgHtml(m, cls, attrs, acoes, d) {
+    const b = m.bolao;
+    const quem = (b.acertaram || []).map((p) => `<b style="color:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</b>`).join(', ');
+    const eu = (b.acertaram || []).includes(S.myPid);
+    return `<div class="msg boas-vindas jogo-mes bolao-msg${cls}" ${attrs}><span class="bm-trofeu" aria-hidden="true">🏆</span>
+      <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">${esc(b.nome || '')} · ${b.pts === 1 ? '1 ponto' : `${b.pts} pontos`}${b.troca ? ' · corrigido' : ''}</small>
+        <span class="jm-jogo">${esc(b.vencedor || '')}</span></div>
+        <div class="bm-quem">${quem ? `Acertaram: ${quem}${eu ? ' 🎉' : ''}` : 'Ninguém acertou essa.'}</div>
+        <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+  }
+  $('#bolaoBtn').addEventListener('click', () => abrirBolao());
 
   // ----- Prévia de links: título, descrição e imagem do primeiro link (o servidor busca) -----
   const PV = { cache: new Map(), timer: null, semImagem: new Set() };
@@ -2418,6 +2724,8 @@
     $('#roletaBtn').hidden = !chan(S.view)?.roleta;
     $('#x1Btn').hidden = !chan(S.view)?.x1;
     $('#termoBtn').hidden = !chan(S.view)?.termo;
+    $('#bolaoBtn').hidden = !chan(S.view)?.bolao;
+    atualizarBarraDoBolao();
     $('#enqueteBtn').hidden = !!chan(S.view)?.dm;
     atualizarBotaoFixadas();
 
@@ -9280,6 +9588,7 @@
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
       { t: 'Fundo da tela: em Configurações → Aparência, escolha uma foto ou um GIF de até 3 MB dos seus arquivos para ficar atrás do chat. As cores da interface acompanham a imagem. Só você vê.' },
       { t: 'Fundo do cartão: em Configurações → Visual do perfil, escolha uma foto ou um GIF de até 3 MB dos seus arquivos. As cores do cartão acompanham a imagem.' },
+      { t: 'Bolão da The Game Awards 2026: no canal #tga-2026, escolha quem vai ganhar em cada uma das 30 categorias até as 21h25 de hoje. Os votos são abertos, e o placar sai ao vivo durante o show (o Jogo do Ano vale 5 pontos).' },
       { t: 'Enquadrar o fundo: no fundo do cartão e no fundo da tela, arraste a imagem na prévia para escolher a parte que aparece, use o zoom, ou escolha "Mostrar inteira" para não cortar nada.' },
       { t: 'Parar de assistir uma tela: o olho riscado na barra de baixo da transmissão. Para voltar, é só clicar em "Assistir". Em Configurações → Transmissão, dá para as telas começarem paradas.' },
       { t: 'DJ: o olho no cartão oculta o vídeo (a música continua). Junto com o minimizar, o cartão vira uma faixa pequena.' },
@@ -9412,6 +9721,7 @@
     $('#roletaBtn').innerHTML = icon('roleta');
     $('#x1Btn').innerHTML = '<span class="x1-ico" aria-hidden="true">✊</span>';
     $('#termoBtn').innerHTML = icon('termo');
+    $('#bolaoBtn').innerHTML = icon('trofeu');
     $('#gifBtn').innerHTML = '<span class="gf-txt">GIF</span>';
     $('#buscaBtn').innerHTML = icon('lupa');
 

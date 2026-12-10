@@ -32,6 +32,7 @@ do jeito que está.
 | `public/festas/cn/` | desenhos dourados do Ano Novo Chinês (.svg; dá para editar direto) |
 | `public/fontes/`, `public/molduras/`, `public/logo/`, `public/sons/`, `public/stickers/` | fontes dos nomes, molduras do avatar, logo, soundboard, figurinhas |
 | `termo-palavras.js` | palavras do Termo: `RESPOSTAS` (as do dia, 5 letras) e `ACEITAS` |
+| `bolao-tga2026.js` | categorias e indicados do bolão da The Game Awards 2026 (canal #tga-2026). Não mude a ordem depois que alguém votar |
 | `termo-dicionario.js` | dicionário que aceita os palpites (licença MPL-2.0, no topo do arquivo) |
 | `desktop/` | o programa para Windows; a versão fica em `desktop/package.json` |
 | `.github/workflows/site.yml` | "Site no ar": confere se o Render publicou o último envio |
@@ -144,6 +145,9 @@ Tudo isto se faz pelo painel de admin:
   tráfego por mês. O painel mostra quanto já foi usado dos dois, e o site avisa os admins no
   chat quando o tráfego do mês está acabando.
 - **Relatos de problema** (aba Problemas).
+- **Bolão da TGA** (canal #tga-2026, botão do troféu): fechar a votação antes da hora ou
+  reabrir por 10 minutos, e, depois que fecha, tocar em **Venceu** no indicado que ganhou cada
+  categoria (dá para desmarcar se errar). O placar se atualiza sozinho para todo mundo.
 
 Coisas que rodam sozinhas: a palavra do Termo de cada dia (1.134 palavras, uns 3 anos sem
 repetir; depois a lista recomeça), os rankings do Termo e o campeão do mês, e o servidor se
@@ -275,6 +279,13 @@ nenhum lugar.
 **Apaguei o canal #termo.**
 Ele não volta sozinho, e criar outro com o mesmo nome não traz o jogo de volta (precisa mexer no
 código). Renomear ou mudar o canal de lugar pode à vontade.
+
+**Apaguei o canal #tga-2026 (bolão).**
+Ele não volta sozinho. Os votos continuam guardados, mas sem o canal não dá para ver.
+
+**Marquei o vencedor errado no bolão.**
+Abra o bolão, toque em **Desmarcar** no indicado marcado e depois em **Venceu** no certo. O
+placar é recalculado na hora, e a mensagem nova no canal sai como "corrigido".
 
 ### Quando nada disso resolve
 

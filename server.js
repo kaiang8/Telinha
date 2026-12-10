@@ -2031,6 +2031,45 @@ function termoSemSpoiler(c, text) {
   return text.replace(/(\|\|[^|]*\|\|)|[\p{L}]+/gu, (w, jaSpoiler) => (jaSpoiler || termoNorm(w) !== alvo ? w : `||${w}||`));
 }
 
+// ---------- Bolão da The Game Awards 2026 ----------
+// Um canal #tga-2026 (criado uma vez só: se um admin apagar, não volta). Cada um escolhe um
+// indicado por categoria até o prazo; os votos são abertos (todo mundo vê). Depois do prazo, um
+// admin marca o vencedor de cada categoria e o placar sai na hora (Jogo do Ano vale 5, o resto 1).
+const TGA = require('./bolao-tga2026.js');
+const BOLAO = guardadoSeparado('bolao-tga2026', () => ({
+  fecha: TGA.fecha, // quando a votação fecha (um admin pode fechar antes ou dar mais tempo)
+  votos: {}, // pid -> { índice da categoria: índice do indicado }
+  venc: {}, // índice da categoria -> índice do indicado que ganhou
+}));
+const canalDoBolao = () => data.channels.find((c) => c.bolao);
+function criarCanalDoBolao() {
+  if (!podeSalvar || data.settings.bolaoTga2026Criado) return;
+  if (!data.channels.some((c) => c.bolao)) {
+    const depois = Math.max(data.channels.findIndex((c) => c.termo), data.channels.map((c) => c.type).lastIndexOf('text'));
+    let id = TGA.canal;
+    for (let n = 2; data.channels.some((c) => c.id === id); n++) id = `${TGA.canal}-${n}`;
+    data.channels.splice(depois + 1, 0, { id, name: TGA.canal, type: 'text', bolao: true });
+  }
+  data.settings.bolaoTga2026Criado = true;
+  salvar();
+}
+const quemE = (pid) => ({ nome: data.perfis[pid]?.nome || 'alguém', cor: data.perfis[pid]?.cor || '#8a94a6' });
+function bolaoEstado() {
+  const d = BOLAO.dados;
+  const nomes = {};
+  for (const pid of Object.keys(d.votos)) nomes[pid] = quemE(pid);
+  return { titulo: TGA.titulo, fecha: d.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
+}
+function bolaoMensagem(campos, text) {
+  const c = canalDoBolao();
+  if (!c) return;
+  const m = guardarMensagem({
+    id: crypto.randomBytes(8).toString('hex'), ch: c.id, sistema: 'bolao', ...campos,
+    name: nomeServidor(), color: '#e9b238', text, ts: Date.now(),
+  });
+  broadcast({ type: 'msg', msg: m });
+}
+
 // ---------- Jogo mais jogado do mês (só o jogo, nunca quem jogou) ----------
 // Soma os minutos do "jogando agora" (só de quem deixou mostrar). Na virada do mês (horário de
 // Brasília), uma telinha anuncia no #geral os jogos mais jogados. Grava no máximo a cada 30 minutos.
@@ -4205,6 +4244,78 @@ async function api(req, res, url) {
       return json(res, 200, termoEstadoDe(u.pid));
     }
 
+    case 'bolao': {
+      // o bolão da TGA: categorias, votos de todo mundo, vencedores e prazo
+      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
+      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      return json(res, 200, bolaoEstado());
+    }
+
+    case 'bolao-voto': {
+      // escolher (ou tirar) o seu palpite numa categoria; clicar de novo no mesmo tira o voto
+      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
+      if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
+      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      if (limiteDe(u, 'limBolao', 40, 10e3)) return json(res, 429, { error: 'Calma, espere um pouco.' });
+      const d = BOLAO.dados;
+      if (Date.now() >= d.fecha) return json(res, 400, { error: 'A votação já fechou.' });
+      const i = Number(body.cat);
+      const cat = TGA.cats[i];
+      if (!Number.isInteger(i) || !cat) return json(res, 400, { error: 'Categoria inválida' });
+      const op = body.op === null ? null : Number(body.op);
+      if (op !== null && (!Number.isInteger(op) || !cat.op[op])) return json(res, 400, { error: 'Indicado inválido' });
+      const v = (d.votos[u.pid] ||= {});
+      if (op === null || v[i] === op) delete v[i];
+      else v[i] = op;
+      const agora = v[i] ?? null;
+      if (!Object.keys(v).length) delete d.votos[u.pid];
+      BOLAO.salvar(3000, false);
+      broadcast({ type: 'bolao-voto', pid: u.pid, ...quemE(u.pid), cat: i, op: agora });
+      return json(res, 200, { ok: true, op: agora });
+    }
+
+    case 'bolao-vencedor': {
+      // só admin, e só depois que a votação fechou; op null desmarca
+      if (!u.admin) return json(res, 403, { error: 'Só um admin pode marcar o vencedor' });
+      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
+      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const d = BOLAO.dados;
+      if (Date.now() < d.fecha) return json(res, 400, { error: 'Feche a votação antes de marcar vencedores.' });
+      const i = Number(body.cat);
+      const cat = TGA.cats[i];
+      if (!Number.isInteger(i) || !cat) return json(res, 400, { error: 'Categoria inválida' });
+      const op = body.op === null ? null : Number(body.op);
+      if (op !== null && (!Number.isInteger(op) || !cat.op[op])) return json(res, 400, { error: 'Indicado inválido' });
+      const antes = d.venc[i] ?? null;
+      if (op === antes) return json(res, 200, { ok: true });
+      if (op === null) delete d.venc[i];
+      else d.venc[i] = op;
+      BOLAO.sujo = true;
+      BOLAO.gravar();
+      broadcast({ type: 'bolao-venc', cat: i, op });
+      if (op !== null) {
+        const acertaram = Object.entries(d.votos).filter(([, v]) => v[i] === op).map(([pid]) => pid);
+        bolaoMensagem({ bolao: { cat: i, op, nome: cat.nome, vencedor: cat.op[op], pts: cat.pts, acertaram, troca: antes !== null } },
+          `🏆 ${cat.nome}: ${cat.op[op]}${acertaram.length ? ` (acertaram: ${acertaram.map((p) => quemE(p).nome).join(', ')})` : ' (ninguém acertou)'}`);
+      }
+      return json(res, 200, { ok: true });
+    }
+
+    case 'bolao-prazo': {
+      // só admin: fechar a votação agora (min 0) ou deixar aberta por mais N minutos a partir de agora
+      if (!u.admin) return json(res, 403, { error: 'Só um admin pode mudar o prazo' });
+      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
+      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const min = Number(body.min);
+      if (!Number.isFinite(min) || min < 0 || min > 24 * 60) return json(res, 400, { error: 'Prazo inválido' });
+      if (min > 0 && Object.keys(BOLAO.dados.venc).length) return json(res, 400, { error: 'Já tem vencedor marcado: não dá para reabrir.' });
+      BOLAO.dados.fecha = Date.now() + Math.round(min) * 60e3;
+      BOLAO.sujo = true;
+      BOLAO.gravar();
+      broadcast({ type: 'bolao-prazo', fecha: BOLAO.dados.fecha, agora: Date.now() });
+      return json(res, 200, { ok: true, fecha: BOLAO.dados.fecha });
+    }
+
     case 'enquete': {
       // enquete: uma mensagem com opções; os votos ficam nela (pelo perfil de quem votou)
       const c = canal(body.channel);
@@ -4996,12 +5107,14 @@ async function iniciar() {
   criarCanalDaRoleta();
   criarCanalDoX1();
   criarCanalDoTermo();
+  criarCanalDoBolao();
   for (const pid of Object.keys(data.perfis)) agendarFimDoStatus(pid);
   await carregarMensagens();
   await carregarRegistro();
   await TRAFEGO.carregar();
   await JOGOS_MES.carregar();
   await TERMO.carregar();
+  await BOLAO.carregar();
   termoGirar(); // dia novo desde a última vez: anuncia o de ontem e sorteia a palavra
   setInterval(termoGirar, 30e3);
   await BUSCAS_YT.carregar();
@@ -5048,6 +5161,7 @@ async function desligar() {
     BUSCAS_YT.terminar(),
     JOGOS_MES.terminar(),
     TERMO.terminar(),
+    BOLAO.terminar(),
     USO_TURN.terminar(),
     // mensagens que ainda não foram para o banco
     (async () => {

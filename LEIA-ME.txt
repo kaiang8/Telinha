@@ -731,6 +731,21 @@ CHAT
     github.com/pythonprobr/palavras, sob a licença MPL-2.0 (o aviso
     fica no começo do arquivo). Palavras inventadas são recusadas. O jogo de cada dia fica guardado à
     parte no Upstash (poucos KB).
+  - Bolão da The Game Awards 2026: no canal #tga-2026 (criado sozinho
+    uma vez; se um admin apagar, não volta), a barra no topo e o botão
+    do troféu abrem o bolão. São as 30 categorias, com os indicados
+    escritos (sem capas). Cada um escolhe um indicado por categoria até
+    as 21h25 de 10/12/2026 (5 minutos antes do show) e pode trocar até
+    lá; clicar de novo no mesmo tira o voto. Os votos são abertos: todo
+    mundo vê quem votou em quê, ao vivo. Admin: "Fechar a votação agora"
+    ou "Reabrir por 10 min" (só enquanto nenhum vencedor foi marcado).
+    Depois que fecha, o admin toca em "Venceu" no indicado que ganhou
+    (dá para desmarcar ou corrigir); o cartão fica dourado, aparece uma
+    mensagem no canal com quem acertou e o placar se atualiza para todo
+    mundo. Jogo do Ano vale 5 pontos, as outras categorias 1. A lista de
+    indicados fica em bolao-tga2026.js (não mude a ordem depois que
+    alguém votar: os votos guardam a posição). Os votos ficam à parte
+    no Upstash (poucos KB).
   - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
     embaixo do seu nome aparece o jogo que você está jogando. O programa
     confere a cada 20 segundos, pelo lugar onde o jogo está instalado

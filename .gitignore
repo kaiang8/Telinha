@@ -20,3 +20,7 @@ data.json.tmp
 *-sons-entrada.json.tmp
 *-imagens.json
 *-imagens.json.tmp
+
+# bolão da TGA (modo sem Upstash): votos de cada um
+*-bolao-tga2026.json
+*-bolao-tga2026.json.tmp
