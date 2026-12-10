@@ -748,7 +748,13 @@ CHAT
     indicados fica em bolao-tga2026.js (não mude a ordem depois que
     alguém votar: os votos guardam a posição). Os votos ficam à parte
     no Upstash (poucos KB).
-    Capas: public/tga/capas/<nome-do-jogo>.webp (96x128, nome sem acento
+    O bolão mostra uma categoria por vez, com as capas grandes: setas dos
+    lados (ou as setas do teclado, ou arrastar o dedo), 30 pontinhos para
+    pular (cheio = já votou, dourado = já saiu o vencedor) e, depois de
+    votar, ele vai sozinho para a próxima categoria sem voto. Na Atuação
+    aparece a capa do jogo do ator; nas outras categorias de pessoas, as
+    iniciais.
+    Capas: public/tga/capas/<nome-do-jogo>.webp (240x320, nome sem acento
     e com hífens, ex.: grand-theft-auto-vi.webp). O servidor lê a pasta
     ao ligar; jogo sem capa aparece só com o nome.
     Prêmio do campeão (só o 1º lugar, para sempre): na aba Placar do

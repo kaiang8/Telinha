@@ -1945,10 +1945,21 @@
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', 'Bolão da The Game Awards 2026');
     document.body.appendChild(el);
+    let toque = null;
+    el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') toque = { x: e.clientX, y: e.clientY }; });
+    el.addEventListener('pointerup', (e) => {
+      if (!toque || BOL.aba !== 'votar') return;
+      const dx = e.clientX - toque.x;
+      const dy = e.clientY - toque.y;
+      toque = null;
+      if (Math.abs(dx) > 60 && Math.abs(dy) < 45) irParaCategoria((BOL.cat || 0) + (dx < 0 ? 1 : -1));
+    });
     el.addEventListener('click', (e) => {
       if (e.target === el || e.target.closest('[data-bolao-fechar]')) return fecharBolao();
       const aba = e.target.closest('[data-bolao-aba]');
       if (aba) { BOL.aba = aba.dataset.bolaoAba; return renderBolao(true); }
+      const ir = e.target.closest('[data-bolao-ir]');
+      if (ir && !ir.disabled) return irParaCategoria(Number(ir.dataset.bolaoIr));
       const v = e.target.closest('[data-bolao-voto]');
       if (v && !v.disabled) return votarNoBolao(...v.dataset.bolaoVoto.split(':').map(Number));
       const w = e.target.closest('[data-bolao-venc]');
@@ -1963,6 +1974,11 @@
   function abrirBolao() {
     const el = janelaDoBolao();
     BOL.aba = BOL.estado && !bolaoAberto() && Object.keys(BOL.estado.venc).length ? 'placar' : 'votar';
+    if (BOL.estado && BOL.cat === undefined) {
+      const meus = BOL.estado.votos[S.myPid] || {};
+      const falta = BOL.estado.cats.findIndex((_, i) => meus[i] === undefined);
+      BOL.cat = bolaoAberto() && falta >= 0 ? falta : 0;
+    }
     el.hidden = false;
     renderBolao(true);
     carregarBolao();
@@ -1974,7 +1990,12 @@
   }
   document.addEventListener('keydown', (e) => {
     const el = document.getElementById('bolaoJanela');
-    if (el && !el.hidden && e.key === 'Escape') { fecharBolao(); e.preventDefault(); }
+    if (!el || el.hidden) return;
+    if (e.key === 'Escape') { fecharBolao(); e.preventDefault(); return; }
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && BOL.aba === 'votar' && !e.target.closest?.('input, textarea')) {
+      irParaCategoria((BOL.cat || 0) + (e.key === 'ArrowRight' ? 1 : -1));
+      e.preventDefault();
+    }
   });
   // redesenha sem perder a rolagem nem o botão em foco (chega voto dos outros o tempo todo)
   function renderBolao(doTopo = false) {
@@ -2015,10 +2036,33 @@
     const anunciadas = Object.keys(e.venc).length;
     return `<span>Votação fechada. ${anunciadas ? `${anunciadas}/${e.cats.length} categorias anunciadas.` : 'Os vencedores aparecem aqui conforme forem anunciados.'}${S.isAdmin ? ' Admin: toque em <b>Venceu</b> no indicado que ganhou.' : ''}</span>`;
   }
+  // Uma categoria por vez: cabeçalho com o nome e a logo, 30 pontinhos para pular, capas grandes com
+  // setas dos lados (também setas do teclado e arrastar o dedo) e o valor dos pontos no rodapé.
+  // Todas as categorias ficam montadas; só a atual aparece (assim trocar é instantâneo).
+  const CATEGORIAS_DE_PESSOAS = new Set(['Melhor Atuação', 'Criador de Conteúdo do Ano', 'Melhor Atleta de eSports', 'Melhor Time de eSports', 'Melhor Criação de Usuário', 'Melhor Adaptação']);
+  function partesDoIndicado(nome) {
+    const m = String(nome).match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    return m ? [m[1], m[2]] : [String(nome), ''];
+  }
+  function arteDoIndicado(cat, nome) {
+    const [principal, extra] = partesDoIndicado(nome);
+    // na Atuação, a capa do jogo de cada ator
+    const capa = CATEGORIAS_DE_PESSOAS.has(cat.nome) ? (cat.nome === 'Melhor Atuação' && extra ? capaTga(extra) : '') : capaTga(nome);
+    if (capa) return `<img src="${capa}" alt="" loading="lazy" draggable="false">`;
+    const iniciais = principal.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+    return `<span class="bl-sem-capa"><b>${esc(iniciais || '?')}</b></span>`;
+  }
   function bolaoVotarHtml(e) {
     const aberto = bolaoAberto();
     const meus = e.votos[S.myPid] || {};
-    return e.cats.map((cat, i) => {
+    const n = e.cats.length;
+    if (BOL.cat === undefined) { const falta = e.cats.findIndex((_, i) => meus[i] === undefined); BOL.cat = aberto && falta >= 0 ? falta : 0; }
+    BOL.cat = Math.min(Math.max(0, BOL.cat), n - 1);
+    const pontos = e.cats.map((cat, i) => {
+      const cls = `${i === BOL.cat ? ' atual' : ''}${meus[i] !== undefined ? ' votei' : ''}${e.venc[i] !== undefined ? ' saiu' : ''}`;
+      return `<button type="button" class="bl-ponto${cls}" data-bolao-ir="${i}" style="--cat:${corDaCategoria(i)}" title="${esc(cat.nome)}" aria-label="${esc(cat.nome)}${meus[i] !== undefined ? ' (votou)' : ''}"${i === BOL.cat ? ' aria-current="true"' : ''}></button>`;
+    }).join('');
+    const slides = e.cats.map((cat, i) => {
       const meu = meus[i];
       const venc = e.venc[i];
       const tem = venc !== undefined;
@@ -2027,22 +2071,60 @@
       let selo = '';
       if (tem && meu !== undefined) selo = meu === venc ? `<span class="bl-selo ok">✓ acertou (+${cat.pts})</span>` : '<span class="bl-selo nao">errou</span>';
       else if (aberto && meu === undefined) selo = '<span class="bl-selo falta">falta votar</span>';
-      const ops = cat.op.map((nome, j) => {
+      else if (meu !== undefined) selo = '<span class="bl-selo ok">✓ votou</span>';
+      const cards = cat.op.map((nome, j) => {
         const quem = quemVotou[j];
+        const [principal, extra] = partesDoIndicado(nome);
         const cls = `${meu === j ? ' meu' : ''}${tem ? (venc === j ? ' venceu' : ' perdeu') : ''}`;
         const coroa = S.isAdmin && !aberto
           ? `<button type="button" class="bl-coroa${venc === j ? ' ativo' : ''}" data-bolao-venc="${i}:${venc === j ? 'x' : j}" title="${venc === j ? 'Desmarcar o vencedor' : `Marcar ${esc(nome)} como vencedor`}">${venc === j ? 'Desmarcar' : '👑 Venceu'}</button>`
           : '';
-        return `<div class="bl-op${cls}">
-          <button type="button" class="bl-escolher" data-bolao-voto="${i}:${j}" aria-pressed="${meu === j}"${aberto ? '' : ' disabled'}>
-            <span class="bl-marca" aria-hidden="true">${venc === j ? '🏆' : meu === j ? '✓' : ''}</span>
-            ${capaTga(nome) ? `<img class="bl-capa" src="${capaTga(nome)}" alt="" loading="lazy" draggable="false">` : ''}<span class="bl-nome">${esc(nome)}</span>${quem.length ? `<span class="bl-n" title="${quem.length === 1 ? '1 voto' : `${quem.length} votos`}">${quem.length}</span>` : ''}</button>
-          ${quem.length ? `<div class="bl-quem">${quem.map((p) => `<span style="--c:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</span>`).join('')}</div>` : ''}${coroa}</div>`;
+        const nomes = quem.slice(0, 4).map((p) => `<span style="--c:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</span>`).join('') + (quem.length > 4 ? `<span class="mais">+${quem.length - 4}</span>` : '');
+        return `<div class="bl-card${cls}">
+          <button type="button" class="bl-escolher" data-bolao-voto="${i}:${j}" aria-pressed="${meu === j}" aria-label="${esc(nome)}${quem.length ? `, ${quem.length} ${quem.length === 1 ? 'voto' : 'votos'}` : ''}"${aberto ? '' : ' disabled'}>
+            <span class="bl-arte">${arteDoIndicado(cat, nome)}${quem.length ? `<span class="bl-n">${quem.length}</span>` : ''}${venc === j ? '<span class="bl-marca">🏆</span>' : meu === j ? '<span class="bl-marca">✓</span>' : ''}</span>
+            <span class="bl-nome">${esc(principal)}${extra ? `<small>${esc(extra)}</small>` : ''}</span></button>
+          ${quem.length ? `<div class="bl-quem">${nomes}</div>` : ''}${coroa}</div>`;
       }).join('');
-      return `<section class="bl-cat${tem ? ' anunciada' : ''}${i === 0 ? ' principal' : ''}" style="--cat:${corDaCategoria(i)}">
-        <header><h3>${esc(cat.nome)}</h3><span class="bl-pts">${cat.pts === 1 ? '1 ponto' : `${cat.pts} pontos`}</span>${selo}</header>
-        <div class="bl-ops">${ops}</div></section>`;
+      return `<section class="bl-slide${tem ? ' anunciada' : ''}${i === 0 ? ' principal' : ''}" data-cat="${i}" style="--cat:${corDaCategoria(i)};--n:${cat.op.length}"${i === BOL.cat ? '' : ' hidden'}>
+        <header class="bl-cab"><div class="bl-cab-txt"><small>Categoria ${i + 1} de ${n}</small><h3>${esc(cat.nome)}</h3></div><div class="bl-logo" aria-hidden="true">${LOGO_CT}</div></header>
+        <div class="bl-palco"><button type="button" class="bl-seta" data-bolao-ir="${i - 1}" aria-label="Categoria anterior"${i ? '' : ' disabled'}>‹</button>
+          <div class="bl-cards">${cards}</div>
+          <button type="button" class="bl-seta" data-bolao-ir="${i + 1}" aria-label="Próxima categoria"${i < n - 1 ? '' : ' disabled'}>›</button></div>
+        <footer class="bl-rodape"><span class="bl-pts">Vale ${cat.pts === 1 ? '1 ponto' : `${cat.pts} pontos`}</span>${selo}</footer></section>`;
     }).join('');
+    return `<div class="bl-pontos" role="navigation" aria-label="Categorias">${pontos}</div>${slides}`;
+  }
+  // trocar de categoria sem montar tudo de novo
+  function irParaCategoria(i) {
+    const e = BOL.estado;
+    const el = document.getElementById('bolaoJanela');
+    if (!e || !el || el.hidden || !Number.isInteger(i) || i < 0 || i >= e.cats.length) return;
+    clearTimeout(BOL.avanco);
+    BOL.cat = i;
+    el.querySelectorAll('.bl-slide').forEach((s) => { s.hidden = Number(s.dataset.cat) !== i; });
+    el.querySelectorAll('.bl-ponto').forEach((p) => {
+      const atual = Number(p.dataset.bolaoIr) === i;
+      p.classList.toggle('atual', atual);
+      if (atual) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
+    });
+    const corpo = el.querySelector('.bl-corpo');
+    if (corpo) corpo.scrollTop = 0;
+  }
+  // depois de votar, vai sozinho para a próxima categoria em que você ainda não votou
+  function avancarDepoisDoVoto(i) {
+    const e = BOL.estado;
+    if (!e) return;
+    const meus = e.votos[S.myPid] || {};
+    const n = e.cats.length;
+    let prox = -1;
+    for (let k = 1; k < n; k++) { const c = (i + k) % n; if (meus[c] === undefined) { prox = c; break; } }
+    clearTimeout(BOL.avanco);
+    BOL.avanco = setTimeout(() => {
+      if (BOL.cat !== i || BOL.aba !== 'votar') return; // a pessoa já foi para outro lugar
+      if (prox >= 0) irParaCategoria(prox);
+      else toast('🎉 Você votou em todas as categorias!', 4000);
+    }, 650);
   }
   function bolaoPlacarHtml(e) {
     const rk = bolaoRanking(e);
@@ -2069,6 +2151,7 @@
     if (antes === j) delete v[i];
     else v[i] = j;
     bolaoMudou();
+    if (antes !== j) avancarDepoisDoVoto(i);
     try {
       await api('bolao-voto', { cat: i, op: j });
     } catch (err) {

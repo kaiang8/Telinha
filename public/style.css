@@ -2328,7 +2328,7 @@ html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: n
 .bolao-barra svg, .bolao-caixa .tm-topo svg { width: 18px; height: 18px; color: #e9b238; }
 .bolao-barra .btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; }
 .bolao-barra .btn svg { width: 15px; height: 15px; color: currentColor; }
-.bolao-caixa { width: min(760px, 100%); height: calc(100dvh - 24px); max-height: 900px; overflow: hidden; grid-template-rows: auto auto auto 1fr; }
+.bolao-caixa { width: min(1000px, 100%); height: calc(100dvh - 24px); max-height: 860px; overflow: hidden; grid-template-rows: auto auto auto 1fr; }
 .bl-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--suave); }
 .bl-status > span { flex: 1 1 280px; }
 .bl-status b { color: var(--texto-forte); }
@@ -2382,6 +2382,74 @@ html[data-festa-grupo="chines"] body::after { height: 22%; -webkit-mask-image: n
 .bl-capa { width: 36px; height: 48px; flex-shrink: 0; object-fit: cover; border-radius: 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .bl-op.perdeu .bl-capa { filter: grayscale(.7); }
 .bolao-msg .bm-capa { width: 48px; height: 64px; object-fit: cover; border-radius: 8px; flex-shrink: 0; align-self: center; box-shadow: 0 0 0 2px #e9b238, 0 3px 8px rgba(0, 0, 0, .3); }
+/* uma categoria por vez (esboço do Állan): cabeçalho com a logo, pontinhos, capas grandes e setas */
+.bl-pontos { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; padding: 6px 6px 8px; }
+.bl-ponto { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--cat) 70%, var(--linha-forte)); background: transparent; cursor: pointer; transition: transform .15s; }
+.bl-ponto.votei { background: var(--cat); }
+.bl-ponto.saiu { border-color: #e9b238; box-shadow: 0 0 0 2px color-mix(in srgb, #e9b238 45%, transparent); }
+.bl-ponto.atual { transform: scale(1.25); box-shadow: 0 0 0 2px var(--pop-1), 0 0 0 3.5px var(--cat); }
+.bl-ponto:focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
+.bl-slide { display: grid; gap: 14px; }
+.bl-slide[hidden] { display: none; }
+.bl-cab { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 84px; padding: 12px 16px 12px 20px; border-radius: 16px; overflow: hidden;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--cat) 30%, var(--campo-1)), color-mix(in srgb, var(--cat) 8%, var(--campo-1)) 55%, var(--campo-1));
+  border: 1px solid color-mix(in srgb, var(--cat) 45%, var(--linha)); box-shadow: inset 0 1px 0 var(--realce); }
+.bl-cab::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--cat); }
+.bl-slide.principal .bl-cab { border-color: #e9b238; background: linear-gradient(115deg, color-mix(in srgb, #e9b238 38%, var(--campo-1)), color-mix(in srgb, #e9b238 10%, var(--campo-1)) 55%, var(--campo-1)); }
+.bl-slide.principal .bl-cab::before { background: linear-gradient(#ffe27a, #c58f12); }
+.bl-cab-txt { display: grid; gap: 2px; min-width: 0; }
+.bl-cab-txt small { font-size: 12px; font-weight: 600; color: var(--suave); letter-spacing: .02em; }
+.bl-cab h3 { margin: 0; font-family: var(--fonte-titulo, inherit); font-size: clamp(20px, 3.2vw, 30px); font-weight: 800; line-height: 1.1; color: var(--texto-forte); }
+.bl-logo { flex-shrink: 0; width: 108px; height: 72px; }
+.bl-logo .logo-ct { transform: scale(.5); transform-origin: 0 0; }
+.bl-palco { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 8px; }
+.bl-seta { width: 40px; height: 64px; border: 0; border-radius: 12px; background: transparent; color: var(--texto-forte); font-size: 44px; line-height: 1; cursor: pointer; }
+.bl-seta:hover:not(:disabled) { background: var(--hover); }
+.bl-seta:disabled { opacity: .2; cursor: default; }
+.bl-seta:focus-visible { outline: 2px solid var(--foco); }
+.bl-cards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; align-items: start; }
+.bl-card { display: grid; gap: 6px; align-content: start; justify-items: center; min-width: 0; }
+.bl-card .bl-escolher { display: grid; gap: 8px; justify-items: center; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--texto); text-align: center; cursor: pointer; }
+.bl-card .bl-escolher:hover:not(:disabled) { background: none; }
+.bl-card .bl-escolher:disabled { cursor: default; }
+.bl-arte { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--campo-2);
+  box-shadow: 0 0 0 1px var(--linha), 0 6px 14px -6px var(--sombra-cor); transition: transform .18s, box-shadow .18s; }
+.bl-arte > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bl-card .bl-escolher:hover:not(:disabled) .bl-arte { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--cat), 0 10px 18px -6px var(--sombra-cor); }
+.bl-card .bl-escolher:focus-visible { outline: none; }
+.bl-card .bl-escolher:focus-visible .bl-arte { box-shadow: 0 0 0 3px var(--foco); }
+.bl-sem-capa { position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--cat) 55%, #fff), var(--cat) 55%, color-mix(in srgb, var(--cat) 55%, #000)); }
+.bl-sem-capa b { font-size: clamp(26px, 4vw, 40px); font-weight: 900; color: #fff; text-shadow: 0 2px 6px rgba(0, 0, 0, .35); letter-spacing: .02em; }
+.bl-card .bl-n { position: absolute; right: 6px; top: 6px; min-width: 24px; padding: 2px 7px; border-radius: 99px; background: rgba(0, 0, 0, .65); color: #fff; font-size: 12px; font-weight: 700; }
+.bl-card .bl-marca { position: absolute; left: 6px; top: 6px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--cat); color: #fff; font-size: 15px; font-weight: 900; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.bl-card .bl-nome { display: grid; gap: 1px; font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--texto-forte); }
+.bl-card .bl-nome small { font-size: 11.5px; font-weight: 500; color: var(--suave); }
+.bl-card.meu .bl-arte { box-shadow: 0 0 0 3px var(--cat), 0 0 18px color-mix(in srgb, var(--cat) 60%, transparent); transform: translateY(-3px); }
+.bl-card.meu .bl-nome { color: var(--cat); }
+.bl-card.venceu .bl-arte { box-shadow: 0 0 0 3px #e9b238, 0 0 22px rgba(233, 178, 56, .7); }
+.bl-card.venceu .bl-marca { background: #e9b238; }
+.bl-card.perdeu .bl-arte { filter: grayscale(.85) brightness(.85); }
+.bl-card.perdeu { opacity: .7; }
+.bl-card .bl-quem { justify-content: center; }
+.bl-card .bl-coroa { justify-self: center; }
+.bl-card .bl-quem .mais { color: var(--suave); background: none; border: 0; }
+.bl-card .bl-quem .mais::before { display: none; }
+.bl-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; padding-top: 2px; }
+.bl-rodape .bl-pts { font-size: 14px; font-weight: 700; color: var(--cat); }
+.bl-slide.principal .bl-rodape .bl-pts { color: #e9b238; }
+.bl-rodape .bl-selo { margin-left: 0; }
+@media (max-width: 760px) {
+  .bl-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+  .bl-palco { grid-template-columns: 26px 1fr 26px; gap: 4px; }
+  .bl-seta { width: 26px; font-size: 34px; }
+  .bl-cab { min-height: 64px; padding: 8px 10px 8px 16px; }
+  .bl-logo { width: 81px; height: 54px; }
+  .bl-logo .logo-ct { transform: scale(.375); }
+  .bl-card .bl-nome { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .bl-arte, .bl-ponto { transition: none; } }
 /* <<< Bolão */
 
 /* >>> Prêmio do campeão do bolão da TGA 2026 (para sempre; o campeão liga e desliga cada parte) */
