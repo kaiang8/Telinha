@@ -4204,6 +4204,7 @@ async function api(req, res, url) {
       const c = conversa(body.channel, u);
       const text = String(body.text || '').trim().slice(0, 2000);
       if (!c || !text) return json(res, 400, { error: 'mensagem inválida' });
+      if (c.trancado && !u.admin) return json(res, 403, { error: 'Este canal está trancado: só admins mandam mensagens aqui.' });
       const ate = silencioDe(u);
       if (ate) return json(res, 403, { error: 'Você está silenciado por um admin', muted: ate });
       if (c && c.type === 'dm') {
@@ -4388,6 +4389,7 @@ async function api(req, res, url) {
       // enquete: uma mensagem com opções; os votos ficam nela (pelo perfil de quem votou)
       const c = canal(body.channel);
       if (!c) return json(res, 404, { error: 'Canal não existe' });
+      if (c.trancado && !u.admin) return json(res, 403, { error: 'Este canal está trancado: só admins mandam mensagens aqui.' });
       if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
       const ate = silencioDe(u);
       if (ate) return json(res, 403, { error: 'Você está silenciado por um admin', muted: ate });
@@ -4464,6 +4466,7 @@ async function api(req, res, url) {
     case 'x1-desafiar': {
       const c = canal(body.channel);
       if (!c || !c.x1) return json(res, 404, { error: 'O X1 fica no canal X1 Otário?' });
+      if (c.trancado && !u.admin) return json(res, 403, { error: 'Este canal está trancado: só admins mandam mensagens aqui.' });
       if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
       const ate = silencioDe(u);
       if (ate) return json(res, 403, { error: 'Você está silenciado por um admin', muted: ate });
@@ -4573,6 +4576,7 @@ async function api(req, res, url) {
     case 'roleta': {
       const c = canal(body.channel);
       if (!c || !c.roleta) return json(res, 404, { error: 'A roleta fica no canal #roleta' });
+      if (c.trancado && !u.admin) return json(res, 403, { error: 'Este canal está trancado: só admins mandam mensagens aqui.' });
       if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
       const ate = silencioDe(u);
       if (ate) return json(res, 403, { error: 'Você está silenciado por um admin', muted: ate });
@@ -5014,6 +5018,18 @@ async function api(req, res, url) {
       return json(res, 200, { ok: true });
     }
 
+    case 'channel-trancar': {
+      // canal trancado: todo mundo lê, só admins mandam mensagem (texto, GIF, enquete)
+      if (!soAdmin()) return;
+      const c = canal(body.id);
+      if (!c || c.type !== 'text') return json(res, 404, { error: 'Canal não existe' });
+      if (body.trancado) c.trancado = true;
+      else delete c.trancado;
+      salvar();
+      broadcast({ type: 'channels', channels: data.channels });
+      return json(res, 200, { ok: true, trancado: !!c.trancado });
+    }
+
     case 'channel-delete': {
       if (!soAdmin()) return;
       const c = canal(body.id);
@@ -5176,6 +5192,8 @@ async function iniciar() {
   criarCanalDoX1();
   criarCanalDoTermo();
   criarCanalDoBolao();
+  // o bolão da TGA acabou: tranca o canal uma vez (só admins mandam mensagem; dá para destrancar no cadeado)
+  if (podeSalvar && !data.settings.tgaTrancado && canalDoBolao()) { canalDoBolao().trancado = true; data.settings.tgaTrancado = true; salvar(); }
   for (const pid of Object.keys(data.perfis)) agendarFimDoStatus(pid);
   await carregarMensagens();
   await carregarRegistro();

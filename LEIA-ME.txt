@@ -731,6 +731,11 @@ CHAT
     github.com/pythonprobr/palavras, sob a licença MPL-2.0 (o aviso
     fica no começo do arquivo). Palavras inventadas são recusadas. O jogo de cada dia fica guardado à
     parte no Upstash (poucos KB).
+  - Canal trancado: no painel de canais, o admin passa o mouse num canal
+    de texto e toca no cadeado. Trancado, todo mundo continua lendo, mas
+    só admins mandam mensagem (texto, GIF, enquete); a caixa de mensagem
+    avisa. Tocar de novo destranca. O #tga-2026 foi trancado depois do
+    show.
   - Bolão da The Game Awards 2026: no canal #tga-2026 (criado sozinho
     uma vez; se um admin apagar, não volta), a barra no topo e o botão
     do troféu abrem o bolão. São as 30 categorias, com os indicados

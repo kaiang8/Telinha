@@ -44,6 +44,8 @@
     janelas: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/>',
     shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
     crown: '<path d="M3.5 8.5 8 12l4-6.5 4 6.5 4.5-3.5-1.8 10H5.3z" fill="currentColor" stroke-width="1.5"/>',
+    cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    cadeadoAberto: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>',
     trofeu: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5A3.5 3.5 0 0 1 16.5 11"/><path d="M12 14v3M8.5 20.5h7l-.8-3.5H9.3z"/>',
     termo: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
     roleta: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/><circle cx="12" cy="12" r="2" fill="currentColor"/>',
@@ -855,6 +857,7 @@
     for (const c of channels) S.messages[c.id] ||= [];
     renderTudo();
     if (mudouView) renderMensagens();
+    atualizarComposer(); // um admin pode ter trancado ou destrancado o canal aberto
   }
 
   // ================= Chat =================
@@ -1145,9 +1148,12 @@
     if (!c) return;
     const input = $('#msgInput');
     const mudo = S.mutedUntil > Date.now();
-    input.disabled = mudo;
-    $('#composer').classList.toggle('muted', mudo);
-    if (mudo) {
+    const trancado = !!c.trancado && !S.isAdmin;
+    input.disabled = mudo || trancado;
+    $('#composer').classList.toggle('muted', mudo || trancado);
+    if (trancado) {
+      input.placeholder = 'Canal trancado: só admins mandam mensagem aqui';
+    } else if (mudo) {
       const ate = new Date(S.mutedUntil);
       input.placeholder = S.mutedUntil - Date.now() > 300 * 864e5
         ? 'Você foi silenciado por um admin'
@@ -2860,7 +2866,7 @@
       <span class="cat-name" data-collapse="${tipo}">${icon('chevron')}${nome}</span>
       ${S.isAdmin ? `<button class="icon-btn" data-add="${tipo}" title="Criar ${tipo === 'sala' ? 'sala' : 'canal'}">${icon('plus')}</button>` : ''}</div>`;
     const del = (c) => (S.isAdmin
-      ? `<button class="icon-btn ch-del" data-rename="${esc(c.id)}" title="Renomear">${icon('pencil')}</button><button class="icon-btn ch-del" data-del="${esc(c.id)}" title="Apagar">${icon('trash')}</button>`
+      ? `${c.type === 'text' ? `<button class="icon-btn ch-del${c.trancado ? ' ch-trancado' : ''}" data-trancar="${esc(c.id)}" title="${c.trancado ? 'Destrancar (todos voltam a mandar mensagem)' : 'Trancar (só admins mandam mensagem)'}">${icon(c.trancado ? 'cadeado' : 'cadeadoAberto')}</button>` : ''}<button class="icon-btn ch-del" data-rename="${esc(c.id)}" title="Renomear">${icon('pencil')}</button><button class="icon-btn ch-del" data-del="${esc(c.id)}" title="Apagar">${icon('trash')}</button>`
       : '');
 
     let h = cat('text', 'Canais de texto');
@@ -2868,7 +2874,7 @@
       if (S.collapsed.text && c.id !== S.view && !S.unread.has(c.id)) continue;
       const cls = [c.id === S.view && 'active', S.unread.has(c.id) && 'unread'].filter(Boolean).join(' ');
       const marca = S.mencoes.has(c.id) && c.id !== S.view ? '<span class="ch-mencao" title="Mencionaram você">@</span>' : '';
-      h += `<div class="channel ${cls}" data-ch="${esc(c.id)}">${icon('hash')}<span class="ch-name">${esc(c.name)}</span>${marca}${del(c)}</div>`;
+      h += `<div class="channel ${cls}" data-ch="${esc(c.id)}">${icon('hash')}<span class="ch-name">${esc(c.name)}</span>${c.trancado ? `<span class="ch-cadeado" title="Canal trancado: só admins mandam mensagem">${icon('cadeado')}</span>` : ''}${marca}${del(c)}</div>`;
     }
     h += cat('sala', 'Salas de tela');
     for (const c of salas()) {
@@ -10025,6 +10031,15 @@
       if (ren) { e.stopPropagation(); return renomearCanal(ren.dataset.rename); }
       const del = e.target.closest('[data-del]');
       if (del) { e.stopPropagation(); return apagarCanal(del.dataset.del); }
+      const tr = e.target.closest('[data-trancar]');
+      if (tr) {
+        e.stopPropagation();
+        const c = chan(tr.dataset.trancar);
+        if (!c) return;
+        return api('channel-trancar', { id: c.id, trancado: !c.trancado })
+          .then((r) => toast(r.trancado ? `#${c.name} trancado: só admins mandam mensagem.` : `#${c.name} destrancado.`))
+          .catch((err) => toast(err.message));
+      }
       const add = e.target.closest('[data-add]');
       if (add) return criarCanal(add.dataset.add);
       const col = e.target.closest('[data-collapse]');

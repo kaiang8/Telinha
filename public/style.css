@@ -2564,3 +2564,8 @@ body.sem-foco :is(.tg-anim, .tg-anim *, .tg-luz, .tg-est, .tg-texto b, .tg-raios
 .bl-empate { display: grid; gap: 6px; margin: 8px 0; }
 .bolao-campeao .bm-moldura { width: 64px; height: 64px; flex-shrink: 0; align-self: center; }
 /* <<< Prêmio TGA */
+
+/* canal trancado (só admins mandam mensagem) */
+.ch-cadeado { display: inline-flex; margin-left: 4px; color: var(--suave); }
+.ch-cadeado svg { width: 13px; height: 13px; }
+.ch-del.ch-trancado { color: #e9b238; }
