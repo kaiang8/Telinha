@@ -29,11 +29,13 @@ do jeito que está.
 | `public/voz-efeito.js`, `public/voz-portao.js` | o "Mudar a voz" e o corte de ruído do microfone (rodam como AudioWorklet) |
 | `public/som-programa.js` | o som de um programa só (programa para Windows) |
 | `public/festas/` | figuras das datas comemorativas; `cn-*.webp` são os medalhões do Ano Novo Chinês |
-| `public/premios/` | prêmio do campeão do bolão da TGA: `tga-moldura.webp` (furo da foto no centro), `tga-borda.webp` (cortada em 9 pedaços em volta do cartão) e `tga-titulo.webp` (o texto é escrito em código por cima da placa) |
+| `public/premios/` | arte dos kits de prêmio dos eventos (`tga-*`, `fut-*`, `cinema-*`, `medieval-*`, `samurai-*`, `halloween-*`, `musica-*`, `cyber-*`) e enfeites soltos (`kit-petala*`, `kit-faisca*`, `kit-chama2`). Veja a seção 11 |
+| `kits-premio.js` | a lista de kits que o servidor aceita (id, nome e, no Futebol, as cores que o campeão pode trocar). O id nunca muda |
+| `ferramentas/kits/` | scripts em Python que recortaram a arte dos kits (não rodam no site; veja a seção 11) |
 | `public/festas/cn/` | desenhos dourados do Ano Novo Chinês (.svg; dá para editar direto) |
 | `public/fontes/`, `public/molduras/`, `public/logo/`, `public/sons/`, `public/stickers/` | fontes dos nomes, molduras do avatar, logo, soundboard, figurinhas |
 | `termo-palavras.js` | palavras do Termo: `RESPOSTAS` (as do dia, 5 letras) e `ACEITAS` |
-| `bolao-tga2026.js` | categorias e indicados do bolão da The Game Awards 2026 (canal #tga-2026). Não mude a ordem depois que alguém votar |
+| `bolao-tga2026.js` | categorias e indicados do bolão da TGA 2026. Só foi lido uma vez, para virar o evento `tga2026`; hoje os eventos ficam no Upstash |
 | `termo-dicionario.js` | dicionário que aceita os palpites (licença MPL-2.0, no topo do arquivo) |
 | `desktop/` | o programa para Windows; a versão fica em `desktop/package.json` |
 | `.github/workflows/site.yml` | "Site no ar": confere se o Render publicou o último envio |
@@ -146,12 +148,32 @@ Tudo isto se faz pelo painel de admin:
   tráfego por mês. O painel mostra quanto já foi usado dos dois, e o site avisa os admins no
   chat quando o tráfego do mês está acabando.
 - **Relatos de problema** (aba Problemas).
-- **Bolão da TGA** (canal #tga-2026, botão do troféu): fechar a votação antes da hora ou
-  reabri-la (antes das 21h25 volta ao horário; depois, fica aberta até um admin fechar), e, depois que fecha, tocar em **Venceu** no indicado que ganhou cada
-  categoria (dá para desmarcar se errar). O placar se atualiza sozinho para todo mundo.
-  No fim, na aba Placar, **Premiar o 1º lugar** dá ao campeão (para sempre) a moldura, a borda e
-  o título "Verdadeiro Gaymer: JOGOU TODOS!!!". Empate em pontos e acertos: você escolhe quem.
-  Errou? **Premiar de novo** passa o prêmio para quem estiver em 1º.
+- **Eventos (bolões com prêmio)**, na aba Eventos. O passo a passo:
+  1. **Novo evento**: preencha o nome, o canal (vazio = igual ao nome), o dia e a hora em que a
+     votação fecha e quem decide o vencedor de cada categoria:
+     - **Um admin marca**: os votos ficam abertos e você marca o vencedor depois do prazo.
+     - **A opção mais votada**: os votos ficam secretos até fechar, e o resultado sai sozinho
+       no canal.
+  2. **Categorias**: o nome, quanto vale acertar (1 a 10) e as opções, uma por linha (de 2 a 16).
+     Cada opção pode ter uma imagem (o botão com o nome dela embaixo da lista); sem imagem, aparecem
+     as iniciais.
+  3. **Prêmio**: escolha o kit e escreva o título do campeão em 2 linhas de até 24 letras (a de
+     cima pequena, a de baixo grande). A prévia mostra como fica.
+  4. **Criar evento**: o canal aparece para todo mundo, com a barra e o botão do troféu.
+  5. **Depois do prazo** (ou "Fechar a votação agora" na janela do bolão): no modo "admin marca",
+     toque em **Venceu** na opção certa de cada categoria (dá para desmarcar). No modo "mais
+     votado", não precisa fazer nada.
+  6. **Premiar**: na aba Placar do bolão, **Premiar o 1º lugar**. Empate em pontos e acertos: você
+     escolhe quem. **Premiar de novo** passa o prêmio para quem estiver em 1º.
+
+  Outras regras:
+  - **Editar**: depois do primeiro voto, as categorias, as opções e o modo travam; os pontos, o
+    nome, o texto do canal, o kit, o título e as imagens continuam mudando.
+  - **Apagar**: só sem campeão, e apaga o canal junto.
+  - **"Reabrir a votação"**: antes do horário, volta a fechar no horário; depois, fica aberta até
+    um admin fechar.
+  - **O prêmio é para sempre**: o campeão escolhe o que usa em Configurações → Visual do perfil →
+    Meus prêmios. No kit Futebol, também escolhe as duas cores.
 
 Coisas que rodam sozinhas: a palavra do Termo de cada dia (1.134 palavras, uns 3 anos sem
 repetir; depois a lista recomeça), os rankings do Termo e o campeão do mês, e o servidor se
@@ -284,12 +306,24 @@ nenhum lugar.
 Ele não volta sozinho, e criar outro com o mesmo nome não traz o jogo de volta (precisa mexer no
 código). Renomear ou mudar o canal de lugar pode à vontade.
 
-**Apaguei o canal #tga-2026 (bolão).**
-Ele não volta sozinho. Os votos continuam guardados, mas sem o canal não dá para ver.
+**Apaguei o canal de um evento (o #tga-2026, por exemplo).**
+O canal não volta, mas o evento continua na aba Eventos ("canal apagado") e o prêmio de quem já
+ganhou continua valendo. Sem campeão, dá para apagar o evento e criar outro.
 
 **Marquei o vencedor errado no bolão.**
-Abra o bolão, toque em **Desmarcar** no indicado marcado e depois em **Venceu** no certo. O
+Abra o bolão, toque em **Desmarcar** na opção marcada e depois em **Venceu** na certa. O
 placar é recalculado na hora, e a mensagem nova no canal sai como "corrigido".
+
+**Premiei a pessoa errada.**
+Toque em **Premiar de novo**: o prêmio passa para quem estiver em 1º no placar, e sai de quem
+estava.
+
+**O prêmio de alguém não aparece.**
+A pessoa escolheu "Nenhum" em Meus prêmios, ou está vendo pelo modo leve (aí aparece parado). As
+animações só aparecem no miniperfil; no chat, a mensagem do campeão mostra a moldura parada.
+
+**Errei a data ou o texto de um evento.**
+Aba Eventos → Editar. A data só muda enquanto não há vencedor marcado nem campeão.
 
 ### Quando nada disso resolve
 
@@ -316,3 +350,59 @@ Regras:
 - Atualize o LEIA-ME.txt quando mudar algo que as pessoas usam.
 O que eu quero agora: ...
 ```
+
+## 11. Eventos e kits de prêmio (para quem mexe no código)
+
+**Onde ficam os dados.** Num guardado à parte no Upstash (`...:eventos`), com
+`{ lista, usando, migrouTga }`:
+- `lista`: cada evento com o `id`, o modo (`admin` ou `maioria`), as categorias (`cats` com
+  `nome`, `pts` e `op`), os `votos` (pid → índice da categoria → índice da opção), os vencedores
+  (`venc`), o campeão, o kit e o título (`l1`, `l2`).
+- `usando`: o que cada campeão escolheu usar.
+
+Os votos guardam posições, por isso o servidor trava as categorias depois do primeiro voto. As
+imagens das opções ficam em `...:img:ev:<id>` e não vão no backup; os eventos vão. O bolão
+antigo da TGA virou o evento `tga2026`, e o guardado `...:bolao-tga2026` ficou de cópia.
+
+**Rotas** (no `server.js`, procure "Eventos"):
+- `bolao`, `bolao-voto`, `bolao-vencedor`, `bolao-premiar` e `bolao-prazo` recebem `ev`; sem
+  ele, valem para `tga2026`.
+- `premio-usar` serve para Meus prêmios e `evento-img` para as imagens das opções.
+- No painel ficam as ações `eventos-listar`, `evento-criar`, `evento-editar` e `evento-apagar`.
+- A config pública leva `premios` (`eventos` com campeão e `usando`).
+
+**Como um kit é feito.** São 3 peças, todas recortadas de uma folha de arte com fundo cinza liso:
+1. **Moldura**: um quadro de 320 px com o furo centrado em (160,160) e raio 87, mostrado com 160 px
+   (`.mf-kit`). O que encosta na foto vai numa segunda camada, por cima dela
+   (`.mf-kit-frente`).
+2. **Borda do miniperfil**: a arte em 9 pedaços (`border-image`), na escala 0,6. Os cantos ficam
+   inteiros e o meio estica. O que fica no meio de um lado (uma coroa, um triângulo, um "play")
+   sai da arte e entra por cima, centralizado. Partes que se mexem junto com a borda usam outra
+   camada com os mesmos pedaços (`.kb`).
+3. **Título**: camadas do mesmo tamanho, uma em cima da outra, com o texto na placa escura
+   (`.kt-texto`; a posição da placa é medida em %).
+
+Os enfeites (brilhos, pétalas, faíscas, morcegos, aranhas) são elementos `.fx`, posicionados em
+% da arte. O movimento usa só `transform` e `opacity` e para no modo leve, com "menos movimento"
+e com a janela fora de foco. Nada pisca mais de 3 vezes por segundo.
+
+**Para criar um kit novo:**
+1. Gere a folha de arte, com o fundo cinza #7F7F7F e as 3 peças separadas.
+2. Recorte com os scripts de `ferramentas/kits/`:
+   - `recorte.py` tira o fundo.
+   - `kit.py` mede o furo, monta o quadro de 320 e acha a placa.
+   - `samurai.py` é um exemplo completo.
+   - No Futebol, `mapas.py` faz os mapas de cor.
+
+   Grave em `public/premios/<id>-m.webp`, `<id>-b.webp` e `<id>-t.webp`.
+3. No `public/app.js`, crie um `KIT_<NOME>` como os outros (procure "KIT_SAMURAI") e ponha no
+   objeto `KITS`.
+4. No `public/style.css`, crie o bloco "Kit <nome>":
+   - os 4 números do `border-image-slice` e os `border-width` (slice × 0,6);
+   - o deslocamento da borda;
+   - o `aspect-ratio` do título e a posição do texto;
+   - o movimento dos enfeites.
+5. No `kits-premio.js`, adicione `{ id, nome }`. O servidor só aceita os kits dessa lista.
+6. Teste: crie um evento com o kit, vote, feche, premie e abra o cartão do campeão. Confira no
+   computador e no celular, e no modo leve.
+
