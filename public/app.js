@@ -1750,9 +1750,149 @@
       <i class="tg-luz"></i><i class="tg-est" style="left:31.2%;top:25%"></i><i class="tg-est" style="left:68.5%;top:25%;animation-delay:1.9s"></i><i class="tg-est" style="left:49.6%;top:6%;animation-delay:3.1s"></i>
       <span class="tg-texto ft-texto">${p.l1 ? `<small style="font-size:${tamanhoDoTexto(p.l1, 9.5, 150)}px">${esc(p.l1)}</small>` : ''}<b style="font-size:${tamanhoDoTexto(p.l2, 12, 150)}px">${esc(p.l2)}</b></span></div>`;
   };
+  // ----- Kits feitos em camadas (Cinema, Medieval, Samurai, Halloween, Cyberpunk, Música) -----
+  // Moldura: a arte num quadro de 320 px (o furo no centro, raio 87), mostrado com 160 px; a camada
+  // "frente" fica por cima da foto. Borda: a arte em 9 pedaços (border-image), e camadas com os mesmos
+  // pedaços (.kb) para o que se mexe ou brilha junto com a borda. Título: camadas do mesmo tamanho.
+  // Os enfeites (fx) ficam em % da arte; o movimento de cada um está no style.css (procure "Kit <nome>").
+  const pct = (v, total) => +((v / total) * 100).toFixed(2);
+  const fxEm = (W, H) => (cls, x, y, w, h, est = '', dentro = '') => `<i class="fx ${cls}" style="left:${pct(x, W)}%;top:${pct(y, H)}%;width:${pct(w, W)}%;height:${pct(h, H)}%;${est}">${dentro}</i>`;
+  const fxM = fxEm(320, 320);
+  const imgKit = (arq, cls = '', est = '') => `<img class="kc${cls ? ` ${cls}` : ''}" src="/premios/${arq}.webp" alt="" draggable="false"${est ? ` style="${est}"` : ''}>`;
+  const kb = (arq, cls = '') => `<i class="kb${cls ? ` ${cls}` : ''}" style="border-image-source:url(&quot;/premios/${arq}.webp&quot;)"></i>`;
+  const molduraKit = (id, extras = '', frente = '') => `<span class="pc-moldura mf-kit mf-${id}" aria-hidden="true">${imgKit(`${id}-m`)}${extras}</span>`
+    + (frente ? `<span class="pc-moldura mf-kit mf-kit-frente mf-${id}" aria-hidden="true">${frente}</span>` : '');
+  const bordaKit = (id, extras = '') => `<div class="kit-borda kb-${id}" aria-hidden="true">${kb(`${id}-b`)}${extras}</div>`;
+  const tituloKit = (id, p, caber, extras = '', atras = '') => `<div class="kit-titulo kt-${id}" title="Campeão: ${esc(p.titulo)}">${atras}${imgKit(`${id}-t`, 'kt-base')}${extras}
+    <span class="tg-texto kt-texto">${p.l1 ? `<small style="font-size:${tamanhoDoTexto(p.l1, 9.5, caber)}px">${esc(p.l1)}</small>` : ''}<b style="font-size:${tamanhoDoTexto(p.l2, 12, caber)}px" data-t="${esc(p.l2)}">${esc(p.l2)}</b></span></div>`;
+  // pétalas (ou outra imagem) caindo: [x, y, tamanho, deslocamento x, queda, giro, duração, atraso, qual]
+  const caindo = (fx, lista, arq = 'kit-petala') => lista.map(([x, y, s, dx, dy, r, t, d, n]) => fx('fx-cai', x, y, s, s, `--dx:${dx}px;--dy:${dy}px;--r:${r}deg;--t:${t}s;--d:${d}s`, `<img src="/premios/${arq}${n}.webp" alt="">`)).join('');
+  // morcego e aranha desenhados (SVG)
+  const MORCEGO_KIT = '<svg viewBox="0 0 40 20"><path d="M20 6c-1-2-1-4 0-5 1 1 1 3 0 5 1-1 3-1 4 0 3-4 9-5 16-3-4 1-6 3-7 6-2-1-4-1-5 1-2-1-3-1-4 1-1-1-2-2-4-2-2 0-3 1-4 2-1-2-2-2-4-1-1-2-3-2-5-1-1-3-3-5-7-6 7-2 13-1 16 3 1-1 3-1 4 0z" fill="#16101c"/></svg>';
+  const ARANHA_KIT = '<svg viewBox="0 0 20 22"><path d="M10 0v8" stroke="#ddd" stroke-width=".6"/><g stroke="#111" stroke-width="1.1" fill="none" stroke-linecap="round"><path d="M8 11 3 7M8 12 2 12M8 13 3 17M8 14 5 20M12 11l5-4M12 12h6M12 13l5 4M12 14l3 6"/></g><ellipse cx="10" cy="12.5" rx="3" ry="3.6" fill="#111"/><circle cx="10" cy="8.6" r="2" fill="#111"/><circle cx="9.2" cy="8.4" r=".5" fill="#f33"/><circle cx="10.8" cy="8.4" r=".5" fill="#f33"/></svg>';
+  // Samurai: pétalas caindo, brilho cortando a katana, olhos da máscara pulsando; na borda o sol pulsa e
+  // as nuvens descem em cascata; no título o sol tem halo e as nuvenzinhas de baixo andam
+  const fxSt = fxEm(666, 236);
+  const KIT_SAMURAI = {
+    nome: 'Anime e samurai', estatica: '/premios/samurai-m.webp', classeBorda: 'pc-kit-samurai',
+    moldura: () => molduraKit('samurai',
+      `<i class="fx fx-luz mf-luz"></i>${fxM('fx-brilho olho', 247, 209, 18, 18, '--d:0s')}${fxM('fx-brilho olho', 274, 209, 18, 18, '--d:.15s')}`,
+      caindo(fxM, [[120, 40, 16, -60, 150, -200, 5.5, 0, 1], [200, 30, 13, -80, 170, 260, 6.5, 1.8, 3], [250, 70, 14, -70, 140, -160, 6, 3.6, 5], [90, 80, 12, -40, 160, 220, 7, 2.6, 7]])),
+    borda: () => bordaKit('samurai', `${kb('samurai-b-nuvens', 'kb-nuvem n1')}${kb('samurai-b-nuvens', 'kb-nuvem n2')}<i class="fx fx-brilho sol-b"></i>
+      <span class="kb-petalas">${caindo((cls, x, y, w, h, est, dentro) => `<i class="fx ${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${w}px;${est}">${dentro}</i>`,
+        [[30, 30, 13, 30, 200, 240, 7, 0, 2], [60, 20, 11, 50, 240, -200, 8, 2.5, 4], [16, 60, 12, 20, 180, 180, 6.5, 4.6, 6], [250, 160, 12, -40, 190, -220, 7.5, 1.4, 8]])}</span>`),
+    titulo: (p) => tituloKit('samurai', p, 150,
+      `${imgKit('samurai-t-nuvens', 'kt-nuvens')}${fxSt('fx-halo', 252, -18, 150, 136)}<i class="fx fx-luz kt-luz"></i>
+      ${fxSt('fx-brilho olho', 577, 128, 16, 16)}${fxSt('fx-brilho olho', 607, 128, 16, 16, '--d:.2s')}
+      ${caindo(fxSt, [[300, 10, 14, -90, 120, -200, 5, 0, 1], [420, 0, 12, -70, 140, 240, 6, 2, 3], [180, 20, 12, -60, 120, 200, 5.5, 3.5, 5]])}`),
+  };
+  // Medieval: brilho no fio das espadas, gema pulsando e coroa cintilando; na borda o dragão respira,
+  // solta brasas e às vezes cospe fogo, e as cortinas balançam; no título as asas batem
+  const fxMd = fxEm(662, 250);
+  const brasas = (n) => Array.from({ length: n }, (_, i) => `<i class="fx brasa" style="--d:${(i * 0.55).toFixed(2)}s;--dx:${[-6, -10, -3, -12, -7][i % 5]}px"></i>`).join('');
+  const KIT_MEDIEVAL = {
+    nome: 'Fantasia medieval', estatica: '/premios/medieval-m.webp', classeBorda: 'pc-kit-medieval',
+    moldura: () => molduraKit('medieval',
+      `<i class="fx fx-luz md-espada e"></i><i class="fx fx-luz md-espada d"></i>${fxM('fx-brilho gema', 251, 220, 24, 24)}${fxM('fx-brilho gema', 152, 49, 16, 16, '--d:.8s')}
+      <i class="tg-est" style="left:120px;top:42px"></i><i class="tg-est" style="left:200px;top:40px;animation-delay:1.4s"></i><i class="tg-est" style="left:160px;top:12px;animation-delay:2.6s"></i>`),
+    borda: () => bordaKit('medieval', `${kb('medieval-b-cortina-e', 'anim cortina e')}${kb('medieval-b-cortina-d', 'anim cortina d')}
+      <span class="md-coroa"><img src="/premios/medieval-b-coroa.webp" alt=""><i class="tg-est" style="left:20%;top:30%"></i><i class="tg-est" style="left:78%;top:28%;animation-delay:1.7s"></i></span>
+      <i class="fx fx-brilho gema md-gema-b"></i>
+      <span class="md-dragao"><img src="/premios/medieval-b-dragao.webp" alt=""><span class="md-boca">${brasas(5)}<img class="fx md-fogo" src="/premios/kit-chama2.webp" alt=""></span></span>`),
+    titulo: (p) => tituloKit('medieval', p, 150,
+      `${imgKit('medieval-t-asa-e', 'md-asa e')}${imgKit('medieval-t-asa-d', 'md-asa d')}${fxMd('fx-brilho gema', 313, 198, 26, 26)}
+      <i class="tg-est" style="left:45%;top:10%"></i><i class="tg-est" style="left:54.5%;top:8%;animation-delay:1.3s"></i><i class="tg-est" style="left:50%;top:2%;animation-delay:2.5s"></i>
+      <span class="md-faiscas">${Array.from({ length: 6 }, (_, i) => `<i class="fx faisca-ouro" style="left:${42 + (i * 3.1) % 16}%;--d:${(i * 0.45).toFixed(2)}s"></i>`).join('')}</span>`),
+  };
+  // Halloween: abóbora tremulando, fantasma flutuando (o rabinho balança), morcego batendo asas e uma
+  // aranha descendo na teia; na borda as velas tremulam, a lua pulsa com morcegos passando e a abóbora
+  // acende; no título a lua pulsa, morcegos voam, as janelas piscam e aranhas descem nas teias
+  const fxHw = fxEm(668, 296);
+  const aranha = (fx, x, y, w, h, d) => fx('hw-aranha', x, y, w, h, `--d:${d}s`, `<span>${ARANHA_KIT}</span>`);
+  const morcegoVoando = (fx, x, y, w, h, d, t) => fx('hw-voa', x, y, w, h, `--d:${d}s;--t:${t}s`, `<span>${MORCEGO_KIT}</span>`);
+  const KIT_HALLOWEEN = {
+    nome: 'Halloween', estatica: '/premios/halloween-m-inteira.webp', classeBorda: 'pc-kit-halloween',
+    moldura: () => molduraKit('halloween',
+      `${fxM('fx-brilho abobora', 50, 38, 66, 52)}${aranha(fxM, 256, 70, 14, 16, 0)}${imgKit('halloween-m-morcego', 'hw-morcego')}`,
+      imgKit('halloween-m-fantasma', 'hw-fantasma')),
+    borda: () => bordaKit('halloween', `<i class="fx fx-brilho hw-lua"></i>
+      <span class="hw-ceu">${morcegoVoando((c, x, y, w, h, e, d) => `<i class="fx ${c}" style="right:${x}px;top:${y}px;width:${w}px;height:${h}px;${e}">${d}</i>`, 0, 20, 18, 9, 0, 6)}${morcegoVoando((c, x, y, w, h, e, d) => `<i class="fx ${c}" style="right:${x}px;top:${y}px;width:${w}px;height:${h}px;${e}">${d}</i>`, -10, 45, 14, 7, 3.1, 7)}</span>
+      <i class="fx vela" style="left:4px;bottom:24px"></i><i class="fx vela" style="left:21px;bottom:43px;--d:.6s"></i><i class="fx vela" style="left:39px;bottom:18px;--d:1.1s"></i>
+      <i class="fx fx-brilho abobora hw-abobora-b"></i>`),
+    titulo: (p) => tituloKit('halloween', p, 150,
+      `${fxHw('fx-brilho hw-lua-t', 215, -45, 240, 240)}${[[325, 68], [325, 108], [293, 109], [365, 109]].map(([x, y], i) => fxHw('janela', x, y, 14, 14, `--d:${[0, 1.7, 0.9, 2.6][i]}s;--t:${[4.1, 5.3, 3.7, 4.7][i]}s`)).join('')}
+      ${morcegoVoando(fxHw, 470, 30, 34, 17, 0, 7)}${morcegoVoando(fxHw, 520, 60, 26, 13, 3.5, 8)}
+      ${aranha(fxHw, 89, 88, 16, 18, 0)}${aranha(fxHw, 569, 88, 16, 18, 3)}
+      ${fxHw('fx-brilho abobora', 55, 185, 60, 50)}${fxHw('fx-brilho abobora', 555, 185, 60, 50, '--d:.8s')}`),
+  };
+  // Música: disco de DJ girando, barras do equalizador dançando e brilho iridescente; na borda a forma
+  // de onda dança, o play pulsa e os fones batem no ritmo; no título lasers varrem, as colunas de LED
+  // dançam e os discos giram
+  const fxMu = fxEm(624, 372);
+  const tiras = (arq, x0, x1, W, n, cls, ritmo) => Array.from({ length: n }, (_, i) => {
+    const a = x0 + ((x1 - x0) * i) / n;
+    const b = x0 + ((x1 - x0) * (i + 1)) / n;
+    return imgKit(arq, cls, `clip-path:inset(0 ${(100 - pct(b, W) - 0.1).toFixed(2)}% 0 ${pct(a, W)}%);--d:${(-(i * 0.37) % ritmo).toFixed(2)}s;--t:${(ritmo * (0.8 + ((i * 7) % 5) * 0.12)).toFixed(2)}s`);
+  }).join('');
+  const disco = (fx, x, y, w, h, extra = '') => fx('mu-disco', x, y, w, h, extra, '<i></i>');
+  const KIT_MUSICA = {
+    nome: 'Música', estatica: '/premios/musica-m.webp', classeBorda: 'pc-kit-musica',
+    moldura: () => molduraKit('musica', `${disco(fxM, 38, 14, 86, 76)}<i class="fx fx-luz mu-iris"></i>${tiras('musica-m-barras', 196, 292, 320, 10, 'mu-barra', 0.9)}`),
+    borda: () => bordaKit('musica', `<span class="mu-eq">${Array.from({ length: 14 }, (_, i) => `<img src="/premios/musica-b-eq.webp" alt="" style="clip-path:inset(0 ${(100 - ((i + 1) * 100) / 14 - 0.1).toFixed(2)}% 0 ${((i * 100) / 14).toFixed(2)}%);--d:${(-(i * 0.29) % 0.8).toFixed(2)}s;--t:${(0.7 + (i % 4) * 0.12).toFixed(2)}s">`).join('')}</span>
+      <img class="mu-fone" src="/premios/musica-b-fone.webp" alt=""><span class="mu-disco-b"><i></i></span><img class="mu-play" src="/premios/musica-b-play.webp" alt="">`),
+    titulo: (p) => tituloKit('musica', p, 170,
+      `${tiras('musica-t-colunas', 138, 238, 624, 10, 'mu-coluna', 0.8)}${tiras('musica-t-colunas', 402, 508, 624, 10, 'mu-coluna', 0.8)}
+      ${disco(fxMu, 42, 236, 98, 36)}${disco(fxMu, 502, 236, 98, 36, 'animation-delay:-.4s')}
+      ${fxMu('mu-laser', 60, 140, 190, 3)}${fxMu('mu-laser b', 60, 150, 170, 2)}${fxMu('mu-laser d', 374, 140, 190, 3)}${fxMu('mu-laser d b', 394, 150, 170, 2)}`),
+  };
+  // Cyberpunk: mira da lente escaneando, faíscas no conector e em pontos soltos e um glitch de vez em
+  // quando; na borda o olho da caveira pisca, o triângulo de aviso pisca devagar e os cabos balançam;
+  // no título os olhos pulsam, os estilhaços tremem, linhas de varredura passam e o texto dá glitch
+  const fxCy = fxEm(608, 377);
+  const faisca = (fx, x, y, s, d, t, n) => fx('cy-faisca', x, y, s, s, `--d:${d}s;--t:${t}s`, `<img src="/premios/kit-faisca${n}.webp" alt="">`);
+  const KIT_CYBER = {
+    nome: 'Cyberpunk', estatica: '/premios/cyber-m.webp', classeBorda: 'pc-kit-cyber',
+    moldura: () => molduraKit('cyber',
+      `${fxM('cy-lente', 61, 12, 48, 48, '', '<i></i>')}${imgKit('cyber-m', 'cy-glitch g1')}${imgKit('cyber-m', 'cy-glitch g2')}`
+      + faisca(fxM, 270, 196, 30, 0, 2.2, 1) + faisca(fxM, 276, 210, 22, 1.1, 2.2, 3) + faisca(fxM, 40, 160, 20, 3.3, 7.3, 2)
+      + faisca(fxM, 140, 280, 18, 5.1, 6.1, 4) + faisca(fxM, 240, 50, 20, 2.4, 8.2, 5) + faisca(fxM, 292, 150, 16, 6.2, 9.1, 6)),
+    borda: () => bordaKit('cyber', `${kb('cyber-b-cabos', 'cy-cabos')}<i class="fx cy-olho"></i>
+      <span class="cy-aviso"><img src="/premios/cyber-b-aviso.webp" alt=""><i class="fx fx-brilho"></i></span>`),
+    titulo: (p) => tituloKit('cyber', p, 190,
+      `${imgKit('cyber-t-cacos', 'cy-cacos')}${fxCy('fx-brilho cy-olho-t', 278, 93, 20, 20)}${fxCy('fx-brilho cy-olho-t', 322, 93, 20, 20, '--d:.1s')}${fxCy('cy-varredura', 78, 158, 450, 120)}`),
+  };
+  // Cinema: a claquete balança e às vezes bate, o rolo de filme se mexe, as lâmpadas do anel apagam
+  // devagar em sentido horário (e de vez em quando voltam no anti-horário) e a estatueta brilha; na
+  // borda os holofotes balançam (um às vezes falha), as lâmpadas correm e o rolo gira; no título os
+  // holofotes varrem, a estrela pulsa e as lâmpadas correm
+  const fxCi = fxEm(659, 238);
+  const LAMPADAS_CINEMA = [[162, 51], [190, 56], [219, 68], [245, 87], [259, 108], [233, 243], [161, 268], [132, 264], [106, 253], [86, 235], [71, 218], [97, 74], [134, 56]];
+  const lampadasApagando = () => LAMPADAS_CINEMA.map(([x, y], i) => {
+    const n = LAMPADAS_CINEMA.length;
+    return fxM('ci-apaga', x - 9, y - 9, 18, 18, `--d:${((i / n) * 6).toFixed(2)}s`) + fxM('ci-apaga volta', x - 9, y - 9, 18, 18, `--d:${(13 + ((n - 1 - i) / n) * 3.2).toFixed(2)}s`);
+  }).join('');
+  const facho = (lado, est) => `<span class="ci-facho ${lado}" style="${est}"><i></i></span>`;
+  const KIT_CINEMA = {
+    nome: 'Cinema', estatica: '/premios/cinema-m-inteira.webp', classeBorda: 'pc-kit-cinema',
+    moldura: () => molduraKit('cinema',
+      `${lampadasApagando()}${imgKit('cinema-m-rolo', 'ci-rolo')}<i class="fx fx-luz ci-luz-est"></i>`,
+      `<span class="ci-claq">${imgKit('cinema-m-claquete')}${imgKit('cinema-m-braco', 'ci-braco')}</span>`),
+    borda: () => bordaKit('cinema', `${kb('cinema-b-luz1', 'ci-luz l1')}${kb('cinema-b-luz2', 'ci-luz l2')}${kb('cinema-b-luz3', 'ci-luz l3')}
+      ${facho('e', 'left:22px;top:28px')}${facho('d falha', 'right:26px;top:28px')}
+      <img class="ci-rolo-b" src="/premios/cinema-b-rolo.webp" alt=""><span class="ci-est-b"><img src="/premios/cinema-b-estatueta.webp" alt=""><i class="tg-luz"></i></span>`),
+    titulo: (p) => tituloKit('cinema', p, 150,
+      `${imgKit('cinema-t-luz1', 'ci-luz l1')}${imgKit('cinema-t-luz2', 'ci-luz l2')}${imgKit('cinema-t-luz3', 'ci-luz l3')}${imgKit('cinema-t-estrela', 'ci-estrela')}
+      <span class="ci-fachos">${facho('e', 'left:26%;top:22%')}${facho('d', 'left:74%;top:22%')}</span><i class="fx fx-luz ci-luz-est-t"></i>`),
+  };
   // o catálogo de kits: nome, a moldura parada (para o chat e as listas) e como desenhar cada peça
   const KITS = {
     tga: { nome: 'Gamer (TGA 2026)', estatica: '/premios/tga-moldura.webp', classeBorda: 'pc-tga', moldura: molduraTgaHtml, borda: bordaTgaHtml, titulo: tituloTgaHtml },
+    cinema: KIT_CINEMA,
+    samurai: KIT_SAMURAI,
+    medieval: KIT_MEDIEVAL,
+    halloween: KIT_HALLOWEEN,
+    musica: KIT_MUSICA,
+    cyber: KIT_CYBER,
     futebol: { nome: 'Futebol', estatica: '/premios/fut-moldura.webp', classeBorda: 'pc-fut', moldura: molduraFutHtml, borda: bordaFutHtml, titulo: tituloFutHtml, cores: FUT_PADRAO },
   };
   function molduraDoCartao(pid, e) {
@@ -10058,6 +10198,7 @@
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
       { t: 'Eventos: os admins criam bolões com prêmio pelo painel, cada um com o seu canal. Quem mais acertar ganha para sempre um kit com moldura, borda e título. Quem já ganhou escolhe o que usa em Configurações → Visual do perfil → Meus prêmios.' },
       { t: 'Kit Futebol: o prêmio novo dos eventos, todo animado (a bola quica e gira, o apito apita, as fitas ondulam). Quem ganhar escolhe as duas cores do kit em Meus prêmios.' },
+      { t: 'Mais kits de prêmio para os eventos, todos animados: Cinema, Fantasia medieval, Anime e samurai, Halloween, Música e Cyberpunk.' },
       { t: 'Visual do perfil: fontes novas Grafite, Rabiscada, Esportiva, Cyber, Recorte, Spray e PC antigo, e 8 efeitos novos de nome (Etiqueta, Vazado, Sombra longa, Cromado, Glitch, Holográfico, Fogo e Onda).' },
       { t: 'Termo: no canal #termo, uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha (🥇🥈🥉) no nome durante o mês seguinte.' },
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },

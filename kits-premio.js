@@ -7,5 +7,11 @@
 
 module.exports = [
   { id: 'tga', nome: 'Gamer (TGA 2026)' },
+  { id: 'cinema', nome: 'Cinema' },
+  { id: 'medieval', nome: 'Fantasia medieval' },
+  { id: 'samurai', nome: 'Anime e samurai' },
+  { id: 'halloween', nome: 'Halloween' },
+  { id: 'musica', nome: 'Música' },
+  { id: 'cyber', nome: 'Cyberpunk' },
   { id: 'futebol', nome: 'Futebol', cores: ['#16a816', '#ffffff'] }, // a cor principal (verde) e a segunda (o branco das fitas)
 ];

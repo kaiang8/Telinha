@@ -2720,3 +2720,269 @@ body.sem-foco :is(.mf-fut *, .fut-borda *, .pc-fut-titulo *) { animation-play-st
 .vis-premios .vp-linha label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .vis-premios .vp-cores .cfg-dica { margin: 2px 0 0; }
 /* <<< Kit Futebol */
+
+/* >>> Kits de evento feitos em camadas (Cinema, Medieval, Samurai, Halloween, Cyberpunk, Música).
+   Moldura: quadro de 320 px mostrado com 160 (o furo cai em cima da foto, como na TGA). Borda: a arte em
+   9 pedaços (.kb); camadas .kb extras usam os mesmos pedaços. Título: camadas do mesmo tamanho. */
+.mf-kit { left: -38px; top: -38px; width: 160px; height: 160px; }
+.mf-kit > * { position: absolute; display: block; pointer-events: none; }
+.mf-kit > .kc { inset: 0; width: 100%; height: 100%; }
+.mf-kit > .kc:first-child { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+.mf-kit-frente { z-index: 4; }
+.mf-kit > .tg-luz, .mf-kit > .mf-luz { inset: 0; }
+.menu-membro.pc-kit, .vis-previa #visCartaoPrevia.pc-kit { border-color: transparent; }
+.vis-previa #visCartaoPrevia.pc-kit { position: relative; }
+.menu-membro.pc-kit:not(.pc-tga) { padding-bottom: 30px; } /* a última opção não fica embaixo do enfeite do canto */
+.kit-borda { position: absolute; pointer-events: none; z-index: 1; }
+.kit-borda > * { position: absolute; display: block; }
+.kit-borda > .kb { inset: 0; border-style: solid; border-color: transparent; border-image-repeat: stretch; }
+.kit-borda > .kb:first-child { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+.kit-titulo { position: relative; isolation: isolate; width: 100%; max-width: 276px; margin: 2px 0 0; }
+.kit-titulo > * { position: absolute; display: block; pointer-events: none; }
+.kit-titulo > .kc { inset: 0; width: 100%; height: 100%; }
+.kit-titulo > .kt-base { z-index: 1; }
+.kit-titulo > .tg-texto { z-index: 8; display: flex; }
+.kt-texto b { animation: none; background: none; filter: none; color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .03em; }
+.kt-texto small { color: #f3e6c8; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
+/* enfeites: posição em % da arte (no HTML) e o movimento aqui */
+.fx { position: absolute; pointer-events: none; z-index: 5; }
+.fx img, .fx svg { display: block; width: 100%; height: 100%; }
+.fx-brilho { border-radius: 50%; background: radial-gradient(closest-side, var(--c, rgba(255, 220, 120, .95)), transparent); mix-blend-mode: screen;
+  opacity: .2; animation: fxPulsa var(--t, 2.4s) ease-in-out var(--d, 0s) infinite; }
+@keyframes fxPulsa { 0%, 100% { opacity: var(--o0, .15); transform: scale(.9); } 50% { opacity: var(--o1, .95); transform: scale(1.08); } }
+.fx-cai { opacity: 0; animation: fxCai var(--t, 6s) linear var(--d, 0s) infinite; }
+@keyframes fxCai { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 10%, 82% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } }
+.fx-tremula { animation: fxTremula 1.9s ease-in-out var(--d, 0s) infinite; }
+@keyframes fxTremula { 0%, 100% { opacity: .55; } 14% { opacity: .95; } 30% { opacity: .7; } 47% { opacity: 1; } 62% { opacity: .62; } 80% { opacity: .9; } }
+.fx-gira { animation: fxGira var(--t, 4s) linear infinite; }
+@keyframes fxGira { to { transform: rotate(360deg); } }
+/* parado no modo leve, para quem pede menos movimento e com a janela fora de foco */
+body.leve :is(.mf-kit, .kit-borda, .kit-titulo) * { animation: none !important; }
+body.leve :is(.mf-kit, .kit-borda, .kit-titulo) :is(.fx, .tg-luz, .tg-est, .anim) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.mf-kit, .kit-borda, .kit-titulo) * { animation: none !important; }
+  :is(.mf-kit, .kit-borda, .kit-titulo) :is(.fx, .tg-luz, .tg-est, .anim) { display: none; }
+}
+body.sem-foco :is(.mf-kit, .kit-borda, .kit-titulo) * { animation-play-state: paused !important; }
+/* luz correndo só na parte desenhada (a própria imagem é a máscara) */
+.fx-luz { position: absolute; pointer-events: none; z-index: 5;
+  background: linear-gradient(115deg, transparent 44%, rgba(255, 255, 255, .75) 50%, transparent 56%) no-repeat; background-size: 280% 100%;
+  animation: tgLuz var(--t, 4.2s) ease-in-out var(--d, 0s) infinite; }
+
+/* >>> Kit Samurai */
+.mf-samurai .mf-luz { -webkit-mask: url("premios/samurai-m.webp") center / 100% 100%; mask: url("premios/samurai-m.webp") center / 100% 100%;
+  clip-path: polygon(2% 30%, 26% 8%, 40% 8%, 22% 40%, 22% 95%, 2% 95%); background-image: linear-gradient(170deg, transparent 44%, rgba(255, 255, 255, .95) 50%, transparent 56%); --t: 3.6s; }
+.mf-samurai .olho, .kt-samurai .olho { --c: rgba(255, 40, 30, .95); --o0: .1; --o1: .9; --t: 2.2s; }
+.kb-samurai { top: -16px; right: -18px; bottom: -16px; left: -19px; }
+.kb-samurai > .kb { border-width: 49.2px 63px 63px 75px; border-image-slice: 82 105 105 125; }
+.kb-nuvem { animation: kbCascata 3.2s linear infinite; opacity: 0; }
+.kb-nuvem.n2 { animation-delay: -1.6s; }
+@keyframes kbCascata { 0% { opacity: 0; transform: translateY(-4px); } 25% { opacity: .9; } 75% { opacity: .6; } 100% { opacity: 0; transform: translateY(5px); } }
+.sol-b { right: 13px; top: 5px; width: 40px; height: 40px; --c: rgba(255, 70, 40, .95); --t: 3s; --o0: .2; --o1: .85; }
+.kb-petalas { inset: 0; }
+.kt-samurai { aspect-ratio: 666 / 236; }
+.kt-samurai .kt-nuvens { z-index: 2; animation: ktNuvem 4.5s ease-in-out infinite alternate; }
+@keyframes ktNuvem { from { transform: translateX(-.6%); } to { transform: translateX(.6%); } }
+.fx-halo { z-index: 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 70, 40, .0) 58%, rgba(255, 60, 30, .75) 70%, rgba(255, 90, 40, .25) 82%, transparent);
+  animation: fxPulsa 3.2s ease-in-out infinite; --o0: .35; --o1: 1; }
+.kt-samurai .kt-luz { inset: 0; -webkit-mask: url("premios/samurai-t.webp") center / 100% 100%; mask: url("premios/samurai-t.webp") center / 100% 100%;
+  clip-path: polygon(12% 46%, 17% 44%, 35% 90%, 31% 97%); --t: 3.4s; }
+.kt-samurai .kt-texto { left: 21%; right: 21%; top: 47.5%; height: 31%; }
+.kt-samurai .kt-texto b { text-shadow: 0 0 2px #000, 2px 2px 0 #c1121f, 0 0 8px rgba(255, 40, 40, .7); }
+
+/* >>> Kit Medieval */
+.mf-medieval .md-espada { inset: 0; -webkit-mask: url("premios/medieval-m.webp") center / 100% 100%; mask: url("premios/medieval-m.webp") center / 100% 100%;
+  background-image: linear-gradient(150deg, transparent 44%, rgba(255, 255, 255, .95) 50%, transparent 56%); --t: 3.4s; }
+.md-espada.e { clip-path: polygon(17% 42%, 25% 40.5%, 35% 75%, 29.5% 77.5%); }
+.md-espada.d { clip-path: polygon(79.5% 42%, 88% 43%, 78% 75%, 72.5% 72.5%); background-image: linear-gradient(30deg, transparent 44%, rgba(255, 255, 255, .95) 50%, transparent 56%); --d: 1.7s; }
+.gema { --c: rgba(255, 40, 60, .95); --o0: .15; --o1: .9; --t: 2.4s; }
+.kb-medieval { top: -31px; right: -19px; bottom: -23px; left: -19px; }
+.kb-medieval > .kb { border-width: 60px 60px 87px 60px; border-image-slice: 100 100 145 100; }
+.kb-medieval .cortina { animation: mdCortina 4.2s ease-in-out infinite alternate; }
+.kb-medieval .cortina.e { transform-origin: 30px 22px; }
+.kb-medieval .cortina.d { transform-origin: calc(100% - 30px) 22px; animation-delay: -2.1s; }
+@keyframes mdCortina { from { transform: rotate(-.6deg); } to { transform: rotate(.6deg); } }
+.md-coroa { left: 50%; top: 0; width: 67px; height: 39.6px; margin-left: -33.5px; z-index: 2; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3)); }
+.md-coroa img { width: 100%; height: 100%; display: block; }
+.md-gema-b { left: 21px; bottom: 31px; width: 18px; height: 18px; }
+.md-dragao { right: 3px; bottom: 8px; width: 60.6px; height: 69px; z-index: 2; }
+.md-dragao > img { width: 100%; height: 100%; display: block; transform-origin: 60% 100%; animation: mdRespira 3s ease-in-out infinite; }
+@keyframes mdRespira { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.035, 1.045); } }
+.md-boca { position: absolute; left: 18.8%; top: 41.7%; width: 0; height: 0; }
+.brasa { left: -2px; top: -2px; width: 3px; height: 3px; border-radius: 50%; background: radial-gradient(circle, #fff3b0, #ff8a1e 60%, transparent);
+  opacity: 0; animation: mdBrasa 2.6s ease-out var(--d) infinite; }
+@keyframes mdBrasa { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -22px) scale(.4); } }
+.md-fogo { right: 0; top: -9px; width: 30px; height: 18px; opacity: 0; transform-origin: 100% 50%; animation: mdFogo 7s ease-out 1s infinite; }
+.md-fogo { left: auto; }
+@keyframes mdFogo { 0%, 84%, 100% { opacity: 0; transform: rotate(-90deg) scale(.2); } 88% { opacity: 1; transform: rotate(-90deg) scale(1); }
+  94% { opacity: .9; transform: rotate(-90deg) scale(1.1, .9); } 98% { opacity: 0; transform: rotate(-90deg) scale(.6); } }
+.kt-medieval { aspect-ratio: 662 / 250; }
+.md-asa { z-index: 0; animation: mdAsa 1.8s ease-in-out infinite; }
+.md-asa.e { transform-origin: 26% 36.8%; }
+.md-asa.d { transform-origin: 74% 36.8%; animation-name: mdAsaD; }
+@keyframes mdAsa { 0%, 100% { transform: rotate(0) scaleY(1); } 50% { transform: rotate(7deg) scaleY(.9); } }
+@keyframes mdAsaD { 0%, 100% { transform: rotate(0) scaleY(1); } 50% { transform: rotate(-7deg) scaleY(.9); } }
+.md-faiscas { inset: 0; z-index: 6; }
+.faisca-ouro { top: 22%; width: 3px; height: 3px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffd34d 55%, transparent); opacity: 0;
+  animation: mdFaisca 2.7s ease-out var(--d) infinite; }
+@keyframes mdFaisca { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -26px); } }
+.kt-medieval .kt-texto { left: 21%; right: 21.5%; top: 43%; height: 33%; }
+.kt-medieval .kt-texto b { color: #f7d774; text-shadow: 0 1px 0 #6b4a0c, 0 -1px 0 #3a2706, 0 0 6px rgba(255, 200, 80, .55); }
+
+/* >>> Kit Halloween */
+.abobora { --c: rgba(255, 170, 40, .95); animation-name: fxTremula; --o0: .4; }
+.mf-halloween .hw-fantasma { transform-origin: 18% 60%; animation: hwFantasma 3.4s ease-in-out infinite; }
+@keyframes hwFantasma { 0%, 100% { transform: translateY(0) skewX(0); } 25% { transform: translateY(-1.2%) skewX(3deg); } 50% { transform: translateY(-2%) skewX(0); } 75% { transform: translateY(-1%) skewX(-3deg); } }
+.mf-halloween .hw-morcego { transform-origin: 78% 62.5%; animation: hwAsas .5s ease-in-out infinite alternate; }
+@keyframes hwAsas { from { transform: scaleY(1); } to { transform: scaleY(.6) translateY(-1%); } }
+.hw-aranha { z-index: 6; animation: hwDesce 7s ease-in-out var(--d, 0s) infinite; }
+.hw-aranha::before { content: ''; position: absolute; left: 50%; bottom: 60%; width: 1px; height: 22px; background: rgba(230, 230, 230, .7); }
+.hw-aranha span { display: block; width: 100%; height: 100%; }
+@keyframes hwDesce { 0%, 100% { opacity: 0; transform: translateY(-30%); } 10% { opacity: 1; } 40%, 55% { transform: translateY(170%); opacity: 1; } 75% { transform: translateY(-30%); opacity: 1; } 85% { opacity: 0; } }
+.hw-voa { z-index: 6; opacity: 0; animation: hwVoa var(--t, 7s) linear var(--d, 0s) infinite; }
+.hw-voa span { display: block; width: 100%; height: 100%; animation: hwAsas .22s ease-in-out infinite alternate; }
+@keyframes hwVoa { 0% { opacity: 0; transform: translate(0, 0); } 8% { opacity: 1; } 50% { transform: translate(-90px, 6px); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(-170px, -4px); } }
+.kb-halloween { top: -30px; right: -18px; bottom: -26px; left: -30px; }
+.kb-halloween > .kb { border-width: 82.2px 75.6px 82.8px 72px; border-image-slice: 137 126 138 120; }
+.hw-lua { right: 0; top: 4px; width: 82px; height: 82px; --c: rgba(255, 190, 60, .8); --t: 3.6s; --o0: .1; --o1: .7; }
+.hw-ceu { right: 10px; top: 0; width: 1px; height: 1px; }
+.hw-ceu .hw-voa { --t: 6s; }
+@keyframes hwVoaB { from { transform: translate(0, 0); } to { transform: translate(-70px, 4px); } }
+.hw-ceu .hw-voa { animation-name: hwVoaB, fxSome; animation-duration: var(--t), var(--t); animation-timing-function: linear; animation-iteration-count: infinite; animation-delay: var(--d), var(--d); }
+@keyframes fxSome { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+.vela { width: 22px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 230, 140, .95), rgba(255, 150, 40, .45) 60%, transparent);
+  mix-blend-mode: screen; animation: fxTremula 1.3s ease-in-out var(--d, 0s) infinite; }
+.hw-abobora-b { right: 28px; bottom: 14px; width: 36px; height: 30px; }
+.kt-halloween { aspect-ratio: 668 / 296; }
+.hw-lua-t { z-index: 0; --c: rgba(255, 180, 50, .75); --t: 3.8s; --o0: .15; --o1: .75; }
+.janela { border-radius: 3px; background: radial-gradient(closest-side, rgba(255, 245, 160, 1), rgba(255, 190, 60, .6) 60%, transparent); mix-blend-mode: screen;
+  animation: hwJanela var(--t, 4s) steps(1, end) var(--d, 0s) infinite; }
+@keyframes hwJanela { 0%, 100% { opacity: .9; } 40% { opacity: .2; } 55% { opacity: .9; } 70% { opacity: .35; } 78% { opacity: .9; } }
+.kt-halloween .kt-texto { left: 20.4%; right: 20%; top: 49.3%; height: 27.7%; }
+.kt-halloween .kt-texto b { color: #ffb347; text-shadow: 0 0 2px #2a0d00, 0 0 6px rgba(255, 120, 0, .9), 0 0 12px rgba(255, 150, 30, .55); animation: fxTremula 2.4s ease-in-out infinite; }
+
+/* >>> Kit Música */
+.mu-disco { z-index: 5; border-radius: 50%; overflow: hidden; transform: rotate(-24deg); }
+.mu-disco i { position: absolute; inset: -20%; display: block; background: conic-gradient(from 0deg, transparent 0 20deg, rgba(255, 255, 255, .45) 30deg, transparent 45deg 200deg, rgba(160, 230, 255, .4) 210deg, transparent 225deg);
+  mix-blend-mode: screen; animation: fxGira 1.6s linear infinite; }
+.mf-musica .mu-iris { inset: 0; -webkit-mask: url("premios/musica-m.webp") center / 100% 100%; mask: url("premios/musica-m.webp") center / 100% 100%; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 38%, rgba(190, 120, 255, .7) 44%, rgba(90, 220, 255, .75) 50%, rgba(120, 255, 170, .7) 56%, transparent 62%) no-repeat; background-size: 280% 100%; --t: 3.8s; }
+.mu-barra { z-index: 4; transform-origin: 50% 76.9%; animation: muBarra var(--t, .9s) ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes muBarra { from { transform: scaleY(1); } to { transform: scaleY(1.4); } }
+.kb-musica { top: -42px; right: -24px; bottom: -32px; left: -23px; }
+.kb-musica > .kb { border-width: 88.8px 79.8px 65.4px 99px; border-image-slice: 148 133 109 165; }
+.mu-eq { left: 94.8px; top: 0; width: 114px; height: 46.8px; z-index: 2; }
+.mu-eq img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 50% 92%; animation: muEq var(--t, .8s) ease-in-out var(--d, 0s) infinite alternate; }
+@keyframes muEq { from { transform: scaleY(.45); } to { transform: scaleY(1); } }
+.mu-fone { left: 3px; top: 3px; width: 96px; height: 87px; z-index: 3; transform-origin: 50% 55%; animation: muBatida .6s ease-out infinite; }
+@keyframes muBatida { 0% { transform: scale(1.05); } 35%, 100% { transform: scale(1); } }
+.mu-disco-b { right: 12.6px; bottom: 24.6px; width: 66px; height: 36px; z-index: 2; border-radius: 50%; overflow: hidden; transform: rotate(-12deg); }
+.mu-disco-b i { position: absolute; inset: -40%; display: block; background: conic-gradient(from 0deg, transparent 0 20deg, rgba(255, 255, 255, .45) 30deg, transparent 45deg 200deg, rgba(160, 230, 255, .4) 210deg, transparent 225deg);
+  mix-blend-mode: screen; animation: fxGira 1.6s linear infinite; }
+.mu-play { left: 50%; bottom: 6.6px; width: 49.2px; height: 44.4px; margin-left: -24.6px; z-index: 2; animation: muBatida .6s ease-out infinite; }
+.kt-musica { aspect-ratio: 624 / 372; }
+.mu-coluna { z-index: 0; transform-origin: 50% 40.3%; animation: muEq var(--t, .8s) ease-in-out var(--d, 0s) infinite alternate; animation-name: muColuna; }
+@keyframes muColuna { from { transform: scaleY(1); } to { transform: scaleY(1.22); } }
+.kit-titulo > .mu-coluna { z-index: 2; }
+.mu-laser { z-index: 0; border-radius: 3px; background: linear-gradient(90deg, rgba(120, 255, 160, .95), rgba(90, 220, 255, .6) 60%, transparent); mix-blend-mode: screen;
+  filter: drop-shadow(0 0 3px rgba(120, 255, 200, .9)); transform-origin: 0 50%; animation: muLaser 3.2s ease-in-out infinite alternate; }
+.mu-laser.b { animation-duration: 2.6s; animation-delay: -1s; opacity: .7; }
+.mu-laser.d { transform-origin: 100% 50%; background: linear-gradient(270deg, rgba(120, 255, 160, .95), rgba(90, 220, 255, .6) 60%, transparent); animation-name: muLaserD; }
+@keyframes muLaser { from { transform: rotate(-38deg); } to { transform: rotate(-8deg); } }
+@keyframes muLaserD { from { transform: rotate(38deg); } to { transform: rotate(8deg); } }
+.kt-musica .kt-texto { left: 15.5%; right: 15.5%; top: 44%; height: 32%; }
+.kt-musica .kt-texto b { background: linear-gradient(90deg, #fff, #c9a7ff, #7fe8ff, #a8ffcf, #fff) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 4px rgba(150, 220, 255, .7)); animation: tgArco 3s linear infinite; }
+
+/* >>> Kit Cyberpunk */
+.cy-lente { border-radius: 50%; overflow: hidden; z-index: 5; }
+.cy-lente::before, .cy-lente::after { content: ''; position: absolute; left: 50%; top: 8%; bottom: 8%; width: 1.5px; margin-left: -.75px; background: rgba(255, 60, 50, .9);
+  box-shadow: 0 0 4px rgba(255, 40, 40, .9); animation: cyMira 2.8s ease-in-out infinite alternate; }
+.cy-lente::after { left: 8%; right: 8%; top: 50%; bottom: auto; width: auto; height: 1.5px; margin: -.75px 0 0; animation-name: cyMiraY; animation-duration: 3.4s; }
+@keyframes cyMira { from { transform: translateX(-12px); } to { transform: translateX(12px); } }
+@keyframes cyMiraY { from { transform: translateY(-10px); } to { transform: translateY(10px); } }
+.cy-lente i { position: absolute; inset: 0; display: block; border-radius: 50%; background: conic-gradient(from 0deg, rgba(255, 50, 40, .55), transparent 70deg); mix-blend-mode: screen; animation: fxGira 1.8s linear infinite; }
+.cy-faisca { z-index: 6; opacity: 0; animation: cyFaisca var(--t, 2.2s) ease-in-out var(--d, 0s) infinite; }
+@keyframes cyFaisca { 0%, 40%, 100% { opacity: 0; transform: scale(.6) rotate(0); } 8% { opacity: 1; transform: scale(1.1) rotate(15deg); } 20% { opacity: .55; transform: scale(.9) rotate(-10deg); } 30% { opacity: .9; transform: scale(1) rotate(5deg); } }
+.cy-glitch { opacity: 0; z-index: 3; }
+.cy-glitch.g1 { clip-path: inset(22% 0 62% 0); filter: hue-rotate(-30deg) saturate(2); animation: cyGlitch 5.3s steps(1, end) infinite; }
+.cy-glitch.g2 { clip-path: inset(58% 0 28% 0); filter: hue-rotate(160deg) saturate(2); animation: cyGlitch 5.3s steps(1, end) .07s infinite; }
+@keyframes cyGlitch { 0%, 91%, 100% { opacity: 0; transform: none; } 92% { opacity: .9; transform: translateX(-4px); } 94% { opacity: .9; transform: translateX(5px); } 96% { opacity: .8; transform: translateX(-2px); } 97% { opacity: 0; } }
+.kb-cyber { top: -46px; right: -23px; bottom: -36px; left: -24px; }
+.kb-cyber > .kb { border-width: 67.2px 81.6px 57px 96px; border-image-slice: 112 136 95 160; }
+.cy-cabos { animation: cyCabos 3.6s ease-in-out infinite alternate; }
+@keyframes cyCabos { from { transform: translateY(-1px) rotate(-.15deg); } to { transform: translateY(1.2px) rotate(.15deg); } }
+.cy-olho { left: 66px; top: 29px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, #fff6a0, rgba(255, 140, 20, .8) 55%, transparent);
+  mix-blend-mode: screen; animation: cyPisca 3.4s steps(1, end) infinite; }
+@keyframes cyPisca { 0%, 100% { opacity: 1; } 40% { opacity: .15; } 50% { opacity: 1; } 60% { opacity: .15; } 70% { opacity: 1; } }
+.cy-aviso { left: 50%; bottom: 10.8px; width: 57.6px; height: 45.6px; margin-left: -28.8px; z-index: 2; }
+.cy-aviso img { width: 100%; height: 100%; display: block; }
+.cy-aviso .fx-brilho { left: 10%; top: 5%; width: 80%; height: 90%; --c: rgba(255, 220, 40, .9); --t: 2.6s; --o0: 0; --o1: .7; }
+.kt-cyber { aspect-ratio: 608 / 377; }
+.kit-titulo > .cy-cacos { z-index: 0; animation: cyTreme .35s steps(2, end) infinite; }
+@keyframes cyTreme { 0% { transform: translate(.3px, -.3px); } 25% { transform: translate(-.4px, .2px); } 50% { transform: translate(.2px, .4px); } 75% { transform: translate(-.2px, -.3px); } 100% { transform: translate(.3px, .1px); } }
+.cy-olho-t { --c: rgba(255, 150, 30, .95); --t: 1.6s; --o0: .2; --o1: 1; }
+.cy-varredura { z-index: 7; overflow: hidden; opacity: .35; }
+.cy-varredura::before { content: ''; position: absolute; left: 0; right: 0; top: -100%; height: 200%; display: block;
+  background: repeating-linear-gradient(transparent 0 3px, rgba(120, 255, 240, .22) 3px 4px); animation: cyLinhas 2.4s linear infinite; }
+.cy-varredura::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 18%; display: block; background: linear-gradient(transparent, rgba(120, 255, 230, .45), transparent);
+  animation: cyPassa 3.2s linear infinite; }
+@keyframes cyLinhas { to { transform: translateY(50%); } }
+@keyframes cyPassa { from { transform: translateY(-120%); } to { transform: translateY(560%); } }
+.kt-cyber .kt-texto { left: 13%; right: 12.5%; top: 41%; height: 34%; }
+.kt-cyber .kt-texto b { position: relative; color: #e8ff3a; text-shadow: 0 0 2px #000, 0 0 6px rgba(232, 255, 58, .6); }
+.kt-cyber .kt-texto b::before, .kt-cyber .kt-texto b::after { content: attr(data-t); position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+.kt-cyber .kt-texto b::before { color: #ff2a55; animation: cyTexto 4.1s steps(1, end) infinite; }
+.kt-cyber .kt-texto b::after { color: #24f2ff; animation: cyTexto 4.1s steps(1, end) .05s infinite reverse; }
+@keyframes cyTexto { 0%, 88%, 100% { opacity: 0; transform: none; } 89% { opacity: .8; transform: translateX(-2px); } 92% { opacity: .8; transform: translateX(2px); } 94% { opacity: 0; } }
+
+/* >>> Kit Cinema */
+.ci-apaga { z-index: 5; border-radius: 50%; background: radial-gradient(closest-side, rgba(70, 18, 6, .92), rgba(70, 18, 6, .6) 60%, transparent); opacity: 0;
+  animation: ciApaga 16s ease-in-out var(--d, 0s) infinite; }
+@keyframes ciApaga { 0%, 100% { opacity: 0; } 3%, 12% { opacity: 1; } 16% { opacity: 0; } }
+.ci-apaga.volta { animation-name: ciVolta; animation-duration: 16s; }
+@keyframes ciVolta { 0%, 100% { opacity: 0; } 2%, 6% { opacity: 1; } 9% { opacity: 0; } }
+.mf-cinema .ci-rolo { transform-origin: 61.3% 76.6%; animation: ciRolo 2.6s ease-in-out infinite alternate; }
+@keyframes ciRolo { from { transform: rotate(-9deg) translateX(-1%); } to { transform: rotate(9deg) translateX(1%); } }
+.mf-cinema .ci-luz-est { inset: 0; -webkit-mask: url("premios/cinema-m-inteira.webp") center / 100% 100%; mask: url("premios/cinema-m-inteira.webp") center / 100% 100%;
+  clip-path: polygon(79% 35%, 95% 35%, 95% 84%, 79% 84%); --t: 3.6s; }
+.ci-claq { position: absolute; inset: 0; transform-origin: 21.9% 32.8%; animation: ciBalanca 3.2s ease-in-out infinite; }
+.ci-claq img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@keyframes ciBalanca { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.ci-braco { transform-origin: 9.4% 29.7%; animation: ciBate 4.6s ease-in infinite; }
+@keyframes ciBate { 0%, 70%, 100% { transform: rotate(0); } 80% { transform: rotate(-16deg); } 88% { transform: rotate(-16deg); } 91% { transform: rotate(1.5deg); } 94% { transform: rotate(0); } }
+.kb-cinema { top: -14px; right: -13px; bottom: -18px; left: -13px; }
+.kb-cinema > .kb { border-width: 60px 76.8px 64.8px 70.8px; border-image-slice: 100 128 108 118; }
+.kit-borda > .ci-luz, .kit-titulo > .ci-luz { mix-blend-mode: screen; opacity: .15; animation: ciCorre 1.2s ease-in-out infinite; }
+.ci-luz.l2 { animation-delay: .4s; }
+.ci-luz.l3 { animation-delay: .8s; }
+@keyframes ciCorre { 0%, 100% { opacity: .1; } 30% { opacity: 1; } 60% { opacity: .1; } }
+.kit-titulo > .ci-luz { z-index: 3; }
+.ci-facho { position: absolute; width: 0; height: 0; z-index: 2; }
+.ci-facho i { position: absolute; left: 0; top: -14px; width: 74px; height: 28px; display: block; transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255, 228, 140, .75), rgba(255, 210, 90, .18) 70%, transparent); clip-path: polygon(0 42%, 100% 0, 100% 100%, 0 58%);
+  mix-blend-mode: screen; animation: ciFacho 3.6s ease-in-out infinite alternate; }
+.ci-facho.d i { animation-name: ciFachoD; animation-delay: -1.8s; }
+@keyframes ciFacho { from { transform: rotate(28deg); } to { transform: rotate(58deg); } }
+@keyframes ciFachoD { from { transform: rotate(152deg); } to { transform: rotate(122deg); } }
+.ci-facho.falha { animation: ciFalha 9s linear infinite; }
+@keyframes ciFalha { 0%, 70%, 100% { opacity: 1; } 72% { opacity: .1; } 76% { opacity: .9; } 79% { opacity: .05; } 86% { opacity: 1; } }
+.ci-rolo-b { left: -2.4px; bottom: 7.8px; width: 48px; height: 48px; z-index: 2; animation: fxGira 5s linear infinite; }
+.ci-est-b { right: 9.6px; bottom: 7.2px; width: 30px; height: 72.6px; z-index: 2; }
+.ci-est-b img, .ci-est-b .tg-luz { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ci-est-b .tg-luz { -webkit-mask: url("premios/cinema-b-estatueta.webp") center / 100% 100%; mask: url("premios/cinema-b-estatueta.webp") center / 100% 100%; }
+.kt-cinema { aspect-ratio: 659 / 238; }
+.ci-estrela { z-index: 4; transform-origin: 47.3% 83.6%; animation: ciEstrela 2.2s ease-in-out infinite; }
+@keyframes ciEstrela { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+.ci-fachos { inset: 0; z-index: 2; }
+.ci-fachos .ci-facho i { width: 64px; height: 26px; top: -13px; opacity: .75; }
+.ci-fachos .ci-facho.e i { animation-name: ciVarre; }
+.ci-fachos .ci-facho.d i { animation-name: ciVarreD; }
+@keyframes ciVarre { from { transform: rotate(10deg); } to { transform: rotate(42deg); } }
+@keyframes ciVarreD { from { transform: rotate(170deg); } to { transform: rotate(138deg); } }
+.kt-cinema .ci-luz-est-t { inset: 0; z-index: 4; -webkit-mask: url("premios/cinema-t.webp") center / 100% 100%; mask: url("premios/cinema-t.webp") center / 100% 100%;
+  clip-path: polygon(45% 0, 55% 0, 55% 40%, 45% 40%); --t: 3.2s; }
+.kt-cinema .kt-texto { left: 21.4%; right: 20.2%; top: 41.6%; height: 34.5%; }
+.kt-cinema .kt-texto b { background: linear-gradient(90deg, #c8901e, #ffe9a0 45%, #fff6d0 50%, #ffe9a0 55%, #c8901e) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text;
+  color: transparent; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); animation: tgArco 3.4s linear infinite; }

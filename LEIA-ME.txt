@@ -770,7 +770,9 @@ CHAT
     ficam cada uma numa chave própria (...:img:ev:<id>) e não vão no
     backup. Os kits ficam em kits-premio.js (o servidor só aceita os de
     lá) e no app.js (procure por KITS), com a arte em public/premios/.
-    Kits que existem: Gamer (TGA 2026) e Futebol. O Futebol é o único em
+    Kits que existem: Gamer (TGA 2026), Futebol, Cinema, Fantasia
+    medieval, Anime e samurai, Halloween, Música e Cyberpunk, todos
+    animados (no modo leve ficam parados). O Futebol é o único em
     que o campeão troca as cores: em Meus prêmios, "Cores do kit
     Futebol" escolhe a cor principal (o verde) e a segunda (o branco das
     fitas); valem para as 3 peças, e os dourados e as bolas não mudam
