@@ -7,4 +7,5 @@
 
 module.exports = [
   { id: 'tga', nome: 'Gamer (TGA 2026)' },
+  { id: 'futebol', nome: 'Futebol', cores: ['#16a816', '#ffffff'] }, // a cor principal (verde) e a segunda (o branco das fitas)
 ];

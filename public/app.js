@@ -731,6 +731,7 @@
     S.serverName = m.serverName;
     S.termo = m.termo || null;
     S.premios = m.premios || null;
+    prepararCoresDoFut();
     aplicarFesta(m.festa);
     S.channels = m.channels;
     S.messages = m.messages || {};
@@ -1636,9 +1637,123 @@
   // borda: as cores giram em volta do cartão (como LED RGB) por baixo do brilho e da sombra do desenho;
   // os enfeites dos cantos ficam por cima, parados
   const bordaTgaHtml = () => '<div class="tga-borda" aria-hidden="true"><span class="tb-brilho"><i></i></span><i class="tb-cor"></i><i class="tb-barra"></i><i class="tb-enfeites"></i><i class="tb-luz"></i></div>';
+  // ----- Kit Futebol: o campeão troca as 2 cores principais (o verde e o branco das fitas) -----
+  // Cada imagem que muda de cor tem um "mapa" (mesmo tamanho): o vermelho diz quanto do pixel é a cor
+  // principal e o verde quanto é a segunda cor. A página pinta uma vez cada combinação de cores
+  // (num canvas) e guarda; até ficar pronta, aparece a original. O brilho de referência (ref) diz que
+  // brilho vira a cor escolhida: mais escuro fica mais escuro, mais claro vai para o branco.
+  const FUT_PADRAO = ['#16a816', '#ffffff'];
+  const FUT_REFS = { 'fut-m-base': [0.831, 1], 'fut-borda': [0.706, 1], 'fut-t-base': [0.616, 0.992], 'fut-t-fitas': [0.616, 0.992] };
+  const FUT_PINTADAS = new Map(); // `${imagem}|${cor1}|${cor2}` -> endereço pronto (ou a promessa)
+  const coresDoFut = (p) => (p?.cores && /^#[0-9a-f]{6}$/i.test(p.cores[0]) && /^#[0-9a-f]{6}$/i.test(p.cores[1]) ? p.cores.map((c) => c.toLowerCase()) : null);
+  const carregarImg = (src) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+  async function pintarFut(nome, cores) {
+    const [img, mapa] = await Promise.all([carregarImg(`/premios/${nome}.webp`), carregarImg(`/premios/${nome}-mapa.webp`)]);
+    const cv = document.createElement('canvas');
+    cv.width = img.naturalWidth;
+    cv.height = img.naturalHeight;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(mapa, 0, 0, cv.width, cv.height);
+    const m = cx.getImageData(0, 0, cv.width, cv.height).data;
+    cx.clearRect(0, 0, cv.width, cv.height);
+    cx.drawImage(img, 0, 0);
+    const dados = cx.getImageData(0, 0, cv.width, cv.height);
+    const d = dados.data;
+    const [r1, r2] = FUT_REFS[nome];
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const C = [rgb(cores[0]), rgb(cores[1])];
+    const ref = [r1, r2];
+    for (let i = 0; i < d.length; i += 4) {
+      const w1 = m[i] / 255;
+      const w2 = m[i + 1] / 255;
+      if (!w1 && !w2) continue;
+      const v = Math.max(d[i], d[i + 1], d[i + 2]) / 255;
+      const novo = [0, 0, 0];
+      for (let k = 0; k < 2; k++) {
+        const w = k ? w2 : w1;
+        if (!w) continue;
+        const s = v / ref[k];
+        const t = s > 1 ? Math.min(1, (s - 1) / Math.max(1 / ref[k] - 1, 1e-3)) : 0;
+        for (let c = 0; c < 3; c++) novo[c] += w * (s > 1 ? C[k][c] + (255 - C[k][c]) * t : C[k][c] * s);
+      }
+      const resto = 1 - w1 - w2;
+      for (let c = 0; c < 3; c++) d[i + c] = Math.round(d[i + c] * resto + novo[c]);
+    }
+    cx.putImageData(dados, 0, 0);
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
+    return URL.createObjectURL(blob);
+  }
+  // o endereço da imagem nas cores da pessoa (ou o original, enquanto pinta ou se forem as cores padrão)
+  function urlFut(nome, cores) {
+    const orig = `/premios/${nome}.webp`;
+    if (!cores || !FUT_REFS[nome] || (cores[0] === FUT_PADRAO[0] && cores[1] === FUT_PADRAO[1])) return { url: orig, chave: '' };
+    const chave = `${nome}|${cores[0]}|${cores[1]}`;
+    const pronto = FUT_PINTADAS.get(chave);
+    if (typeof pronto === 'string') return { url: pronto, chave: '' };
+    if (!pronto) {
+      FUT_PINTADAS.set(chave, pintarFut(nome, cores).then((url) => {
+        FUT_PINTADAS.set(chave, url);
+        // troca nas peças que já estão na tela
+        for (const el of document.querySelectorAll(`[data-fut="${CSS.escape(chave)}"]`)) {
+          if (el.tagName === 'IMG') el.src = url;
+          else if (el.dataset.futComo === 'borda') el.style.borderImageSource = `url("${url}")`;
+          else el.style.backgroundImage = `url("${url}")`;
+          el.removeAttribute('data-fut');
+        }
+      }).catch(() => FUT_PINTADAS.set(chave, orig)));
+    }
+    return { url: orig, chave };
+  }
+  // pinta antes de precisar (quando chegam as cores de alguém)
+  function prepararCoresDoFut() {
+    for (const us of Object.values(S.premios?.usando || {})) {
+      const c = coresDoFut({ cores: us?.cores?.futebol });
+      if (c) for (const nome of Object.keys(FUT_REFS)) urlFut(nome, c);
+    }
+  }
+  const imgFut = (nome, cores, cls = '') => { const u = urlFut(nome, cores); return `<img${cls ? ` class="${cls}"` : ''} src="${esc(u.url)}"${u.chave ? ` data-fut="${esc(u.chave)}"` : ''} alt="" draggable="false">`; };
+  // moldura: a bola quica (fica por cima da foto, numa camada própria), as estrelas piscam e a luz corre pelo anel
+  const molduraFutHtml = (p) => {
+    const c = coresDoFut(p);
+    return `<span class="pc-moldura mf-fut" aria-hidden="true">${imgFut('fut-m-base', c)}<i class="tg-luz"></i>
+      <i class="tg-est" style="left:128px;top:50px"></i><i class="tg-est" style="left:136px;top:38px;animation-delay:1.6s"></i><i class="tg-est" style="left:133px;top:90px;animation-delay:2.9s"></i></span>
+      <span class="pc-moldura mf-fut mf-fut-frente" aria-hidden="true"><img class="fut-bola" src="/premios/fut-m-bola.webp" alt="" draggable="false"></span>`;
+  };
+  // borda: a arte esticada em volta do cartão (9 pedaços), a bola desenhada girando por cima da pintada,
+  // graminhas voando dela e o troféu brilhando
+  const GRAMA = [[-30, -22, -70, 0], [-36, -8, -110, 0.45], [-22, -32, -35, 0.9], [26, -26, 50, 0.2], [36, -10, 100, 0.65], [16, -36, 25, 1.1], [-28, -16, -80, 1.35], [30, -20, 70, 1.55]]
+    .map(([dx, dy, r, d]) => `<i style="--dx:${dx}px;--dy:${dy}px;--r:${r}deg;animation-delay:${d}s"></i>`).join('');
+  const bordaFutHtml = (p) => {
+    const u = urlFut('fut-borda', coresDoFut(p));
+    return `<div class="fut-borda" aria-hidden="true"><i class="fb-arte" style="border-image-source:url(&quot;${esc(u.url)}&quot;)"${u.chave ? ` data-fut="${esc(u.chave)}" data-fut-como="borda"` : ''}></i>
+      <span class="fb-trofeu"><i class="fb-aura"></i><img src="/premios/fut-b-trofeu.webp" alt="" draggable="false"><i class="tg-luz"></i>
+        <i class="tg-est" style="left:30%;top:6%"></i><i class="tg-est" style="left:74%;top:14%;animation-delay:2.1s"></i></span>
+      <span class="fb-bola"><img src="/premios/fut-bola-giro.webp" alt="" draggable="false"></span>
+      <span class="fb-grama">${GRAMA}</span></div>`;
+  };
+  // título: raios girando atrás do troféu, fitas ondulando, a bola pulsando, o apito apitando
+  const FAIXAS_FITA = 28;
+  const tituloFutHtml = (p) => {
+    const c = coresDoFut(p);
+    const fitas = urlFut('fut-t-fitas', c);
+    const faixas = Array.from({ length: FAIXAS_FITA }, (_, i) => {
+      const x0 = (i * 100) / FAIXAS_FITA;
+      const lado = Math.abs(i + 0.5 - FAIXAS_FITA / 2) / (FAIXAS_FITA / 2); // 0 no meio, 1 nas pontas
+      return `<i style="clip-path:inset(0 ${(100 - x0 - 100 / FAIXAS_FITA - 0.15).toFixed(2)}% 0 ${x0.toFixed(2)}%);--a:${(0.4 + 1.1 * lado).toFixed(2)}px;animation-delay:${(-lado * 1.4).toFixed(2)}s;background-image:url(&quot;${esc(fitas.url)}&quot;)"${fitas.chave ? ` data-fut="${esc(fitas.chave)}"` : ''}></i>`;
+    }).join('');
+    const cor = c?.[0] || FUT_PADRAO[0];
+    return `<div class="pc-fut-titulo" title="Campeão: ${esc(p.titulo)}" style="--c1:${esc(cor)}">
+      <span class="tg-raios-caixa ft-raios"><i class="tg-raios"></i></span>${imgFut('fut-t-base', c, 'ft-camada')}
+      <span class="ft-fitas">${faixas}</span>
+      <i class="ft-aura"></i><img class="ft-camada ft-bola" src="/premios/fut-t-bola.webp" alt="" draggable="false">
+      <span class="ft-camada ft-apito"><img src="/premios/fut-t-apito.webp" alt="" draggable="false"></span><i class="ft-som"></i><i class="ft-som" style="animation-delay:.12s"></i><i class="ft-som" style="animation-delay:.24s"></i>
+      <i class="tg-luz"></i><i class="tg-est" style="left:31.2%;top:25%"></i><i class="tg-est" style="left:68.5%;top:25%;animation-delay:1.9s"></i><i class="tg-est" style="left:49.6%;top:6%;animation-delay:3.1s"></i>
+      <span class="tg-texto ft-texto">${p.l1 ? `<small style="font-size:${tamanhoDoTexto(p.l1, 9.5, 150)}px">${esc(p.l1)}</small>` : ''}<b style="font-size:${tamanhoDoTexto(p.l2, 12, 150)}px">${esc(p.l2)}</b></span></div>`;
+  };
   // o catálogo de kits: nome, a moldura parada (para o chat e as listas) e como desenhar cada peça
   const KITS = {
     tga: { nome: 'Gamer (TGA 2026)', estatica: '/premios/tga-moldura.webp', classeBorda: 'pc-tga', moldura: molduraTgaHtml, borda: bordaTgaHtml, titulo: tituloTgaHtml },
+    futebol: { nome: 'Futebol', estatica: '/premios/fut-moldura.webp', classeBorda: 'pc-fut', moldura: molduraFutHtml, borda: bordaFutHtml, titulo: tituloFutHtml, cores: FUT_PADRAO },
   };
   function molduraDoCartao(pid, e) {
     const p = pecaDe(pid, 'moldura');
@@ -2410,8 +2525,37 @@
       <p class="cfg-dica">São seus para sempre. Escolha o que aparece no seu miniperfil (todo mundo vê na hora). Ligado, fica no lugar da moldura e da borda que você escolher${campeaoDoTermo(S.myPid) ? ' e do prêmio do Termo' : ''}.</p>
       ${grupo('moldura', 'Moldura na foto', (x) => `Kit ${esc(KITS[x.kit].nome)}`)}
       ${grupo('borda', 'Borda do miniperfil', (x) => `Kit ${esc(KITS[x.kit].nome)}`)}
-      ${grupo('titulo', 'Título', (x) => `"${esc([x.l1, x.l2].filter(Boolean).join(' '))}"`)}</div>`;
+      ${grupo('titulo', 'Título', (x) => `"${esc([x.l1, x.l2].filter(Boolean).join(' '))}"`)}
+      ${[...new Set(meus.map((x) => x.kit))].filter((k) => KITS[k].cores).map((k) => {
+        const cs = us.cores?.[k] || KITS[k].cores;
+        return `<div class="vp-grupo vp-cores"><span class="vp-rotulo">Cores do kit ${esc(KITS[k].nome)}</span>
+          <div class="vp-linha"><label><input type="color" data-premio-cor="${esc(k)}" value="${esc(cs[0])}"> Principal</label>
+            <label><input type="color" data-premio-cor="${esc(k)}" value="${esc(cs[1])}"> Segunda</label>
+            ${us.cores?.[k] ? `<button type="button" class="btn sm ghost" data-premio-cor-padrao="${esc(k)}">Cores originais</button>` : ''}</div>
+          <p class="cfg-dica">Valem para a moldura, a borda e o título desse kit. Os dourados não mudam.</p></div>`;
+      }).join('')}</div>`;
   }
+  // as cores do kit (só nos que deixam): vale na hora, para todo mundo
+  async function mudarCoresDoKit(kit, cores) {
+    try {
+      const r = await api('premio-usar', { cores: { [kit]: cores } });
+      if (S.premios) (S.premios.usando ||= {})[S.myPid] = r.usando;
+      prepararCoresDoFut();
+    } catch (err) { toast(err.message); }
+    const bloco = document.querySelector('.vis-premios');
+    if (bloco) bloco.outerHTML = meusPremiosHtml();
+    document.querySelector('.vis')?.dispatchEvent(new Event('input', { bubbles: true })); // a prévia do cartão
+  }
+  document.addEventListener('change', (e) => {
+    const c = e.target.closest?.('[data-premio-cor]');
+    if (!c) return;
+    const kit = c.dataset.premioCor;
+    mudarCoresDoKit(kit, [...document.querySelectorAll(`[data-premio-cor="${CSS.escape(kit)}"]`)].map((x) => x.value.toLowerCase()));
+  });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-premio-cor-padrao]');
+    if (b) mudarCoresDoKit(b.dataset.premioCorPadrao, null);
+  });
 
   // ----- Prévia de links: título, descrição e imagem do primeiro link (o servidor busca) -----
   const PV = { cache: new Map(), timer: null, semImagem: new Set() };
@@ -9913,6 +10057,7 @@
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
       { t: 'Eventos: os admins criam bolões com prêmio pelo painel, cada um com o seu canal. Quem mais acertar ganha para sempre um kit com moldura, borda e título. Quem já ganhou escolhe o que usa em Configurações → Visual do perfil → Meus prêmios.' },
+      { t: 'Kit Futebol: o prêmio novo dos eventos, todo animado (a bola quica e gira, o apito apita, as fitas ondulam). Quem ganhar escolhe as duas cores do kit em Meus prêmios.' },
       { t: 'Visual do perfil: fontes novas Grafite, Rabiscada, Esportiva, Cyber, Recorte, Spray e PC antigo, e 8 efeitos novos de nome (Etiqueta, Vazado, Sombra longa, Cromado, Glitch, Holográfico, Fogo e Onda).' },
       { t: 'Termo: no canal #termo, uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha (🥇🥈🥉) no nome durante o mês seguinte.' },
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
@@ -10301,6 +10446,7 @@
     S.serverName = m.serverName;
     S.termo = m.termo || null;
     S.premios = m.premios || null;
+    prepararCoresDoFut();
     S.locked = !!m.locked;
     renderBolao();
     aplicarFesta(m.festa, true);

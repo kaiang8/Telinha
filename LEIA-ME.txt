@@ -770,6 +770,17 @@ CHAT
     ficam cada uma numa chave própria (...:img:ev:<id>) e não vão no
     backup. Os kits ficam em kits-premio.js (o servidor só aceita os de
     lá) e no app.js (procure por KITS), com a arte em public/premios/.
+    Kits que existem: Gamer (TGA 2026) e Futebol. O Futebol é o único em
+    que o campeão troca as cores: em Meus prêmios, "Cores do kit
+    Futebol" escolhe a cor principal (o verde) e a segunda (o branco das
+    fitas); valem para as 3 peças, e os dourados e as bolas não mudam
+    ("Cores originais" volta ao verde e branco). A página pinta as
+    imagens no navegador usando um mapa de cada uma (fut-*-mapa.webp).
+    Animações do Futebol: na moldura a bola quica, as estrelas piscam e
+    uma luz corre pelo anel; na borda a bola do canto gira em 3D
+    (fut-bola-giro.webp, 18 quadros), solta graminhas, e o troféu brilha;
+    no título os raios giram atrás do troféu, as fitas ondulam, a bola
+    pulsa e o apito apita. No modo leve fica tudo parado.
   - Bolão da The Game Awards 2026: foi o primeiro evento (#tga-2026, com
     as 30 categorias e o Jogo do Ano valendo 5). Virou o evento
     "tga2026" do painel, com os votos, os vencedores e o campeão de

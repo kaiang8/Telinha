@@ -2621,3 +2621,102 @@ body.sem-foco :is(.tg-anim, .tg-anim *, .tg-luz, .tg-est, .tg-texto b, .tg-raios
 .evf-previa { display: flex; justify-content: center; padding: 10px 0 0; }
 .evf-previa > * { width: 276px; }
 @media (max-width: 520px) { .evf-titulo { flex-direction: column; align-items: stretch; } }
+
+/* >>> Kit Futebol (prêmio de evento). As cores principais podem ser trocadas pelo campeão: a página
+   pinta as imagens com mapa (fut-*-mapa.webp) e troca o endereço. Arte: public/premios/fut-*.webp */
+/* moldura: quadro de 320 px mostrado com 160 (o furo cai em cima da foto de 84 px, como a da TGA).
+   A bola fica numa camada por cima da foto (mf-fut-frente), porque encosta nela. */
+.mf-fut { left: -38px; top: -38px; width: 160px; height: 160px; }
+.mf-fut > img, .mf-fut .tg-luz { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.mf-fut > img:first-child { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); }
+.mf-fut .tg-luz { -webkit-mask: url("premios/fut-m-base.webp") center / 100% 100%; mask: url("premios/fut-m-base.webp") center / 100% 100%; animation-duration: 3.8s; }
+.mf-fut-frente { z-index: 4; }
+.fut-bola { transform-origin: 26.2% 39.1%; animation: futPulo 2.4s ease-in-out infinite; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .3)); }
+@keyframes futPulo {
+  0%, 52%, 100% { transform: none; }
+  58% { transform: scale(1.06, .92); }
+  68% { transform: translateY(-7px) scale(.95, 1.06); }
+  76% { transform: translateY(-8px) scale(1); }
+  85% { transform: translateY(0) scale(1.07, .91); }
+  91% { transform: translateY(-2.5px) scale(.98, 1.02); }
+  96% { transform: none; } }
+/* borda do miniperfil: a arte em 9 pedaços (os cantos ficam inteiros e o meio estica). Fica atrás
+   da moldura e da foto. As medidas abaixo são as da arte (419x231) vezes 0,6. */
+.menu-membro.pc-fut, .vis-previa #visCartaoPrevia.pc-fut { border-color: transparent; }
+.menu-membro.pc-fut { padding-bottom: 30px; } /* a última opção não fica embaixo da bola do canto */
+.vis-previa #visCartaoPrevia.pc-fut { position: relative; }
+.fut-borda { position: absolute; top: -17px; right: -16px; bottom: -18px; left: -20px; pointer-events: none; z-index: 1; }
+.fut-borda > * { position: absolute; display: block; }
+.fb-arte { inset: 0; border-style: solid; border-color: transparent; border-width: 67.2px 72px 67.8px 73.2px;
+  border-image-slice: 112 120 113 122; border-image-repeat: stretch; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+/* troféu do canto: aura dourada pulsando atrás, luz correndo e brilhinhos */
+.fb-trofeu { right: 3px; top: 1.2px; width: 55.2px; height: 67.2px; }
+.fb-trofeu img, .fb-trofeu .tg-luz { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.fb-trofeu .tg-luz { -webkit-mask: url("premios/fut-b-trofeu.webp") center / 100% 100%; mask: url("premios/fut-b-trofeu.webp") center / 100% 100%; animation-duration: 3.4s; }
+.fb-aura { position: absolute; left: -8%; top: -4%; width: 116%; height: 92%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 220, 90, .85), rgba(255, 190, 40, .35) 55%, transparent);
+  opacity: .25; animation: fbAura 2.6s ease-in-out infinite alternate; }
+@keyframes fbAura { to { opacity: .85; transform: scale(1.06); } }
+/* bola: 18 quadros de uma volta (a cada 72 graus ela fica igual), por cima da bola pintada */
+.fb-bola { left: 3.2px; bottom: 2.6px; width: 52px; height: 52px; overflow: hidden; border-radius: 50%; }
+.fb-bola img { display: block; width: 1800%; height: 100%; max-width: none; animation: fbGiro .8s steps(18) infinite; }
+@keyframes fbGiro { to { transform: translateX(-100%); } }
+/* graminhas que a bola joga para cima ao girar */
+.fb-grama { left: 29px; bottom: 3px; width: 0; height: 0; }
+.fb-grama i { position: absolute; left: -1.5px; top: -9px; width: 3px; height: 9px; border-radius: 3px 3px 1px 1px; opacity: 0;
+  background: linear-gradient(#a6f07a, #2f9a2a 70%); box-shadow: 0 0 0 .6px rgba(10, 50, 10, .7); animation: fbGrama 1.8s ease-out infinite; }
+@keyframes fbGrama {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  10% { opacity: 1; }
+  55% { opacity: 1; transform: translate(calc(var(--dx) * .7), var(--dy)) rotate(calc(var(--r) * .7)); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) * .25)) rotate(var(--r)); } }
+/* título: tudo em camadas do mesmo tamanho (674x246), uma em cima da outra */
+.pc-fut-titulo { position: relative; isolation: isolate; width: 100%; max-width: 276px; aspect-ratio: 674 / 246; margin: 2px 0 0; }
+.pc-fut-titulo .ft-camada, .ft-fitas, .ft-fitas i, .pc-fut-titulo .tg-luz { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ft-apito img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pc-fut-titulo .tg-faixa, .pc-fut-titulo > img:first-of-type { z-index: 1; }
+.ft-raios { left: 49.6%; top: 22%; width: 92%; aspect-ratio: 1; transform: translate(-50%, -50%) scaleY(.5); z-index: 0; }
+.ft-fitas { z-index: 2; }
+.ft-fitas i { background: center / 100% 100% no-repeat; animation: tgOnda 1.4s ease-in-out infinite alternate; }
+.ft-aura { position: absolute; left: 3%; top: 42%; width: 15%; aspect-ratio: 1; border-radius: 50%; z-index: 2;
+  background: radial-gradient(closest-side, rgba(255, 220, 90, .9), rgba(255, 190, 40, .3) 60%, transparent); opacity: 0;
+  animation: ftAura 2.2s ease-in-out infinite; }
+@keyframes ftAura { 0%, 100% { opacity: 0; transform: scale(.9); } 50% { opacity: .9; transform: scale(1.15); } }
+.ft-bola { z-index: 3; transform-origin: 10.6% 62.4%; animation: ftBola 2.2s ease-in-out infinite; }
+@keyframes ftBola { 0%, 100% { transform: none; } 50% { transform: scale(1.07); } }
+/* apito: prepara, sobe apitando (treme rápido) e as ondas de som saem; depois descansa */
+.ft-apito { z-index: 4; transform-origin: 52.7% 87%; animation: ftApito 3.6s ease-in-out infinite; }
+@keyframes ftApito {
+  0%, 60%, 100% { transform: none; }
+  65% { transform: translateY(1%) scale(1.06, .93); }
+  69% { transform: translateY(-4%) scale(1.1) rotate(-5deg); }
+  72% { transform: translateY(-4.5%) scale(1.12) rotate(5deg); }
+  75% { transform: translateY(-4.5%) scale(1.12) rotate(-5deg); }
+  78% { transform: translateY(-4.5%) scale(1.12) rotate(4deg); }
+  81% { transform: translateY(-4%) scale(1.1) rotate(-3deg); }
+  86% { transform: translateY(0) scale(.96, 1.05) rotate(1deg); }
+  92% { transform: none; } }
+.ft-som { position: absolute; left: 55.5%; top: 73%; width: 7%; aspect-ratio: 1; z-index: 4; border-radius: 50%; opacity: 0;
+  border: 2px solid transparent; border-top-color: #fff3b0; border-right-color: #fff3b0; filter: drop-shadow(0 0 2px rgba(255, 200, 60, .9));
+  animation: ftSom 3.6s ease-out infinite; }
+@keyframes ftSom { 0%, 67% { opacity: 0; transform: translate(-30%, 30%) scale(.4); } 72% { opacity: 1; }
+  86% { opacity: 0; transform: translate(60%, -60%) scale(1.6); } 100% { opacity: 0; } }
+.pc-fut-titulo .tg-luz { z-index: 5; -webkit-mask: url("premios/fut-t-base.webp") center / 100% 100% no-repeat; mask: url("premios/fut-t-base.webp") center / 100% 100% no-repeat; animation-delay: 1.2s; }
+.pc-fut-titulo .tg-est { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+.ft-texto { left: 24.5%; right: 23.6%; top: 50.4%; height: 26%; z-index: 6; }
+.ft-texto small { color: #ffe9a0; text-shadow: 0 0 1px #000, 0 1px 2px rgba(0, 0, 0, .8); }
+.ft-texto b { animation: none; background: none; filter: none; font-size: 12px; font-weight: 900; letter-spacing: .03em; color: #fff;
+  text-shadow: 1px 0 0 var(--c1), -1px 0 0 var(--c1), 0 1px 0 var(--c1), 0 -1px 0 var(--c1), 1px 1px 0 var(--c1), -1px -1px 0 var(--c1), 1px -1px 0 var(--c1), -1px 1px 0 var(--c1),
+    0 0 5px rgba(255, 205, 70, .95), 0 0 9px rgba(255, 190, 40, .6); }
+/* parado no modo leve, para quem pede menos movimento e com a janela fora de foco */
+body.leve :is(.mf-fut *, .fut-borda *, .pc-fut-titulo *) { animation: none !important; }
+body.leve :is(.mf-fut, .fut-borda, .pc-fut-titulo) :is(.tg-luz, .tg-est, .fb-grama, .ft-som, .ft-aura, .fb-aura) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.mf-fut *, .fut-borda *, .pc-fut-titulo *) { animation: none !important; }
+  :is(.mf-fut, .fut-borda, .pc-fut-titulo) :is(.tg-luz, .tg-est, .fb-grama, .ft-som, .ft-aura, .fb-aura) { display: none; }
+}
+body.sem-foco :is(.mf-fut *, .fut-borda *, .pc-fut-titulo *) { animation-play-state: paused; }
+.vis-premios .vp-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.vis-premios .vp-linha label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.vis-premios .vp-cores .cfg-dica { margin: 2px 0 0; }
+/* <<< Kit Futebol */
