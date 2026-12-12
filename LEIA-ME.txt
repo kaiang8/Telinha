@@ -736,47 +736,52 @@ CHAT
     só admins mandam mensagem (texto, GIF, enquete); a caixa de mensagem
     avisa. Tocar de novo destranca. O #tga-2026 foi trancado depois do
     show.
-  - Bolão da The Game Awards 2026: no canal #tga-2026 (criado sozinho
-    uma vez; se um admin apagar, não volta), a barra no topo e o botão
-    do troféu abrem o bolão. São as 30 categorias, com os indicados
-    escritos (sem capas). Cada um escolhe um indicado por categoria até
-    as 21h25 de 10/12/2026 (5 minutos antes do show) e pode trocar até
-    lá; clicar de novo no mesmo tira o voto. Os votos são abertos: todo
-    mundo vê quem votou em quê, ao vivo. Admin: "Fechar a votação agora"
-    ou "Reabrir a votação" (só enquanto nenhum vencedor foi marcado):
-    antes das 21h25 volta a fechar às 21h25; depois, fica aberta sem
-    horário até um admin fechar.
-    Depois que fecha, o admin toca em "Venceu" no indicado que ganhou
-    (dá para desmarcar ou corrigir); o cartão fica dourado, aparece uma
-    mensagem no canal com quem acertou e o placar se atualiza para todo
-    mundo. Jogo do Ano vale 5 pontos, as outras categorias 1. A lista de
-    indicados fica em bolao-tga2026.js (não mude a ordem depois que
-    alguém votar: os votos guardam a posição). Os votos ficam à parte
-    no Upstash (poucos KB).
-    O bolão mostra uma categoria por vez, com as capas grandes: setas dos
-    lados (ou as setas do teclado, ou arrastar o dedo), 30 pontinhos para
-    pular (cheio = já votou, dourado = já saiu o vencedor) e, depois de
-    votar, ele vai sozinho para a próxima categoria sem voto. Na Atuação
-    aparece a capa do jogo do ator; nas outras categorias de pessoas, as
-    iniciais.
-    Capas: public/tga/capas/<nome-do-jogo>.webp (240x320, nome sem acento
-    e com hífens, ex.: grand-theft-auto-vi.webp). O servidor lê a pasta
-    ao ligar; jogo sem capa aparece só com o nome.
-    Prêmio do campeão (só o 1º lugar, para sempre): na aba Placar do
-    bolão, o admin toca em "Premiar o 1º lugar" (melhor no fim do show).
-    O 1º lugar é quem fez mais pontos; empatou, quem acertou mais
-    categorias; se ainda empatar, o admin escolhe entre os empatados. O
-    campeão ganha uma moldura na foto, uma borda no miniperfil e o título
-    "Verdadeiro Gaymer: JOGOU TODOS!!!" (artes em public/premios/). Tudo
-    animado: na moldura, os controles vibram, o troféu do "1" pula, os
-    raios atrás dele giram e a bandeira ondula (cada peça é uma camada
-    recortada da arte, tga-m-*.webp); na borda, as cores giram em volta
-    do cartão como LED RGB; no título, os raios atrás da coroa giram e o
-    "JOGOU TODOS!!!" grita em RGB. No modo leve fica tudo parado. O
-    campeão escolhe o que aparece em Configurações → Visual do perfil. Ligados,
-    eles ficam no lugar da moldura e da borda escolhidas e do prêmio do
-    Termo. O admin pode premiar de novo (se errou) e o prêmio passa para
-    a pessoa nova.
+  - Eventos (bolões com prêmio): no painel de admin, aba Eventos, o admin
+    cria um bolão sem mexer em código: nome, canal (é criado sozinho),
+    dia e hora em que a votação fecha, as categorias (cada uma com as
+    opções, uma por linha, e quanto vale acertar, de 1 a 10 pontos) e,
+    se quiser, uma imagem para cada opção (fica 240x320; sem imagem
+    aparecem as iniciais). Escolhe também quem decide o vencedor:
+      * "Um admin marca": os votos são abertos (todo mundo vê quem votou
+        em quê) e, depois que fecha, o admin toca em "Venceu" na opção
+        que ganhou; sai uma mensagem no canal com quem acertou.
+      * "A opção mais votada": os votos ficam secretos até fechar; quando
+        fecha, vence a mais votada de cada categoria (empate: todas
+        valem) e o resultado sai no canal sozinho.
+    Nos dois, o placar é de quem mais acertou (pontos, depois acertos).
+    Prêmio: o admin escolhe um kit (moldura na foto, borda no miniperfil
+    e título) e escreve o texto do título em 2 linhas de até 24 letras
+    (a de cima pequena, a de baixo grande). Na aba Placar do bolão, o
+    admin toca em "Premiar o 1º lugar"; empatou em pontos e acertos, ele
+    escolhe entre os empatados. O prêmio é para sempre: o campeão escolhe
+    em Configurações → Visual do perfil → Meus prêmios a moldura, a
+    borda e o título que usa (de qualquer evento que ganhou, ou nenhum).
+    Ligados, ficam no lugar da moldura e da borda escolhidas e do prêmio
+    do Termo. Premiar de novo passa o prêmio para a pessoa nova.
+    Editar: depois do primeiro voto, as categorias, as opções e o modo
+    travam (os votos guardam a posição); os pontos, o nome, o texto do
+    canal, o kit, o título e as imagens continuam mudando. Apagar um
+    evento apaga o canal dele, e só dá antes de ter campeão. Admin, na
+    janela do bolão: "Fechar a votação agora" e "Reabrir a votação"
+    (antes do horário, volta a fechar no horário; depois, fica aberta
+    até um admin fechar).
+    Os eventos e os prêmios ficam à parte no Upstash (chave ...:eventos,
+    poucos KB) e vão junto no backup do painel; as imagens das opções
+    ficam cada uma numa chave própria (...:img:ev:<id>) e não vão no
+    backup. Os kits ficam em kits-premio.js (o servidor só aceita os de
+    lá) e no app.js (procure por KITS), com a arte em public/premios/.
+  - Bolão da The Game Awards 2026: foi o primeiro evento (#tga-2026, com
+    as 30 categorias e o Jogo do Ano valendo 5). Virou o evento
+    "tga2026" do painel, com os votos, os vencedores e o campeão de
+    antes. A lista de indicados está em bolao-tga2026.js e as capas em
+    public/tga/capas/<nome-do-jogo>.webp (240x320, nome sem acento e com
+    hífens, ex.: grand-theft-auto-vi.webp; o servidor lê a pasta ao
+    ligar). O kit dele é o "Gamer (TGA 2026)", todo animado: na moldura,
+    os controles vibram, o troféu do "1" pula, os raios atrás dele giram
+    e a bandeira ondula (cada peça é uma camada recortada da arte,
+    tga-m-*.webp); na borda, as cores giram em volta do cartão como LED
+    RGB; no título, os raios atrás da coroa giram e a linha de baixo
+    grita em RGB. No modo leve fica tudo parado.
   - Jogando agora: no programa para Windows (1.4.6 ou mais novo),
     embaixo do seu nome aparece o jogo que você está jogando. O programa
     confere a cada 20 segundos, pelo lugar onde o jogo está instalado

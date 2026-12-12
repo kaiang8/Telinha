@@ -1621,7 +1621,8 @@ function configPublica() {
   return {
     serverName: nomeServidor(), needsPassword: precisaSenha(), locked: !!data.settings.locked, festa: festaAtual(),
     ...(TERMO.dados.premios || Object.keys(TERMO.dados.titulos).length ? { termo: { premios: TERMO.dados.premios, titulos: TERMO.dados.titulos } } : {}),
-    ...(premioDaTga() ? { tga: premioDaTga() } : {}),
+    ...(premiosPublicos() ? { premios: premiosPublicos() } : {}),
+    ...(premioDaTga() ? { tga: premioDaTga() } : {}), // páginas abertas antes dos eventos
     ...(VERSAO_PROGRAMA ? { programa: VERSAO_PROGRAMA } : {}),
     ...(COMMIT ? { build: COMMIT } : {}),
     // só se o TURN da Cloudflare está funcionando (nada de senha): ajuda a conferir de fora
@@ -2032,23 +2033,45 @@ function termoSemSpoiler(c, text) {
   return text.replace(/(\|\|[^|]*\|\|)|[\p{L}]+/gu, (w, jaSpoiler) => (jaSpoiler || termoNorm(w) !== alvo ? w : `||${w}||`));
 }
 
-// ---------- Bolão da The Game Awards 2026 ----------
-// Um canal #tga-2026 (criado uma vez só: se um admin apagar, não volta). Cada um escolhe um
-// indicado por categoria até o prazo; os votos são abertos (todo mundo vê). Depois do prazo, um
-// admin marca o vencedor de cada categoria e o placar sai na hora (Jogo do Ano vale 5, o resto 1).
-const TGA = require('./bolao-tga2026.js');
-const BOLAO = guardadoSeparado('bolao-tga2026', () => ({
-  fecha: TGA.fecha, // quando a votação fecha (um admin pode fechar antes ou dar mais tempo)
-  votos: {}, // pid -> { índice da categoria: índice do indicado }
-  venc: {}, // índice da categoria -> índice do indicado que ganhou
-  campeao: null, // { pid, pts, ac, de, ts }: o 1º lugar premiado por um admin (o prêmio é para sempre)
-  mostrar: { moldura: true, borda: true, titulo: true }, // o campeão escolhe o que aparece no perfil dele
+// ---------- Eventos: bolões que um admin cria no painel ----------
+// Cada evento tem um canal, categorias (cada uma com as opções e quanto vale acertar), um prazo e um
+// kit de prêmio (moldura de avatar, borda do miniperfil e título) para o 1º lugar. Dois modos:
+//  'admin': votos abertos; depois do prazo, um admin marca o vencedor de cada categoria (como na TGA);
+//  'maioria': vence a opção mais votada (empate: todas as empatadas), e os votos ficam secretos até fechar.
+// Nos dois, o placar é de quem mais acertou (pontos, depois acertos) e um admin premia o 1º lugar.
+// O prêmio é para sempre; cada campeão escolhe em "Meus prêmios" o que usa (de qualquer evento que ganhou).
+// O bolão da TGA 2026 (de antes do painel) virou o evento 'tga2026'; o guardado antigo
+// 'bolao-tga2026' fica como estava, de cópia, e só é lido para essa mudança.
+const KITS_PREMIO = require('./kits-premio.js');
+const kitPremio = (id) => KITS_PREMIO.find((k) => k.id === id);
+const EVENTOS = guardadoSeparado('eventos', () => ({
+  lista: [], // os eventos, na ordem em que foram criados
+  usando: {}, // pid -> { moldura, borda, titulo: id do evento (ou null), cores: { kit: [cores] } }
+  migrouTga: false,
 }));
-// capas dos jogos: public/tga/capas/<nome-do-jogo-sem-acento>.webp (lidas ao ligar; jogo sem capa fica só com o nome)
-const slugTga = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const EV_TGA = 'tga2026';
+const EV_MAX = 30;
+const EV_CATS = 40;
+const EV_OPS = 16;
+const EV_LINHA = 24; // cada linha do título do prêmio
+const PECAS_PREMIO = ['moldura', 'borda', 'titulo'];
+const BOLAO_SEM_PRAZO = 8.64e15; // "aberta até um admin fechar" (a maior data que o JavaScript aceita)
+const eventoPorId = (id) => EVENTOS.dados.lista.find((e) => e.id === id);
+// sem "ev", é o da TGA (as páginas abertas antes dos eventos não mandam)
+const eventoDoPedido = (body) => eventoPorId(body.ev == null || body.ev === '' ? EV_TGA : String(body.ev));
+const canalDoEvento = (ev) => (ev ? data.channels.find((c) => c.evento === ev.id) : null);
+const eventoAberto = (ev) => Date.now() < ev.fecha;
+const votosSecretos = (ev) => ev.modo === 'maioria' && eventoAberto(ev);
+const quemE = (pid) => ({ nome: data.perfis[pid]?.nome || 'alguém', cor: data.perfis[pid]?.cor || '#8a94a6' });
+
+// O bolão da TGA 2026: categorias no bolao-tga2026.js e capas dos jogos em
+// public/tga/capas/<nome-do-jogo-sem-acento>.webp (lidas ao ligar; jogo sem capa fica só com o nome)
+const TGA = require('./bolao-tga2026.js');
+const BOLAO = guardadoSeparado('bolao-tga2026', () => ({ fecha: TGA.fecha, votos: {}, venc: {}, campeao: null, mostrar: {} }));
+const slugTga = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 let CAPAS_TGA = [];
 try { CAPAS_TGA = fs.readdirSync(path.join(__dirname, 'public', 'tga', 'capas')).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5)); } catch { /* sem capas */ }
-const BOLAO_SEM_PRAZO = 8.64e15; // "aberta até um admin fechar" (a maior data que o JavaScript aceita)
+const TEXTO_TGA = 'Bolão da The Game Awards 2026: escolha quem você acha que vai ganhar em cada categoria antes do show. Os votos são abertos. Depois, cada acerto vale ponto (o Jogo do Ano vale 5) e o placar sai ao vivo.';
 const canalDoBolao = () => data.channels.find((c) => c.bolao);
 function criarCanalDoBolao() {
   if (!podeSalvar || data.settings.bolaoTga2026Criado) return;
@@ -2061,36 +2084,198 @@ function criarCanalDoBolao() {
   data.settings.bolaoTga2026Criado = true;
   salvar();
 }
-const quemE = (pid) => ({ nome: data.perfis[pid]?.nome || 'alguém', cor: data.perfis[pid]?.cor || '#8a94a6' });
-function bolaoEstado() {
-  const d = BOLAO.dados;
-  const nomes = {};
-  for (const pid of Object.keys(d.votos)) nomes[pid] = quemE(pid);
-  return { titulo: TGA.titulo, capas: CAPAS_TGA, fecha: d.fecha, programado: TGA.fecha, agora: Date.now(), cats: TGA.cats, votos: d.votos, venc: d.venc, nomes };
+// uma vez só: o bolão da TGA vira o primeiro evento (votos, vencedores, campeão e o que ele mostra)
+function migrarTga() {
+  const d = EVENTOS.dados;
+  if (d.migrouTga || !EVENTOS.ok || !BOLAO.ok || !podeSalvar) return;
+  const b = JSON.parse(JSON.stringify(BOLAO.dados));
+  const c = canalDoBolao();
+  if (!eventoPorId(EV_TGA) && (c || b.campeao || Object.keys(b.votos || {}).length)) {
+    d.lista.unshift({
+      id: EV_TGA, titulo: TGA.titulo, descricao: '', modo: 'admin', fecha: b.fecha ?? TGA.fecha, programado: TGA.fecha,
+      cats: TGA.cats.map((x) => ({ nome: x.nome, pts: x.pts, op: [...x.op] })), imgs: {}, capas: 'tga',
+      kit: 'tga', l1: 'Verdadeiro Gaymer:', l2: 'JOGOU TODOS!!!',
+      votos: b.votos || {}, venc: b.venc || {}, campeao: b.campeao || null, anunciado: true, criado: Date.now(),
+    });
+    if (b.campeao?.pid) {
+      const m = b.mostrar || {};
+      d.usando[b.campeao.pid] = Object.fromEntries(PECAS_PREMIO.map((k) => [k, m[k] !== false ? EV_TGA : null]));
+    }
+    if (c) { c.evento = EV_TGA; c.evTexto = TEXTO_TGA; salvar(); }
+  }
+  d.migrouTga = true;
+  EVENTOS.sujo = true;
+  EVENTOS.gravar();
+}
+// o canal antigo da TGA sem a marca do evento (um backup de antes dos eventos, por exemplo): liga de novo
+function religarCanalDaTga() {
+  const c = canalDoBolao();
+  if (c && !c.evento && eventoPorId(EV_TGA) && !data.channels.some((x) => x.evento === EV_TGA)) {
+    c.evento = EV_TGA;
+    c.evTexto ||= TEXTO_TGA;
+    salvar();
+  }
+}
+// quem venceu cada categoria: índice da categoria -> [índices das opções]. No modo maioria sai da
+// contagem, e só depois de fechar (antes disso ninguém sabe).
+function vencedoresDe(ev) {
+  const r = {};
+  if (ev.modo !== 'maioria') {
+    for (const [i, op] of Object.entries(ev.venc)) r[i] = [op];
+    return r;
+  }
+  if (eventoAberto(ev)) return r;
+  ev.cats.forEach((cat, i) => {
+    const n = cat.op.map(() => 0);
+    for (const v of Object.values(ev.votos)) if (Number.isInteger(v[i]) && v[i] < n.length) n[v[i]]++;
+    const max = Math.max(0, ...n);
+    if (max) r[i] = n.flatMap((x, j) => (x === max ? [j] : []));
+  });
+  return r;
 }
 // mesmo cálculo do placar da página: pontos, depois acertos
-function bolaoRanking() {
-  const d = BOLAO.dados;
+function rankingDoEvento(ev) {
+  const venc = vencedoresDe(ev);
   const r = [];
-  for (const [pid, v] of Object.entries(d.votos)) {
+  for (const [pid, v] of Object.entries(ev.votos)) {
     let pts = 0;
     let ac = 0;
     for (const [i, op] of Object.entries(v)) {
-      if (d.venc[i] !== undefined && d.venc[i] === op) { ac++; pts += TGA.cats[i]?.pts || 0; }
+      if (venc[i]?.includes(op)) { ac++; pts += ev.cats[i]?.pts || 0; }
     }
     if (Object.keys(v).length) r.push({ pid, pts, ac });
   }
   return r.sort((a, b) => b.pts - a.pts || b.ac - a.ac);
 }
-const premioDaTga = () => (BOLAO.dados.campeao ? { campeao: BOLAO.dados.campeao.pid, mostrar: BOLAO.dados.mostrar } : null);
-function bolaoMensagem(campos, text) {
-  const c = canalDoBolao();
+// o que a página do bolão recebe (votos secretos: só os seus)
+function estadoDoEvento(ev, pid) {
+  const secreto = votosSecretos(ev);
+  const votos = secreto ? (pid && ev.votos[pid] ? { [pid]: ev.votos[pid] } : {}) : ev.votos;
+  const nomes = {};
+  for (const p of Object.keys(votos)) nomes[p] = quemE(p);
+  return {
+    id: ev.id, titulo: ev.titulo, modo: ev.modo, kit: ev.kit, l1: ev.l1, l2: ev.l2,
+    capas: ev.capas === 'tga' ? CAPAS_TGA : [], imgs: ev.imgs || {},
+    fecha: ev.fecha, programado: ev.programado, agora: Date.now(), cats: ev.cats, votos,
+    venc: ev.modo === 'maioria' ? vencedoresDe(ev) : ev.venc, nomes, campeao: ev.campeao?.pid || null,
+    ...(secreto ? { secreto: true, participantes: Object.keys(ev.votos).length } : {}),
+  };
+}
+function mensagemDoEvento(ev, campos, text) {
+  const c = canalDoEvento(ev);
   if (!c) return;
   const m = guardarMensagem({
     id: crypto.randomBytes(8).toString('hex'), ch: c.id, sistema: 'bolao', ...campos,
-    name: nomeServidor(), color: '#e9b238', text, ts: Date.now(),
+    name: nomeServidor(), color: '#e9b238', text: String(text).slice(0, 1900), ts: Date.now(),
   });
   broadcast({ type: 'msg', msg: m });
+}
+// modo maioria: quando a votação fecha, o resultado sai no canal (uma vez; reabrir e fechar de novo anuncia de novo)
+function anunciarResultados() {
+  if (!EVENTOS.ok) return;
+  for (const ev of EVENTOS.dados.lista) {
+    if (ev.modo !== 'maioria' || ev.anunciado || eventoAberto(ev)) continue;
+    ev.anunciado = true;
+    EVENTOS.sujo = true;
+    const venc = vencedoresDe(ev);
+    const resultado = ev.cats.map((cat, i) => ({ nome: cat.nome, venc: (venc[i] || []).map((j) => cat.op[j]) }));
+    const podio = rankingDoEvento(ev).filter((x) => x.pts > 0).slice(0, 3);
+    broadcast({ type: 'bolao-prazo', ev: ev.id, fecha: ev.fecha, agora: Date.now() }); // quem está na página busca os votos
+    mensagemDoEvento(ev, { bolao: { ev: ev.id, titulo: ev.titulo, resultado, podio } },
+      `📊 Resultado: ${ev.titulo}. ${resultado.map((x) => `${x.nome}: ${x.venc.join(' / ') || 'ninguém votou'}`).join(' · ')}`);
+  }
+  if (EVENTOS.sujo) EVENTOS.gravar();
+}
+// o texto do começo do canal do evento
+function textoDoCanal(ev) {
+  if (ev.descricao) return ev.descricao;
+  return ev.modo === 'maioria'
+    ? `${ev.titulo}: vote em cada categoria até o prazo. Os votos ficam secretos até fechar; depois vence a opção mais votada, e cada voto nela vale ponto. O 1º lugar no placar ganha um prêmio para o perfil.`
+    : `${ev.titulo}: escolha seu palpite em cada categoria até o prazo. Os votos são abertos. Depois um admin marca os vencedores, cada acerto vale ponto e o placar sai ao vivo. O 1º lugar ganha um prêmio para o perfil.`;
+}
+// tira as peças de um evento de quem não é mais o campeão dele
+function soltarPremio(pid, evId) {
+  const us = EVENTOS.dados.usando[pid];
+  if (!us) return;
+  for (const k of PECAS_PREMIO) if (us[k] === evId) us[k] = null;
+}
+// o que todo mundo precisa para desenhar os prêmios: eventos com campeão e o que cada campeão usa
+function premiosPublicos() {
+  const eventos = {};
+  for (const ev of EVENTOS.dados.lista) {
+    if (ev.campeao?.pid) eventos[ev.id] = { titulo: ev.titulo, kit: ev.kit, l1: ev.l1, l2: ev.l2, campeao: ev.campeao.pid };
+  }
+  if (!Object.keys(eventos).length) return null;
+  const campeoes = new Set(Object.values(eventos).map((e) => e.campeao));
+  const usando = {};
+  for (const [pid, x] of Object.entries(EVENTOS.dados.usando)) if (campeoes.has(pid)) usando[pid] = x;
+  return { eventos, usando };
+}
+// para as páginas abertas antes dos eventos (o formato antigo do prêmio da TGA)
+function premioDaTga() {
+  const ev = eventoPorId(EV_TGA);
+  if (!ev?.campeao?.pid) return null;
+  const us = EVENTOS.dados.usando[ev.campeao.pid] || {};
+  return { campeao: ev.campeao.pid, mostrar: Object.fromEntries(PECAS_PREMIO.map((k) => [k, us[k] === EV_TGA])) };
+}
+// confere o que veio do formulário do painel; devolve { erro } ou os campos limpos
+function dadosDoEvento(body) {
+  const titulo = limparNome(body.titulo, 60);
+  if (!titulo) return { erro: 'Dê um nome ao evento.' };
+  const descricao = limparNome(body.descricao, 400);
+  const modo = body.modo === 'maioria' ? 'maioria' : 'admin';
+  const programado = Math.round(Number(body.fecha));
+  if (!Number.isFinite(programado) || programado < Date.UTC(2020, 0, 1) || programado > Date.now() + 400 * 86400e3) return { erro: 'Data de fechamento inválida.' };
+  const kit = String(body.kit || '');
+  if (!kitPremio(kit)) return { erro: 'Escolha o kit do prêmio.' };
+  const l1 = limparNome(body.l1, EV_LINHA);
+  const l2 = limparNome(body.l2, EV_LINHA);
+  if (!l2) return { erro: 'Escreva o título do prêmio (pelo menos a linha de baixo).' };
+  if (!Array.isArray(body.cats) || !body.cats.length) return { erro: 'Crie pelo menos uma categoria.' };
+  if (body.cats.length > EV_CATS) return { erro: `No máximo ${EV_CATS} categorias.` };
+  const cats = [];
+  for (const [n, c] of body.cats.entries()) {
+    const nome = limparNome(c?.nome, 60);
+    if (!nome) return { erro: `A categoria ${n + 1} está sem nome.` };
+    const pts = Number(c?.pts);
+    if (!Number.isInteger(pts) || pts < 1 || pts > 10) return { erro: `${nome}: os pontos vão de 1 a 10.` };
+    const op = [];
+    for (const o of Array.isArray(c?.op) ? c.op : []) {
+      const x = limparNome(o, 60);
+      if (x && !op.some((y) => y.toLowerCase() === x.toLowerCase())) op.push(x);
+    }
+    if (op.length < 2) return { erro: `${nome}: coloque pelo menos 2 opções (uma por linha).` };
+    if (op.length > EV_OPS) return { erro: `${nome}: no máximo ${EV_OPS} opções.` };
+    cats.push({ nome, pts, op });
+  }
+  const nomes = new Set(cats.flatMap((c) => c.op));
+  const imgs = {};
+  if (body.imgs && typeof body.imgs === 'object') {
+    for (const [k, v] of Object.entries(body.imgs)) if (nomes.has(k) && /^[0-9a-f]{12}$/.test(String(v))) imgs[k] = String(v);
+  }
+  return { titulo, descricao, modo, programado, kit, l1, l2, cats, imgs };
+}
+// as imagens das opções: cada uma numa chave própria, como as do perfil (a página reduz antes de mandar)
+async function lerImagemDeEvento(id) {
+  const k = `ev:${id}`;
+  const c = IMGS_CACHE.get(k);
+  if (c) { IMGS_CACHE.delete(k); IMGS_CACHE.set(k, c); return c; }
+  if (IMGS_LENDO.has(k)) return IMGS_LENDO.get(k);
+  const p = (async () => {
+    const raw = USA_UPSTASH ? await upstash(['GET', chaveImg('ev', id)]) : (await arquivoDeImagens())[k];
+    const x = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!x?.b64) return null;
+    const s = { tipo: x.tipo, buf: Buffer.from(x.b64, 'base64'), v: id };
+    guardarImgNoCache(k, s);
+    return s;
+  })().finally(() => IMGS_LENDO.delete(k));
+  IMGS_LENDO.set(k, p);
+  return p;
+}
+// apaga as imagens que nenhum evento usa mais
+function apagarImagensDeEvento(ids) {
+  const emUso = new Set(EVENTOS.dados.lista.flatMap((e) => Object.values(e.imgs || {})));
+  for (const id of ids) if (!emUso.has(id)) gravarImagemDoPerfil('ev', id, null).catch(() => {});
 }
 
 // ---------- Jogo mais jogado do mês (só o jogo, nunca quem jogou) ----------
@@ -3399,6 +3584,110 @@ async function acaoAdmin(u, body, res, req) {
       console.log(`! ${u.name} tirou ${{ av: 'a foto do perfil', fx: 'a faixa do cartão', fd: 'o fundo do cartão' }[t]} de ${data.perfis[id].nome}`);
       return json(res, 200, { ok: true });
     }
+    case 'eventos-listar': {
+      // a aba Eventos do painel: tudo de cada evento (para editar) e os kits de prêmio que existem
+      if (!EVENTOS.ok) return json(res, 503, { error: 'Os eventos estão fora do ar agora. Tente de novo daqui a pouco.' });
+      const eventos = EVENTOS.dados.lista.map((ev) => {
+        const c = canalDoEvento(ev);
+        return {
+          id: ev.id, titulo: ev.titulo, descricao: ev.descricao || '', modo: ev.modo, kit: ev.kit, l1: ev.l1, l2: ev.l2,
+          fecha: ev.fecha, programado: ev.programado, cats: ev.cats, imgs: ev.imgs || {}, capas: ev.capas || '',
+          canal: c ? { id: c.id, nome: c.name } : null, votantes: Object.keys(ev.votos).length,
+          vencidas: Object.keys(vencedoresDe(ev)).length, aberto: eventoAberto(ev),
+          campeao: ev.campeao ? { pid: ev.campeao.pid, ...quemE(ev.campeao.pid), pts: ev.campeao.pts } : null,
+        };
+      });
+      return json(res, 200, { eventos, kits: KITS_PREMIO.map((k) => ({ id: k.id, nome: k.nome })), agora: Date.now() });
+    }
+
+    case 'evento-criar': {
+      // um evento novo ganha um canal de texto com o nome escolhido
+      if (!EVENTOS.ok) return json(res, 503, { error: 'Os eventos estão fora do ar agora. Tente de novo daqui a pouco.' });
+      const d = EVENTOS.dados;
+      if (d.lista.length >= EV_MAX) return json(res, 400, { error: `No máximo ${EV_MAX} eventos. Apague um antigo (sem campeão) antes.` });
+      const x = dadosDoEvento(body);
+      if (x.erro) return json(res, 400, { error: x.erro });
+      if (x.programado <= Date.now() + 60e3) return json(res, 400, { error: 'A data de fechamento precisa ser no futuro.' });
+      if (data.channels.length >= MAX_CANAIS) return json(res, 400, { error: 'Canais demais: apague um canal antes.' });
+      const base = slug(limparNome(body.canal, 24) || x.titulo) || 'evento';
+      let cid = base;
+      for (let n = 2; canal(cid); n++) cid = `${base.slice(0, 20)}-${n}`;
+      const id = `ev-${crypto.randomBytes(4).toString('hex')}`;
+      const ev = { id, ...x, fecha: x.programado, votos: {}, venc: {}, campeao: null, anunciado: false, criado: Date.now() };
+      d.lista.push(ev);
+      // o canal fica logo depois do último canal de evento (ou do Termo, ou no fim dos de texto)
+      const ultimoEvento = data.channels.map((c) => !!(c.evento || c.bolao)).lastIndexOf(true);
+      const depois = ultimoEvento >= 0 ? ultimoEvento : Math.max(data.channels.findIndex((c) => c.termo), data.channels.map((c) => c.type).lastIndexOf('text'));
+      data.channels.splice(depois + 1, 0, { id: cid, name: cid, type: 'text', evento: id, evTexto: textoDoCanal(ev) });
+      salvar();
+      EVENTOS.sujo = true;
+      await EVENTOS.gravar();
+      broadcast({ type: 'channels', channels: data.channels });
+      return json(res, 200, { ok: true, id, canal: cid });
+    }
+
+    case 'evento-editar': {
+      // depois do primeiro voto, as categorias, as opções e o modo travam (os votos guardam a posição);
+      // os pontos, o nome, o texto, o kit, o título do prêmio e as imagens mudam sempre
+      if (!EVENTOS.ok) return json(res, 503, { error: 'Os eventos estão fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoPorId(String(body.ev || ''));
+      if (!ev) return json(res, 404, { error: 'Esse evento não existe mais.' });
+      const x = dadosDoEvento(body);
+      if (x.erro) return json(res, 400, { error: x.erro });
+      const travado = Object.keys(ev.votos).length > 0;
+      const mesmaEstrutura = x.cats.length === ev.cats.length && x.cats.every((c, i) => c.nome === ev.cats[i].nome && c.op.length === ev.cats[i].op.length && c.op.every((o, j) => o === ev.cats[i].op[j]));
+      if (travado && (x.modo !== ev.modo || !mesmaEstrutura)) {
+        return json(res, 400, { error: 'Já tem voto: as categorias, as opções e o modo não mudam mais (só os pontos).' });
+      }
+      if (x.programado !== ev.programado) {
+        if (ev.campeao || (ev.modo !== 'maioria' && Object.keys(ev.venc).length)) return json(res, 400, { error: 'Já tem vencedor: o prazo não muda mais.' });
+        if (x.programado <= Date.now() + 60e3) return json(res, 400, { error: 'A data de fechamento precisa ser no futuro.' });
+        ev.programado = x.programado;
+        ev.fecha = x.programado;
+        ev.anunciado = false;
+      }
+      if (x.modo !== ev.modo || !mesmaEstrutura) ev.venc = {}; // (sem votos) os vencedores marcados eram das categorias antigas
+      const imgsAntes = Object.values(ev.imgs || {});
+      Object.assign(ev, { titulo: x.titulo, descricao: x.descricao, modo: x.modo, kit: x.kit, l1: x.l1, l2: x.l2, cats: x.cats, imgs: x.imgs });
+      apagarImagensDeEvento(imgsAntes.filter((i) => !Object.values(ev.imgs).includes(i)));
+      const c = canalDoEvento(ev);
+      if (c) {
+        c.evTexto = ev.id === EV_TGA && !ev.descricao ? TEXTO_TGA : textoDoCanal(ev);
+        salvar();
+        broadcast({ type: 'channels', channels: data.channels });
+      }
+      EVENTOS.sujo = true;
+      await EVENTOS.gravar();
+      broadcast({ type: 'bolao-mudou', ev: ev.id });
+      if (ev.campeao) broadcastConfig();
+      return json(res, 200, { ok: true });
+    }
+
+    case 'evento-apagar': {
+      // só sem campeão (o prêmio é para sempre); o canal do evento vai junto
+      if (!EVENTOS.ok) return json(res, 503, { error: 'Os eventos estão fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoPorId(String(body.ev || ''));
+      if (!ev) return json(res, 404, { error: 'Esse evento não existe mais.' });
+      if (ev.campeao) return json(res, 400, { error: 'Esse evento já tem campeão. O prêmio é para sempre, então ele não pode ser apagado.' });
+      EVENTOS.dados.lista = EVENTOS.dados.lista.filter((e) => e !== ev);
+      apagarImagensDeEvento(Object.values(ev.imgs || {}));
+      const c = canalDoEvento(ev);
+      if (c) {
+        if (data.channels.filter((x) => x.type === 'text').length > 1) {
+          data.channels = data.channels.filter((x) => x !== c);
+          esvaziarCanal(c.id, true);
+        } else {
+          delete c.evento;
+          delete c.evTexto;
+        }
+        salvar();
+        broadcast({ type: 'channels', channels: data.channels });
+      }
+      EVENTOS.sujo = true;
+      await EVENTOS.gravar();
+      return json(res, 200, { ok: true });
+    }
+
     case 'dms-listar': {
       // conversas privadas que existem, para a moderação do admin (uma por par de pessoas)
       const lista = Object.entries(data.dms || {}).map(([id, d]) => ({
@@ -3888,7 +4177,7 @@ async function montarBackup() {
   // o backup precisa caber na restauração (60 MB): se não couber, as fotos e GIFs de perfil ficam de fora
   const semImagens = tamanhoResto + tamanhoImagens > BACKUP_MAX - 2 * 1024 * 1024;
   const arquivo = { desloc: { ...ARQ.desloc }, ger: { ...ARQ.ger } };
-  return { formato: BACKUP_FORMATO, versao: 1, criado: Date.now(), dados, mensagens, sons, imagens: semImagens ? {} : imagens, arquivo, ...(semImagens ? { imagensFora: true } : {}) };
+  return { formato: BACKUP_FORMATO, versao: 1, criado: Date.now(), dados, mensagens, sons, imagens: semImagens ? {} : imagens, arquivo, ...(EVENTOS.ok ? { eventos: EVENTOS.dados } : {}), ...(semImagens ? { imagensFora: true } : {}) };
 }
 async function restaurarBackup(b) {
   if (!b || b.formato !== BACKUP_FORMATO || !b.dados || typeof b.dados !== 'object' || !b.mensagens || typeof b.mensagens !== 'object') {
@@ -3963,6 +4252,15 @@ async function restaurarBackup(b) {
   Object.assign(data, { messages: {}, settings: { locked: false }, bans: [], mutes: [], lembretes: [], perfis: {}, nomesAntigos: {}, nomesLegados: [], fixadas: {} });
   aplicarDados({ ...resto, channels: canais, perfis, messages: {} });
   data.dms = dmsAgora; // as conversas privadas continuam como estavam
+  // os eventos (bolões e prêmios) do backup, se ele tiver (os feitos antes dos eventos não têm)
+  if (b.eventos && Array.isArray(b.eventos.lista) && EVENTOS.ok) {
+    const lista = b.eventos.lista.filter((e) => e && typeof e.id === 'string' && Array.isArray(e.cats) && e.votos && typeof e.votos === 'object' && e.venc && typeof e.venc === 'object');
+    const usando = b.eventos.usando && typeof b.eventos.usando === 'object' && !Array.isArray(b.eventos.usando) ? b.eventos.usando : {};
+    EVENTOS.dados = { lista, usando, migrouTga: true };
+    EVENTOS.sujo = true;
+    await EVENTOS.gravar();
+  }
+  religarCanalDaTga();
   sujo = true;
   clearTimeout(saveTimer);
   await gravar();
@@ -4004,7 +4302,7 @@ async function api(req, res, url) {
 
   let body;
   try {
-    body = await lerCorpo(req, rota === 'som-entrada' ? 260 * 1024 : rota === 'imagem-perfil' ? 4600 * 1024 : MAX_BODY); // o som e as imagens vão inteiros no corpo
+    body = await lerCorpo(req, rota === 'som-entrada' ? 260 * 1024 : rota === 'imagem-perfil' ? 4600 * 1024 : rota === 'evento-img' ? 420 * 1024 : MAX_BODY); // o som e as imagens vão inteiros no corpo
   } catch (e) {
     return json(res, 400, { error: e.message });
   }
@@ -4296,76 +4594,81 @@ async function api(req, res, url) {
     }
 
     case 'bolao': {
-      // o bolão da TGA: categorias, votos de todo mundo, vencedores e prazo
-      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
-      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
-      return json(res, 200, bolaoEstado());
+      // um evento (bolão): categorias, votos (secretos no modo maioria até fechar), vencedores e prazo
+      if (!EVENTOS.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoDoPedido(body);
+      if (!ev || !canalDoEvento(ev)) return json(res, 404, { error: 'Esse bolão não existe mais.' });
+      return json(res, 200, estadoDoEvento(ev, u.pid));
     }
 
     case 'bolao-voto': {
       // escolher (ou tirar) o seu palpite numa categoria; clicar de novo no mesmo tira o voto
-      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
+      if (!EVENTOS.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoDoPedido(body);
+      if (!ev || !canalDoEvento(ev)) return json(res, 404, { error: 'Esse bolão não existe mais.' });
       if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
-      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
       if (limiteDe(u, 'limBolao', 40, 10e3)) return json(res, 429, { error: 'Calma, espere um pouco.' });
-      const d = BOLAO.dados;
-      if (Date.now() >= d.fecha) return json(res, 400, { error: 'A votação já fechou.' });
+      if (!eventoAberto(ev)) return json(res, 400, { error: 'A votação já fechou.' });
       const i = Number(body.cat);
-      const cat = TGA.cats[i];
+      const cat = ev.cats[i];
       if (!Number.isInteger(i) || !cat) return json(res, 400, { error: 'Categoria inválida' });
       const op = body.op === null ? null : Number(body.op);
-      if (op !== null && (!Number.isInteger(op) || !cat.op[op])) return json(res, 400, { error: 'Indicado inválido' });
-      const v = (d.votos[u.pid] ||= {});
+      if (op !== null && (!Number.isInteger(op) || !cat.op[op])) return json(res, 400, { error: 'Opção inválida' });
+      const v = (ev.votos[u.pid] ||= {});
       if (op === null || v[i] === op) delete v[i];
       else v[i] = op;
       const agora = v[i] ?? null;
-      if (!Object.keys(v).length) delete d.votos[u.pid];
-      BOLAO.salvar(3000, false);
-      broadcast({ type: 'bolao-voto', pid: u.pid, ...quemE(u.pid), cat: i, op: agora });
+      if (!Object.keys(v).length) delete ev.votos[u.pid];
+      EVENTOS.salvar(3000, false);
+      if (votosSecretos(ev)) broadcast({ type: 'bolao-participantes', ev: ev.id, n: Object.keys(ev.votos).length });
+      else broadcast({ type: 'bolao-voto', ev: ev.id, pid: u.pid, ...quemE(u.pid), cat: i, op: agora });
       return json(res, 200, { ok: true, op: agora });
     }
 
     case 'bolao-vencedor': {
-      // só admin, e só depois que a votação fechou; op null desmarca
+      // só admin, só no modo "admin marca" e só depois que a votação fechou; op null desmarca
       if (!u.admin) return json(res, 403, { error: 'Só um admin pode marcar o vencedor' });
-      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
-      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
-      const d = BOLAO.dados;
-      if (Date.now() < d.fecha) return json(res, 400, { error: 'Feche a votação antes de marcar vencedores.' });
+      if (!EVENTOS.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoDoPedido(body);
+      if (!ev || !canalDoEvento(ev)) return json(res, 404, { error: 'Esse bolão não existe mais.' });
+      if (ev.modo === 'maioria') return json(res, 400, { error: 'Neste bolão vence a opção mais votada: não tem vencedor para marcar.' });
+      if (eventoAberto(ev)) return json(res, 400, { error: 'Feche a votação antes de marcar vencedores.' });
       const i = Number(body.cat);
-      const cat = TGA.cats[i];
+      const cat = ev.cats[i];
       if (!Number.isInteger(i) || !cat) return json(res, 400, { error: 'Categoria inválida' });
       const op = body.op === null ? null : Number(body.op);
-      if (op !== null && (!Number.isInteger(op) || !cat.op[op])) return json(res, 400, { error: 'Indicado inválido' });
-      const antes = d.venc[i] ?? null;
+      if (op !== null && (!Number.isInteger(op) || !cat.op[op])) return json(res, 400, { error: 'Opção inválida' });
+      const antes = ev.venc[i] ?? null;
       if (op === antes) return json(res, 200, { ok: true });
-      if (op === null) delete d.venc[i];
-      else d.venc[i] = op;
-      BOLAO.sujo = true;
-      BOLAO.gravar();
-      broadcast({ type: 'bolao-venc', cat: i, op });
+      if (op === null) delete ev.venc[i];
+      else ev.venc[i] = op;
+      EVENTOS.sujo = true;
+      EVENTOS.gravar();
+      broadcast({ type: 'bolao-venc', ev: ev.id, cat: i, op });
       if (op !== null) {
-        const acertaram = Object.entries(d.votos).filter(([, v]) => v[i] === op).map(([pid]) => pid);
-        bolaoMensagem({ bolao: { cat: i, op, nome: cat.nome, vencedor: cat.op[op], pts: cat.pts, acertaram, troca: antes !== null } },
+        const acertaram = Object.entries(ev.votos).filter(([, v]) => v[i] === op).map(([pid]) => pid);
+        const img = ev.imgs?.[cat.op[op]];
+        mensagemDoEvento(ev, { bolao: { ev: ev.id, cat: i, op, nome: cat.nome, vencedor: cat.op[op], pts: cat.pts, acertaram, troca: antes !== null, ...(img ? { img } : {}) } },
           `🏆 ${cat.nome}: ${cat.op[op]}${acertaram.length ? ` (acertaram: ${acertaram.map((p) => quemE(p).nome).join(', ')})` : ' (ninguém acertou)'}`);
       }
       return json(res, 200, { ok: true });
     }
 
     case 'bolao-premiar': {
-      // só admin, com a votação fechada e algum vencedor marcado: o 1º lugar ganha o prêmio (para sempre).
+      // só admin, com a votação fechada e algum vencedor: o 1º lugar ganha o kit do evento (para sempre).
       // Empate em pontos e acertos: responde com os empatados e o admin escolhe um (pid). pid null tira o prêmio.
       if (!u.admin) return json(res, 403, { error: 'Só um admin pode premiar' });
-      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
-      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
-      const d = BOLAO.dados;
+      if (!EVENTOS.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoDoPedido(body);
+      if (!ev || !canalDoEvento(ev)) return json(res, 404, { error: 'Esse bolão não existe mais.' });
+      const antes = ev.campeao?.pid || null;
       if (body.pid === null) {
-        d.campeao = null;
+        ev.campeao = null;
       } else {
-        if (Date.now() < d.fecha) return json(res, 400, { error: 'Feche a votação antes de premiar.' });
-        const anunciadas = Object.keys(d.venc).length;
-        if (!anunciadas) return json(res, 400, { error: 'Marque os vencedores antes de premiar.' });
-        const rk = bolaoRanking();
+        if (eventoAberto(ev)) return json(res, 400, { error: 'Feche a votação antes de premiar.' });
+        const anunciadas = Object.keys(vencedoresDe(ev)).length;
+        if (!anunciadas) return json(res, 400, { error: ev.modo === 'maioria' ? 'Ninguém votou.' : 'Marque os vencedores antes de premiar.' });
+        const rk = rankingDoEvento(ev);
         if (!rk.length || !rk[0].pts) return json(res, 400, { error: 'Ninguém fez ponto ainda.' });
         const topo = rk.filter((x) => x.pts === rk[0].pts && x.ac === rk[0].ac);
         let escolhido = topo[0];
@@ -4373,43 +4676,98 @@ async function api(req, res, url) {
           escolhido = topo.find((x) => x.pid === String(body.pid || ''));
           if (!escolhido) return json(res, 409, { error: 'Empate no 1º lugar', empate: topo.map((x) => ({ pid: x.pid, ...quemE(x.pid), pts: x.pts, ac: x.ac })) });
         }
-        d.campeao = { pid: escolhido.pid, pts: escolhido.pts, ac: escolhido.ac, de: anunciadas, ts: Date.now() };
-        d.mostrar = { moldura: true, borda: true, titulo: true };
-        bolaoMensagem({ bolao: { campeao: escolhido.pid, pts: escolhido.pts, ac: escolhido.ac, de: anunciadas } },
-          `👑 ${quemE(escolhido.pid).nome} é o campeão do bolão da TGA 2026, com ${escolhido.pts} pontos! Ganhou o título "Verdadeiro Gaymer: JOGOU TODOS!!!"`);
+        ev.campeao = { pid: escolhido.pid, pts: escolhido.pts, ac: escolhido.ac, de: anunciadas, ts: Date.now() };
+        // o prêmio novo entra inteiro no lugar do que a pessoa usava (dá para trocar em Meus prêmios)
+        EVENTOS.dados.usando[escolhido.pid] = { ...(EVENTOS.dados.usando[escolhido.pid] || {}), ...Object.fromEntries(PECAS_PREMIO.map((k) => [k, ev.id])) };
+        const titulo = [ev.l1, ev.l2].filter(Boolean).join(' ');
+        mensagemDoEvento(ev, { bolao: { ev: ev.id, campeao: escolhido.pid, pts: escolhido.pts, ac: escolhido.ac, de: anunciadas, titulo: ev.titulo, kit: ev.kit, l1: ev.l1, l2: ev.l2 } },
+          `👑 ${ev.titulo}: ${quemE(escolhido.pid).nome} é o campeão, com ${escolhido.pts} pontos! Ganhou o título "${titulo}"`);
       }
-      BOLAO.sujo = true;
-      BOLAO.gravar();
+      if (antes && antes !== ev.campeao?.pid) soltarPremio(antes, ev.id);
+      EVENTOS.sujo = true;
+      EVENTOS.gravar();
       broadcastConfig();
-      return json(res, 200, { ok: true, campeao: d.campeao });
+      return json(res, 200, { ok: true, campeao: ev.campeao });
     }
 
     case 'bolao-premio-mostrar': {
-      // o campeão escolhe o que aparece: moldura, borda do miniperfil e título
-      const d = BOLAO.dados;
-      if (!u.pid || d.campeao?.pid !== u.pid) return json(res, 403, { error: 'Só o campeão do bolão pode mudar isso' });
-      for (const k of ['moldura', 'borda', 'titulo']) if (typeof body[k] === 'boolean') d.mostrar[k] = body[k];
-      BOLAO.sujo = true;
-      BOLAO.gravar();
+      // (páginas abertas antes dos eventos) o campeão da TGA liga e desliga as peças do prêmio
+      if (!EVENTOS.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoPorId(EV_TGA);
+      if (!u.pid || !ev || ev.campeao?.pid !== u.pid) return json(res, 403, { error: 'Só o campeão do bolão pode mudar isso' });
+      const us = (EVENTOS.dados.usando[u.pid] ||= {});
+      for (const k of PECAS_PREMIO) if (typeof body[k] === 'boolean') us[k] = body[k] ? EV_TGA : (us[k] === EV_TGA ? null : us[k] ?? null);
+      EVENTOS.sujo = true;
+      EVENTOS.gravar();
       broadcastConfig();
-      return json(res, 200, { ok: true, mostrar: d.mostrar });
+      return json(res, 200, { ok: true, mostrar: premioDaTga().mostrar });
+    }
+
+    case 'premio-usar': {
+      // "Meus prêmios": o campeão escolhe a moldura, a borda e o título (de qualquer evento que ganhou,
+      // ou nenhum) e, nos kits que deixam, as cores
+      if (!EVENTOS.ok) return json(res, 503, { error: 'Os prêmios estão fora do ar agora. Tente de novo daqui a pouco.' });
+      if (!u.pid) return json(res, 400, { error: 'Entre de novo para ter um nome guardado' });
+      if (limiteDe(u, 'limPremio', 40, 10e3)) return json(res, 429, { error: 'Calma, espere um pouco.' });
+      const d = EVENTOS.dados;
+      const meus = d.lista.filter((e) => e.campeao?.pid === u.pid);
+      if (!meus.length) return json(res, 403, { error: 'Você ainda não ganhou nenhum prêmio.' });
+      const atual = { ...Object.fromEntries(PECAS_PREMIO.map((k) => [k, null])), ...(d.usando[u.pid] || {}) };
+      for (const k of PECAS_PREMIO) {
+        if (!(k in body)) continue;
+        if (body[k] === null) atual[k] = null;
+        else if (meus.some((e) => e.id === body[k])) atual[k] = body[k];
+        else return json(res, 400, { error: 'Esse prêmio não é seu.' });
+      }
+      if (body.cores && typeof body.cores === 'object' && !Array.isArray(body.cores)) {
+        const cores = { ...(atual.cores || {}) };
+        for (const [kit, cs] of Object.entries(body.cores)) {
+          const k = kitPremio(kit);
+          if (!k?.cores || !meus.some((e) => e.kit === kit)) return json(res, 400, { error: 'Esse kit não troca de cor.' });
+          if (cs === null) { delete cores[kit]; continue; } // volta às cores da arte
+          if (!Array.isArray(cs) || cs.length !== k.cores.length || !cs.every((c) => COR_HEX.test(String(c)))) return json(res, 400, { error: 'Cor inválida' });
+          cores[kit] = cs.map((c) => String(c).toLowerCase());
+        }
+        if (Object.keys(cores).length) atual.cores = cores;
+        else delete atual.cores;
+      }
+      d.usando[u.pid] = atual;
+      EVENTOS.sujo = true;
+      EVENTOS.gravar();
+      broadcastConfig();
+      return json(res, 200, { ok: true, usando: atual });
+    }
+
+    case 'evento-img': {
+      // imagem de uma opção do evento (admin): a página já manda reduzida, em WebP ou JPEG
+      if (!soAdmin()) return;
+      if (limiteDe(u, 'limEvImg', 80, 60e3)) return json(res, 429, { error: 'Imagens demais de uma vez. Espere um minuto.' });
+      const img = bytesDaImagem(body.dados, 300 * 1024);
+      if (!img || img.tipo === 'image/gif') return json(res, 413, { error: 'Use uma imagem JPG, PNG ou WebP.' });
+      const id = crypto.randomBytes(6).toString('hex');
+      await gravarImagemDoPerfil('ev', id, { tipo: img.tipo, b64: img.b64, v: id });
+      return json(res, 200, { id });
     }
 
     case 'bolao-prazo': {
       // só admin: fechar a votação agora (min 0), reabrir (min -1: volta para o horário programado
       // ou, se ele já passou, fica aberta sem horário até um admin fechar) ou mais N minutos
       if (!u.admin) return json(res, 403, { error: 'Só um admin pode mudar o prazo' });
-      if (!canalDoBolao()) return json(res, 404, { error: 'O bolão não existe mais.' });
-      if (!BOLAO.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      if (!EVENTOS.ok) return json(res, 503, { error: 'O bolão está fora do ar agora. Tente de novo daqui a pouco.' });
+      const ev = eventoDoPedido(body);
+      if (!ev || !canalDoEvento(ev)) return json(res, 404, { error: 'Esse bolão não existe mais.' });
       const min = Number(body.min);
       if (!Number.isFinite(min) || min < -1 || min > 24 * 60) return json(res, 400, { error: 'Prazo inválido' });
-      if (min !== 0 && Object.keys(BOLAO.dados.venc).length) return json(res, 400, { error: 'Já tem vencedor marcado: não dá para reabrir.' });
-      if (min === -1) BOLAO.dados.fecha = TGA.fecha > Date.now() ? TGA.fecha : BOLAO_SEM_PRAZO;
-      else BOLAO.dados.fecha = Date.now() + Math.round(min) * 60e3;
-      BOLAO.sujo = true;
-      BOLAO.gravar();
-      broadcast({ type: 'bolao-prazo', fecha: BOLAO.dados.fecha, agora: Date.now() });
-      return json(res, 200, { ok: true, fecha: BOLAO.dados.fecha });
+      if (min !== 0 && ev.campeao) return json(res, 400, { error: 'Já tem campeão: não dá para reabrir.' });
+      if (min !== 0 && ev.modo !== 'maioria' && Object.keys(ev.venc).length) return json(res, 400, { error: 'Já tem vencedor marcado: não dá para reabrir.' });
+      if (min === -1) ev.fecha = ev.programado > Date.now() ? ev.programado : BOLAO_SEM_PRAZO;
+      else ev.fecha = Date.now() + Math.round(min) * 60e3;
+      if (eventoAberto(ev)) ev.anunciado = false;
+      EVENTOS.sujo = true;
+      EVENTOS.gravar();
+      broadcast({ type: 'bolao-prazo', ev: ev.id, fecha: ev.fecha, agora: Date.now() });
+      anunciarResultados(); // modo maioria fechado agora: o resultado sai na hora
+      return json(res, 200, { ok: true, fecha: ev.fecha });
     }
 
     case 'enquete': {
@@ -5123,10 +5481,22 @@ const server = http.createServer((req, res) => {
     return json(res, 400, { error: 'endereço inválido' });
   }
   const p = url.pathname;
-  medirResposta(res, p === '/api/img' || p.startsWith('/perfil-img/') ? 'imagens' : p === '/api/events' || p === '/api/poll' ? 'tempoReal' : p.startsWith('/api/') ? 'api' : 'pagina');
+  medirResposta(res, p === '/api/img' || p.startsWith('/perfil-img/') || p.startsWith('/evento-img/') ? 'imagens' : p === '/api/events' || p === '/api/poll' ? 'tempoReal' : p.startsWith('/api/') ? 'api' : 'pagina');
   const imgPedido = /^\/perfil-img\/([A-Za-z0-9_-]{4,64})\/(av|avp|fx|fxp|fd|fdp)$/.exec(url.pathname);
   if (imgPedido && (req.method === 'GET' || req.method === 'HEAD')) {
     lerImagemDoPerfil(imgPedido[1], imgPedido[2], url.searchParams.get('v') || '').then((s) => {
+      if (!s) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
+      res.writeHead(200, {
+        'Content-Type': s.tipo, 'Content-Length': s.buf.length, 'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox",
+      });
+      res.end(req.method === 'HEAD' ? undefined : s.buf);
+    }).catch(() => { if (!res.headersSent) { res.writeHead(500); res.end(); } });
+    return;
+  }
+  const evImgPedido = /^\/evento-img\/([0-9a-f]{12})$/.exec(url.pathname);
+  if (evImgPedido && (req.method === 'GET' || req.method === 'HEAD')) {
+    lerImagemDeEvento(evImgPedido[1]).then((s) => {
       if (!s) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
       res.writeHead(200, {
         'Content-Type': s.tipo, 'Content-Length': s.buf.length, 'Cache-Control': 'public, max-age=31536000, immutable',
@@ -5228,6 +5598,10 @@ async function iniciar() {
   await JOGOS_MES.carregar();
   await TERMO.carregar();
   await BOLAO.carregar();
+  await EVENTOS.carregar();
+  migrarTga();
+  religarCanalDaTga();
+  setInterval(anunciarResultados, 20e3);
   termoGirar(); // dia novo desde a última vez: anuncia o de ontem e sorteia a palavra
   setInterval(termoGirar, 30e3);
   await BUSCAS_YT.carregar();
@@ -5274,7 +5648,7 @@ async function desligar() {
     BUSCAS_YT.terminar(),
     JOGOS_MES.terminar(),
     TERMO.terminar(),
-    BOLAO.terminar(),
+    EVENTOS.terminar(),
     USO_TURN.terminar(),
     // mensagens que ainda não foram para o banco
     (async () => {

@@ -692,6 +692,8 @@
       case 'bolao-voto': return onBolaoVoto(m);
       case 'bolao-venc': return onBolaoVencedor(m);
       case 'bolao-prazo': return onBolaoPrazo(m);
+      case 'bolao-participantes': return onBolaoParticipantes(m);
+      case 'bolao-mudou': return onBolaoMudou(m);
       case 'lance': return toast(`${m.nome || 'Alguém'} salvou um lance da sua tela 🎬`, 5000);
       case 'clear': return onClear(m);
       case 'settings': return onSettings(m);
@@ -728,7 +730,7 @@
     S.locked = !!m.locked;
     S.serverName = m.serverName;
     S.termo = m.termo || null;
-    S.tga = m.tga || null;
+    S.premios = m.premios || null;
     aplicarFesta(m.festa);
     S.channels = m.channels;
     S.messages = m.messages || {};
@@ -1128,10 +1130,10 @@
       <p>Começo da sua conversa com ${esc(c.name)}.</p></div>`
       : `<div class="welcome"><div class="wicon">${icon(sala ? 'screen' : 'hash')}</div>
       <h2>${sala ? 'Chat da ' + esc(c.name) : 'Bem-vindo(a) a #' + esc(c.name) + '!'}</h2>
-      <p>${sala ? 'Converse aqui enquanto assistem juntos.' : c.bolao ? 'Bolão da The Game Awards 2026: escolha quem você acha que vai ganhar em cada categoria antes do show. Os votos são abertos. Depois, cada acerto vale ponto (o Jogo do Ano vale 5) e o placar sai ao vivo.' : c.termo ? 'Uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Quem termina aparece aqui só com as cores (sem spoiler). Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha no nome durante o mês seguinte.' : c.x1 ? 'Decisão difícil? Resolve no pedra, papel e tesoura. Desafie alguém: cada um escolhe escondido, e o vencedor é anunciado aqui.' : c.roleta ? 'Na dúvida entre duas (ou vinte) opções? Crie uma roleta: todo mundo vê girar, e cada opção tem a mesma chance.' : `Este é o começo do canal #${esc(c.name)}.`}</p>
+      <p>${sala ? 'Converse aqui enquanto assistem juntos.' : eventoDoCanal(c) ? esc(c.evTexto || 'Bolão: escolha seu palpite em cada categoria até o prazo. O 1º lugar no placar ganha um prêmio para o perfil.') : c.termo ? 'Uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Quem termina aparece aqui só com as cores (sem spoiler). Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha no nome durante o mês seguinte.' : c.x1 ? 'Decisão difícil? Resolve no pedra, papel e tesoura. Desafie alguém: cada um escolhe escondido, e o vencedor é anunciado aqui.' : c.roleta ? 'Na dúvida entre duas (ou vinte) opções? Crie uma roleta: todo mundo vê girar, e cada opção tem a mesma chance.' : `Este é o começo do canal #${esc(c.name)}.`}</p>
       ${c.roleta ? `<button type="button" class="btn primary rl-criar" data-criar-roleta>${icon('roleta')} Criar roleta</button>` : ''}
       ${c.x1 ? '<button type="button" class="btn primary rl-criar" data-x1-desafiar>✊ Desafiar alguém</button>' : ''}
-      ${c.bolao ? `<button type="button" class="btn primary rl-criar" data-bolao-abrir>${icon('trofeu')} Abrir o bolão</button>` : ''}
+      ${eventoDoCanal(c) ? `<button type="button" class="btn primary rl-criar" data-bolao-abrir>${icon('trofeu')} Abrir o bolão</button>` : ''}
       ${c.termo ? `<button type="button" class="btn primary rl-criar" data-termo-abrir>${icon('termo')} Jogar o Termo de hoje</button>` : ''}</div>`;
     lista.forEach((m, i) => { h += msgHtml(m, lista[i - 1]); });
     const box = $('#messages');
@@ -1587,9 +1589,24 @@
     }
     return SVG_CAMPEAO;
   }
-  // Prêmio do campeão do bolão da TGA 2026 (para sempre): moldura, borda do miniperfil e título.
-  // O campeão liga e desliga cada um; ligado, vale mais que o prêmio do Termo e que a moldura escolhida.
-  const premioTga = (pid, item) => !!pid && S.tga?.campeao === pid && S.tga?.mostrar?.[item] !== false;
+  // ----- Prêmios dos eventos (bolões): o 1º lugar ganha, para sempre, um kit com moldura de avatar,
+  // borda do miniperfil e título. S.premios vem do servidor: { eventos: { id: { titulo, kit, l1, l2,
+  // campeao } }, usando: { pid: { moldura, borda, titulo: id do evento, cores: { kit: [cores] } } } }.
+  // Cada campeão escolhe em "Meus prêmios" o que usa; ligado, vale mais que o prêmio do Termo e que a
+  // moldura escolhida. Para criar um kit novo: a arte em public/premios/, uma entrada em KITS (abaixo),
+  // o estilo no style.css e o id em kits-premio.js (o servidor só aceita os de lá).
+  // pecaDe(pid, 'moldura' | 'borda' | 'titulo') -> { ev, titulo, kit, l1, l2, cores } ou null
+  function pecaDe(pid, tipo) {
+    const us = pid && S.premios?.usando?.[pid];
+    const id = us?.[tipo];
+    const ev = id && S.premios.eventos?.[id];
+    if (!ev || ev.campeao !== pid || !KITS[ev.kit]) return null;
+    return { ev: id, ...ev, cores: us.cores?.[ev.kit] || null };
+  }
+  // os eventos que a pessoa ganhou (para "Meus prêmios")
+  const premiosDe = (pid) => Object.entries(S.premios?.eventos || {}).filter(([, e]) => e.campeao === pid && KITS[e.kit]).map(([ev, e]) => ({ ev, ...e }));
+  // o texto do título encolhe um pouco se for comprido (cabe até 24 letras em cada linha)
+  const tamanhoDoTexto = (t, base, caber) => Math.min(base, caber / Math.max(1, [...String(t || '')].length)).toFixed(1);
   // Moldura animada em camadas recortadas da arte (todas do mesmo tamanho, uma por cima da outra):
   // raios girando atrás do "1", o aro, a bandeira ondulando em faixas, os controles vibrando e o troféu
   // pulando. No modo leve (ou com menos movimento) aparece só a imagem inteira, parada.
@@ -1611,25 +1628,39 @@
       <img class="tg-ctrl tg-ctrl2" src="/premios/tga-m-ctrl2.webp" alt="" draggable="false">
       <img class="tg-trofeu" src="/premios/tga-m-trofeu.webp" alt="" draggable="false"></span>
     <i class="tg-luz"></i>${ESTRELAS_MOLDURA}</span>`;
-  // título: raios girando atrás da coroa, luz passando na placa e o "JOGOU TODOS!!!" gritando em RGB
-  const tituloTgaHtml = () => `<div class="pc-tga-titulo" title="Campeão do bolão da The Game Awards 2026">
+  // título: raios girando atrás da coroa, luz passando na placa e a linha de baixo gritando em RGB
+  const tituloTgaHtml = (p) => `<div class="pc-tga-titulo" title="Campeão: ${esc(p.titulo)}">
     <span class="tg-raios-caixa tg-raios-coroa"><i class="tg-raios"></i></span><img class="tg-faixa" src="/premios/tga-titulo-base.webp" alt="" draggable="false">
     <i class="tg-luz"></i><i class="tg-est" style="left:9%;top:58%;animation-delay:1.1s"></i><i class="tg-est" style="left:91%;top:58%;animation-delay:2.2s"></i>
-    <span class="tg-texto"><small>Verdadeiro Gaymer:</small><b>JOGOU TODOS!!!</b></span></div>`;
+    <span class="tg-texto">${p.l1 ? `<small style="font-size:${tamanhoDoTexto(p.l1, 9.5, 150)}px">${esc(p.l1)}</small>` : ''}<b style="font-size:${tamanhoDoTexto(p.l2, 11.5, 165)}px">${esc(p.l2)}</b></span></div>`;
   // borda: as cores giram em volta do cartão (como LED RGB) por baixo do brilho e da sombra do desenho;
   // os enfeites dos cantos ficam por cima, parados
   const bordaTgaHtml = () => '<div class="tga-borda" aria-hidden="true"><span class="tb-brilho"><i></i></span><i class="tb-cor"></i><i class="tb-barra"></i><i class="tb-enfeites"></i><i class="tb-luz"></i></div>';
+  // o catálogo de kits: nome, a moldura parada (para o chat e as listas) e como desenhar cada peça
+  const KITS = {
+    tga: { nome: 'Gamer (TGA 2026)', estatica: '/premios/tga-moldura.webp', classeBorda: 'pc-tga', moldura: molduraTgaHtml, borda: bordaTgaHtml, titulo: tituloTgaHtml },
+  };
   function molduraDoCartao(pid, e) {
-    if (premioTga(pid, 'moldura')) return molduraTgaHtml();
+    const p = pecaDe(pid, 'moldura');
+    if (p) return KITS[p.kit].moldura(p);
     if (campeaoDoTermo(pid)) return molduraDoCampeaoHtml();
     return molduraHtml(e.moldura, 'pc-moldura', true);
   }
-  const temMolduraNoCartao = (pid, e) => !!(MOLDURAS[e.moldura] || campeaoDoTermo(pid) || premioTga(pid, 'moldura'));
-  // a borda: a da TGA (se ligada) no lugar da do Termo
+  const temMolduraNoCartao = (pid, e) => !!(MOLDURAS[e.moldura] || campeaoDoTermo(pid) || pecaDe(pid, 'moldura'));
+  // a borda do kit (se ligada) no lugar da do Termo: a classe vai no cartão e o desenho dentro dele
   function bordaDoCartao(el, pid) {
-    const tga = premioTga(pid, 'borda');
-    el.classList.toggle('pc-tga', tga);
-    el.classList.toggle('pc-campeao', !tga && campeaoDoTermo(pid));
+    const p = pecaDe(pid, 'borda');
+    for (const k of Object.values(KITS)) el.classList.toggle(k.classeBorda, !!p && KITS[p.kit] === k);
+    el.classList.toggle('pc-kit', !!p);
+    el.classList.toggle('pc-campeao', !p && campeaoDoTermo(pid));
+  }
+  function bordaDoKitHtml(pid) {
+    const p = pecaDe(pid, 'borda');
+    return p ? KITS[p.kit].borda(p) : '';
+  }
+  function tituloDoKitHtml(pid) {
+    const p = pecaDe(pid, 'titulo');
+    return p ? KITS[p.kit].titulo(p) : '';
   }
   function premiosDoTermoHtml(pid) {
     const i = pid && S.termo?.premios?.top ? S.termo.premios.top.indexOf(pid) : -1;
@@ -1838,37 +1869,78 @@
   }, true);
   $('#termoBtn').addEventListener('click', () => abrirTermo());
 
-  // ----- Bolão da The Game Awards: um palpite por categoria, votos abertos, placar ao vivo -----
-  const BOL = { estado: null, erro: '', aba: 'votar', carregando: null, relogio: null, dif: 0, estavaAberto: null };
+  // ----- Eventos (bolões): um palpite por categoria e o placar de quem mais acertou -----
+  // Cada evento tem o seu canal (c.evento; o da TGA 2026 ainda tem c.bolao). Modo 'admin': votos abertos
+  // e um admin marca os vencedores depois de fechar. Modo 'maioria': votos secretos até fechar, e vence
+  // a opção mais votada (empate: todas valem). Um admin premia o 1º lugar com o kit do evento.
+  const EV_TGA = 'tga2026';
+  const BOL = { id: null, estado: null, erro: '', aba: 'votar', carregando: null, relogio: null, dif: 0, estavaAberto: null };
+  const eventoDoCanal = (c) => c?.evento || (c?.bolao ? EV_TGA : null);
   const agoraBolao = () => Date.now() + BOL.dif;
   const bolaoAberto = () => !!BOL.estado && agoraBolao() < BOL.estado.fecha;
   const bolaoSemPrazo = () => !!BOL.estado && BOL.estado.fecha >= 8e15; // reaberta depois do horário: até um admin fechar
+  const bolaoSecreto = () => !!BOL.estado?.secreto && bolaoAberto();
   const horaCurta = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const slugTga = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // o prazo: "21:25" se for hoje, "15/12 às 21:25" se não; quandoFecha diz "às 21:25" ou "em 15/12 às 21:25"
+  const horaDoPrazo = (t) => (new Date(t).toDateString() === new Date(agoraBolao()).toDateString()
+    ? horaCurta(t) : `${new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${horaCurta(t)}`);
+  const quandoFecha = (t) => (/\//.test(horaDoPrazo(t)) ? `em ${horaDoPrazo(t)}` : `às ${horaDoPrazo(t)}`);
+  const slugTga = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const capaTga = (nome) => (BOL.estado?.capas?.includes(slugTga(nome)) ? `/tga/capas/${slugTga(nome)}.webp` : '');
   const corDaCategoria = (i) => `hsl(${Math.round((i * 137.5 + 40) % 360)} 70% 60%)`;
   const nomeNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.nome || nomeP(pid);
   const corNoBolao = (pid) => BOL.estado?.nomes?.[pid]?.cor || corP(pid);
+  // vencedores: no modo admin, um por categoria (número); no modo maioria, uma lista (empate)
+  const venceu = (e, i, op) => (Array.isArray(e.venc[i]) ? e.venc[i].includes(op) : e.venc[i] === op);
+  const temVencedor = (e, i) => (Array.isArray(e.venc[i]) ? e.venc[i].length > 0 : e.venc[i] !== undefined);
+  const anunciadasDe = (e) => e.cats.filter((_, i) => temVencedor(e, i)).length;
+  const campeaoDoEvento = (id) => S.premios?.eventos?.[id]?.campeao || null;
   function tempoAte(ms) {
     const min = Math.max(0, Math.ceil(ms / 60e3));
     const h = Math.floor(min / 60);
     const m = min % 60;
+    if (h >= 48) return `${Math.round(h / 24)} dias`;
     return h ? `${h}h${m ? ` ${String(m).padStart(2, '0')}min` : ''}` : `${m} min`;
   }
+  // "Jogo do Ano vale 5 pontos, o resto 1." (ou o que valer para o evento)
+  function textoDosPontos(e) {
+    const conta = {};
+    for (const c of e.cats) conta[c.pts] = (conta[c.pts] || 0) + 1;
+    const comum = Number(Object.entries(conta).sort((a, b) => b[1] - a[1])[0]?.[0] || 1);
+    const fora = e.cats.filter((c) => c.pts !== comum);
+    const pts = (n) => (n === 1 ? '1 ponto' : `${n} pontos`);
+    if (!fora.length) return `Cada acerto vale ${pts(comum)}.`;
+    if (fora.length === 1) return `${fora[0].nome} vale ${pts(fora[0].pts)}, o resto ${comum}.`;
+    return 'Cada categoria mostra quanto vale.';
+  }
+  // o canal aberto é de outro evento: começa do zero (o que estava carregando é ignorado)
+  function sincronizarEvento() {
+    const id = eventoDoCanal(chan(S.view));
+    if (id && id !== BOL.id) {
+      Object.assign(BOL, { id, estado: null, erro: '', cat: undefined, estavaAberto: null, carregando: null });
+      clearTimeout(BOL.avanco);
+    }
+    return id;
+  }
   function carregarBolao() {
+    if (!BOL.id) return null;
     if (BOL.carregando) return BOL.carregando;
-    BOL.carregando = (async () => {
+    const id = BOL.id;
+    const p = (async () => {
       try {
-        const e = await api('bolao');
+        const e = await api('bolao', { ev: id });
+        if (BOL.id !== id) return;
         BOL.dif = e.agora - Date.now();
         BOL.estado = e;
         BOL.erro = '';
         BOL.estavaAberto = bolaoAberto();
-      } catch (err) { BOL.erro = err.message; }
+      } catch (err) { if (BOL.id === id) BOL.erro = err.message; }
+      if (BOL.id !== id || BOL.carregando !== p) return;
       BOL.carregando = null;
       bolaoMudou();
     })();
-    return BOL.carregando;
+    BOL.carregando = p;
+    return p;
   }
   // pontos: acertar o vencedor da categoria vale os pontos dela; empate fica na mesma posição
   function bolaoRanking(e) {
@@ -1878,7 +1950,7 @@
       let pts = 0;
       let ac = 0;
       for (const [i, op] of Object.entries(v)) {
-        if (e.venc[i] !== undefined && e.venc[i] === op) { ac++; pts += e.cats[i]?.pts || 0; }
+        if (venceu(e, i, op)) { ac++; pts += e.cats[i]?.pts || 0; }
       }
       if (n) r.push({ pid, pts, ac, n });
     }
@@ -1890,11 +1962,13 @@
     renderBolao();
     pintarBarraDoBolao();
   }
-  // a barra fixa no topo do #tga-2026: prazo, quantos você votou, líder e sua posição
+  // a barra fixa no topo do canal do evento: prazo, quantos você votou, líder e sua posição
   function atualizarBarraDoBolao() {
     const el = $('#bolaoBarra');
-    const mostrar = !!chan(S.view)?.bolao;
-    if (el.hidden === !mostrar && (mostrar ? BOL.relogio : !BOL.relogio)) return;
+    const antes = BOL.id;
+    const id = sincronizarEvento();
+    const mostrar = !!id;
+    if (id === antes && el.hidden === !mostrar && (mostrar ? BOL.relogio : !BOL.relogio)) return;
     el.hidden = !mostrar;
     clearInterval(BOL.relogio);
     BOL.relogio = null;
@@ -1908,6 +1982,7 @@
     if (BOL.estado && BOL.estavaAberto !== null && aberto !== BOL.estavaAberto) {
       BOL.estavaAberto = aberto;
       if (!aberto) toast('🏆 A votação do bolão fechou! Agora é torcer.', 6000);
+      if (BOL.estado.modo === 'maioria') carregarBolao(); // os votos deixam de ser secretos
       return bolaoMudou();
     }
     pintarBarraDoBolao();
@@ -1918,24 +1993,24 @@
     const e = BOL.estado;
     const botao = `<button type="button" class="btn sm primary" data-bolao-abrir>${icon('trofeu')} ${e && bolaoAberto() ? 'Votar' : 'Abrir o bolão'}</button>`;
     if (!e) {
-      el.innerHTML = `<div class="bb-texto"><strong>${icon('trofeu')} Bolão TGA 2026</strong><span>${esc(BOL.erro || 'Carregando…')}</span></div>${botao}`;
+      el.innerHTML = `<div class="bb-texto"><strong>${icon('trofeu')} Bolão</strong><span>${esc(BOL.erro || 'Carregando…')}</span></div>${botao}`;
       return;
     }
     const meus = Object.keys(e.votos[S.myPid] || {}).length;
-    const anunciadas = Object.keys(e.venc).length;
+    const anunciadas = anunciadasDe(e);
     const rk = bolaoRanking(e);
     let info;
     if (bolaoAberto()) {
-      info = `${bolaoSemPrazo() ? 'Votação aberta até um admin fechar' : `Fecha em <b>${tempoAte(e.fecha - agoraBolao())}</b> (às ${horaCurta(e.fecha)})`} · você votou em <b>${meus}/${e.cats.length}</b>`;
+      info = `${bolaoSemPrazo() ? 'Votação aberta até um admin fechar' : `Fecha em <b>${tempoAte(e.fecha - agoraBolao())}</b> (${quandoFecha(e.fecha)})`} · você votou em <b>${meus}/${e.cats.length}</b>`;
     } else if (!anunciadas) {
-      info = `Votação fechada · ${rk.length === 1 ? '1 pessoa votou' : `${rk.length} pessoas votaram`} · esperando os vencedores`;
+      info = `Votação fechada · ${rk.length === 1 ? '1 pessoa votou' : `${rk.length} pessoas votaram`}${e.modo === 'maioria' ? '' : ' · esperando os vencedores'}`;
     } else {
       const lider = rk[0];
       const eu = rk.find((x) => x.pid === S.myPid);
-      info = `${anunciadas}/${e.cats.length} anunciadas · líder: <b style="color:${esc(corNoBolao(lider.pid))}">${esc(nomeNoBolao(lider.pid))}</b> (${lider.pts} pts)`
+      info = `${e.modo === 'maioria' ? 'Resultado' : `${anunciadas}/${e.cats.length} anunciadas`} · líder: <b style="color:${esc(corNoBolao(lider.pid))}">${esc(nomeNoBolao(lider.pid))}</b> (${lider.pts} pts)`
         + (eu && eu.pid !== lider.pid ? ` · você: ${eu.pos}º (${eu.pts} pts)` : '');
     }
-    el.innerHTML = `<div class="bb-texto"><strong>${icon('trofeu')} Bolão TGA 2026</strong><span>${info}</span></div>${botao}`;
+    el.innerHTML = `<div class="bb-texto"><strong>${icon('trofeu')} ${esc(e.titulo)}</strong><span>${info}</span></div>${botao}`;
   }
   $('#bolaoBarra').addEventListener('click', (e) => {
     if (e.target.closest('[data-bolao-abrir]')) abrirBolao();
@@ -1949,7 +2024,7 @@
     el.hidden = true;
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'Bolão da The Game Awards 2026');
+    el.setAttribute('aria-label', 'Bolão');
     document.body.appendChild(el);
     let toque = null;
     el.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') toque = { x: e.clientX, y: e.clientY }; });
@@ -1978,8 +2053,9 @@
     return el;
   }
   function abrirBolao() {
+    if (!sincronizarEvento()) return;
     const el = janelaDoBolao();
-    BOL.aba = BOL.estado && !bolaoAberto() && Object.keys(BOL.estado.venc).length ? 'placar' : 'votar';
+    BOL.aba = BOL.estado && !bolaoAberto() && anunciadasDe(BOL.estado) ? 'placar' : 'votar';
     if (BOL.estado && BOL.cat === undefined) {
       const meus = BOL.estado.votos[S.myPid] || {};
       const falta = BOL.estado.cats.findIndex((_, i) => meus[i] === undefined);
@@ -2021,11 +2097,13 @@
     const abas = [['votar', 'Palpites'], ['placar', '🏆 Placar']];
     let admin = '';
     if (e && S.isAdmin) {
+      const travado = e.modo === 'maioria' ? !!campeaoDoEvento(e.id) : anunciadasDe(e) > 0;
       if (bolaoAberto()) admin = '<button type="button" class="btn sm ghost" data-bolao-prazo="0">Fechar a votação agora</button>';
-      else if (!Object.keys(e.venc).length) admin = `<button type="button" class="btn sm ghost" data-bolao-prazo="-1" title="${agoraBolao() < BOL.estado.programado ? `Volta a fechar às ${horaCurta(BOL.estado.programado)}` : 'Fica aberta até um admin fechar'}">Reabrir a votação</button>`;
+      else if (!travado) admin = `<button type="button" class="btn sm ghost" data-bolao-prazo="-1" title="${agoraBolao() < e.programado ? `Volta a fechar ${quandoFecha(e.programado)}` : 'Fica aberta até um admin fechar'}">Reabrir a votação</button>`;
     }
+    el.setAttribute('aria-label', e?.titulo || 'Bolão');
     el.innerHTML = `<div class="termo-caixa bolao-caixa">
-      <div class="tm-topo"><strong>${icon('trofeu')} The Game Awards 2026</strong>
+      <div class="tm-topo"><strong>${icon('trofeu')} ${esc(e?.titulo || 'Bolão')}</strong>
         <button type="button" class="icon-btn" data-bolao-fechar title="Fechar (Esc)" aria-label="Fechar">${icon('close')}</button></div>
       <div class="bl-status">${e ? bolaoStatusHtml(e) : ''}${admin}</div>
       <div class="tm-abas" role="tablist">${abas.map(([id, n]) => `<button type="button" role="tab" aria-selected="${BOL.aba === id}" data-bolao-aba="${id}">${n}</button>`).join('')}</div>
@@ -2037,63 +2115,68 @@
   function bolaoStatusHtml(e) {
     const meus = Object.keys(e.votos[S.myPid] || {}).length;
     if (bolaoAberto()) {
-      return `<span>${bolaoSemPrazo() ? 'Votação aberta até um admin fechar.' : `Votação aberta até <b>${horaCurta(e.fecha)}</b> (faltam ${tempoAte(e.fecha - agoraBolao())}).`} Você votou em <b>${meus}/${e.cats.length}</b>. Todo mundo vê os votos. Jogo do Ano vale 5 pontos, o resto 1.</span>`;
+      const prazo = bolaoSemPrazo() ? 'Votação aberta até um admin fechar.' : `Votação aberta até ${horaDoPrazo(e.fecha)} (faltam ${tempoAte(e.fecha - agoraBolao())}).`;
+      const como = e.modo === 'maioria'
+        ? `Os votos são secretos até fechar: vence a opção mais votada, e ganha ponto quem votou nela${e.participantes ? ` (${e.participantes === 1 ? '1 pessoa já votou' : `${e.participantes} pessoas já votaram`})` : ''}.`
+        : 'Todo mundo vê os votos.';
+      return `<span>${prazo} Você votou em <b>${meus}/${e.cats.length}</b>. ${como} ${textoDosPontos(e)}</span>`;
     }
-    const anunciadas = Object.keys(e.venc).length;
-    return `<span>Votação fechada. ${anunciadas ? `${anunciadas}/${e.cats.length} categorias anunciadas.` : 'Os vencedores aparecem aqui conforme forem anunciados.'}${S.isAdmin ? ' Admin: toque em <b>Venceu</b> no indicado que ganhou.' : ''}</span>`;
+    const anunciadas = anunciadasDe(e);
+    if (e.modo === 'maioria') return `<span>Votação fechada. Em cada categoria venceu a opção mais votada (empate: todas valem). ${textoDosPontos(e)}</span>`;
+    return `<span>Votação fechada. ${anunciadas ? `${anunciadas}/${e.cats.length} categorias anunciadas.` : 'Os vencedores aparecem aqui conforme forem anunciados.'}${S.isAdmin ? ' Admin: toque em <b>Venceu</b> na opção que ganhou.' : ''}</span>`;
   }
-  // Uma categoria por vez: cabeçalho com o nome e a logo, 30 pontinhos para pular, capas grandes com
+  // Uma categoria por vez: cabeçalho com o nome e a logo, pontinhos para pular, imagens grandes com
   // setas dos lados (também setas do teclado e arrastar o dedo) e o valor dos pontos no rodapé.
   // Todas as categorias ficam montadas; só a atual aparece (assim trocar é instantâneo).
-  const CATEGORIAS_DE_PESSOAS = new Set(['Melhor Atuação', 'Criador de Conteúdo do Ano', 'Melhor Atleta de eSports', 'Melhor Time de eSports', 'Melhor Criação de Usuário', 'Melhor Adaptação']);
   function partesDoIndicado(nome) {
     const m = String(nome).match(/^(.*?)\s*\(([^)]*)\)\s*$/);
     return m ? [m[1], m[2]] : [String(nome), ''];
   }
-  function arteDoIndicado(cat, nome) {
+  function arteDoIndicado(e, cat, nome) {
     const [principal, extra] = partesDoIndicado(nome);
-    // na Atuação, a capa do jogo de cada ator
-    // na Atuação, a capa do jogo de cada ator (se não tiver foto própria); nas outras, a imagem do próprio indicado
-    const capa = capaTga(nome) || (cat.nome === 'Melhor Atuação' && extra ? capaTga(extra) : '');
-    if (capa) return `<img src="${capa}" alt="" loading="lazy" draggable="false">`;
+    // a imagem que o admin pôs na opção; na TGA, a capa do jogo (na Atuação, a do jogo de cada ator)
+    const img = e.imgs?.[nome];
+    const capa = img ? `/evento-img/${img}` : capaTga(nome) || (cat.nome === 'Melhor Atuação' && extra ? capaTga(extra) : '');
+    if (capa) return `<img src="${esc(capa)}" alt="" loading="lazy" draggable="false">`;
     const iniciais = principal.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
     return `<span class="bl-sem-capa"><b>${esc(iniciais || '?')}</b></span>`;
   }
   function bolaoVotarHtml(e) {
     const aberto = bolaoAberto();
+    const secreto = bolaoSecreto();
     const meus = e.votos[S.myPid] || {};
     const n = e.cats.length;
     if (BOL.cat === undefined) { const falta = e.cats.findIndex((_, i) => meus[i] === undefined); BOL.cat = aberto && falta >= 0 ? falta : 0; }
     BOL.cat = Math.min(Math.max(0, BOL.cat), n - 1);
     const pontos = e.cats.map((cat, i) => {
-      const cls = `${i === BOL.cat ? ' atual' : ''}${meus[i] !== undefined ? ' votei' : ''}${e.venc[i] !== undefined ? ' saiu' : ''}`;
+      const cls = `${i === BOL.cat ? ' atual' : ''}${meus[i] !== undefined ? ' votei' : ''}${temVencedor(e, i) ? ' saiu' : ''}`;
       return `<button type="button" class="bl-ponto${cls}" data-bolao-ir="${i}" style="--cat:${corDaCategoria(i)}" title="${esc(cat.nome)}" aria-label="${esc(cat.nome)}${meus[i] !== undefined ? ' (votou)' : ''}"${i === BOL.cat ? ' aria-current="true"' : ''}></button>`;
     }).join('');
     const slides = e.cats.map((cat, i) => {
       const meu = meus[i];
-      const venc = e.venc[i];
-      const tem = venc !== undefined;
+      const tem = temVencedor(e, i);
       const quemVotou = cat.op.map(() => []);
-      for (const [pid, v] of Object.entries(e.votos)) if (v[i] !== undefined && quemVotou[v[i]]) quemVotou[v[i]].push(pid);
+      if (!secreto) for (const [pid, v] of Object.entries(e.votos)) if (v[i] !== undefined && quemVotou[v[i]]) quemVotou[v[i]].push(pid);
       let selo = '';
-      if (tem && meu !== undefined) selo = meu === venc ? `<span class="bl-selo ok">✓ acertou (+${cat.pts})</span>` : '<span class="bl-selo nao">errou</span>';
+      if (tem && meu !== undefined) selo = venceu(e, i, meu) ? `<span class="bl-selo ok">✓ acertou (+${cat.pts})</span>` : '<span class="bl-selo nao">errou</span>';
       else if (aberto && meu === undefined) selo = '<span class="bl-selo falta">falta votar</span>';
       else if (meu !== undefined) selo = '<span class="bl-selo ok">✓ votou</span>';
       const cards = cat.op.map((nome, j) => {
         const quem = quemVotou[j];
         const [principal, extra] = partesDoIndicado(nome);
-        const cls = `${meu === j ? ' meu' : ''}${tem ? (venc === j ? ' venceu' : ' perdeu') : ''}`;
-        const coroa = S.isAdmin && !aberto
-          ? `<button type="button" class="bl-coroa${venc === j ? ' ativo' : ''}" data-bolao-venc="${i}:${venc === j ? 'x' : j}" title="${venc === j ? 'Desmarcar o vencedor' : `Marcar ${esc(nome)} como vencedor`}">${venc === j ? 'Desmarcar' : '👑 Venceu'}</button>`
+        const ganhou = venceu(e, i, j);
+        const cls = `${meu === j ? ' meu' : ''}${tem ? (ganhou ? ' venceu' : ' perdeu') : ''}`;
+        const coroa = S.isAdmin && !aberto && e.modo !== 'maioria'
+          ? `<button type="button" class="bl-coroa${ganhou ? ' ativo' : ''}" data-bolao-venc="${i}:${ganhou ? 'x' : j}" title="${ganhou ? 'Desmarcar o vencedor' : `Marcar ${esc(nome)} como vencedor`}">${ganhou ? 'Desmarcar' : '👑 Venceu'}</button>`
           : '';
         const nomes = quem.slice(0, 4).map((p) => `<span style="--c:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</span>`).join('') + (quem.length > 4 ? `<span class="mais">+${quem.length - 4}</span>` : '');
         return `<div class="bl-card${cls}">
           <button type="button" class="bl-escolher" data-bolao-voto="${i}:${j}" aria-pressed="${meu === j}" aria-label="${esc(nome)}${quem.length ? `, ${quem.length} ${quem.length === 1 ? 'voto' : 'votos'}` : ''}"${aberto ? '' : ' disabled'}>
-            <span class="bl-arte">${arteDoIndicado(cat, nome)}${quem.length ? `<span class="bl-n">${quem.length}</span>` : ''}${venc === j ? '<span class="bl-marca">🏆</span>' : meu === j ? '<span class="bl-marca">✓</span>' : ''}</span>
+            <span class="bl-arte">${arteDoIndicado(e, cat, nome)}${quem.length ? `<span class="bl-n">${quem.length}</span>` : ''}${ganhou ? '<span class="bl-marca">🏆</span>' : meu === j ? '<span class="bl-marca">✓</span>' : ''}</span>
             <span class="bl-nome">${esc(principal)}${extra ? `<small>${esc(extra)}</small>` : ''}</span></button>
           ${quem.length ? `<div class="bl-quem">${nomes}</div>` : ''}${coroa}</div>`;
       }).join('');
-      return `<section class="bl-slide${tem ? ' anunciada' : ''}${i === 0 ? ' principal' : ''}" data-cat="${i}" style="--cat:${corDaCategoria(i)};--n:${cat.op.length}"${i === BOL.cat ? '' : ' hidden'}>
+      return `<section class="bl-slide${tem ? ' anunciada' : ''}${cat.pts > 1 && e.cats.every((c, k) => k === i || c.pts < cat.pts) ? ' principal' : ''}" data-cat="${i}" style="--cat:${corDaCategoria(i)};--n:${cat.op.length}"${i === BOL.cat ? '' : ' hidden'}>
         <header class="bl-cab"><div class="bl-cab-txt"><small>Categoria ${i + 1} de ${n}</small><h3>${esc(cat.nome)}</h3></div><div class="bl-logo" aria-hidden="true">${LOGO_CT}</div></header>
         <div class="bl-palco"><button type="button" class="bl-seta" data-bolao-ir="${i - 1}" aria-label="Categoria anterior"${i ? '' : ' disabled'}>‹</button>
           <div class="bl-cards">${cards}</div>
@@ -2134,20 +2217,26 @@
     }, 650);
   }
   function bolaoPlacarHtml(e) {
+    if (bolaoSecreto()) {
+      const n = e.participantes || 0;
+      return `<p class="tm-aviso">Os votos são secretos até a votação fechar. ${n === 1 ? '1 pessoa já votou' : `${n} pessoas já votaram`}. O placar aparece quando fechar.</p>`;
+    }
     const rk = bolaoRanking(e);
-    const anunciadas = Object.keys(e.venc).length;
+    const anunciadas = anunciadasDe(e);
     if (!rk.length) return '<p class="tm-aviso">Ninguém votou ainda.</p>';
     const linhas = rk.map((x) => `<li class="${x.pid === S.myPid ? 'eu' : ''}">
       <span class="bl-pos">${anunciadas ? (MEDALHAS[x.pos - 1] || `${x.pos}º`) : ''}</span>
       <b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b>
       <span class="bl-acertos">${anunciadas ? `${x.ac}/${anunciadas} acertos` : `${x.n}/${e.cats.length} palpites`}</span>
       <span class="bl-total">${anunciadas ? `${x.pts} pts` : ''}</span></li>`).join('');
-    const camp = S.tga?.campeao;
-    const topo = camp ? `<div class="bl-campeao">👑 <span>Campeão: <b style="color:${esc(corNoBolao(camp))}">${esc(nomeNoBolao(camp))}</b><small>Ganhou para sempre a moldura, a borda e o título "Verdadeiro Gaymer: JOGOU TODOS!!!"</small></span></div>` : '';
+    const camp = campeaoDoEvento(e.id);
+    const titulo = [e.l1, e.l2].filter(Boolean).join(' ');
+    const topo = camp ? `<div class="bl-campeao">👑 <span>Campeão: <b style="color:${esc(corNoBolao(camp))}">${esc(nomeNoBolao(camp))}</b><small>Ganhou para sempre o kit ${esc(KITS[e.kit]?.nome || '')} (moldura, borda e o título "${esc(titulo)}")</small></span></div>` : '';
     const premiar = S.isAdmin && !bolaoAberto() && anunciadas
-      ? `<div class="bl-premiar"><button type="button" class="btn sm ${camp ? 'ghost' : 'primary'}" data-bolao-premiar>👑 ${camp ? 'Premiar de novo' : 'Premiar o 1º lugar'}</button><span class="muted small">${anunciadas < e.cats.length ? `Ainda faltam ${e.cats.length - anunciadas} categorias. Premie no fim.` : 'Todas as categorias marcadas.'}</span></div>`
+      ? `<div class="bl-premiar"><button type="button" class="btn sm ${camp ? 'ghost' : 'primary'}" data-bolao-premiar>👑 ${camp ? 'Premiar de novo' : 'Premiar o 1º lugar'}</button><span class="muted small">${anunciadas < e.cats.length && e.modo !== 'maioria' ? `Ainda faltam ${e.cats.length - anunciadas} categorias. Premie no fim.` : 'Todas as categorias têm vencedor.'}</span></div>`
       : '';
-    return `${topo}${premiar}${anunciadas ? '' : '<p class="tm-aviso">O placar começa quando o primeiro vencedor for marcado. Por enquanto, quem já votou:</p>'}<ol class="bl-placar">${linhas}</ol>`;
+    const espera = anunciadas ? '' : `<p class="tm-aviso">${e.modo === 'maioria' && !bolaoAberto() ? 'Ninguém votou nas categorias.' : 'O placar começa quando o primeiro vencedor for marcado. Por enquanto, quem já votou:'}</p>`;
+    return `${topo}${premiar}${espera}<ol class="bl-placar">${linhas}</ol>`;
   }
   async function votarNoBolao(i, j) {
     const e = BOL.estado;
@@ -2160,7 +2249,7 @@
     bolaoMudou();
     if (antes !== j) avancarDepoisDoVoto(i);
     try {
-      await api('bolao-voto', { cat: i, op: j });
+      await api('bolao-voto', { ev: BOL.id, cat: i, op: j });
     } catch (err) {
       const w = (e.votos[S.myPid] ||= {});
       if (antes === undefined) delete w[i];
@@ -2174,12 +2263,13 @@
   function premiarCampeao() {
     const e = BOL.estado;
     if (!e) return;
+    const ev = BOL.id;
     const rk = bolaoRanking(e);
     if (!rk.length || !rk[0].pts) return toast('Ninguém fez ponto ainda.');
     const topo = rk.filter((x) => x.pos === 1);
-    const anunciadas = Object.keys(e.venc).length;
-    const falta = anunciadas < e.cats.length ? `<p>Atenção: ainda faltam <b>${e.cats.length - anunciadas}</b> categorias sem vencedor marcado.</p>` : '';
-    const premio = '<p>O prêmio é para sempre: moldura na foto, borda no miniperfil e o título "Verdadeiro Gaymer: JOGOU TODOS!!!". A pessoa pode esconder cada um nas Configurações → Visual do perfil.</p>';
+    const anunciadas = anunciadasDe(e);
+    const falta = anunciadas < e.cats.length && e.modo !== 'maioria' ? `<p>Atenção: ainda faltam <b>${e.cats.length - anunciadas}</b> categorias sem vencedor marcado.</p>` : '';
+    const premio = `<p>O prêmio é para sempre: o kit <b>${esc(KITS[e.kit]?.nome || '')}</b> (moldura na foto e borda no miniperfil) e o título "${esc([e.l1, e.l2].filter(Boolean).join(' '))}". A pessoa escolhe o que aparece em Configurações → Visual do perfil.</p>`;
     fecharBolao(); // a confirmação aparece por baixo da janela do bolão
     if (topo.length === 1) {
       const x = topo[0];
@@ -2187,7 +2277,7 @@
         titulo: 'Premiar o campeão?',
         ok: 'Premiar',
         corpo: `<p><b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b> está em 1º lugar, com <b>${x.pts} pontos</b> (${x.ac} acertos).</p>${premio}${falta}`,
-        aoConfirmar: () => api('bolao-premiar', { pid: x.pid }),
+        aoConfirmar: () => api('bolao-premiar', { ev, pid: x.pid }),
       });
     }
     abrirModal({
@@ -2195,34 +2285,37 @@
       ok: 'Premiar',
       corpo: `<p>${topo.length} pessoas empataram com <b>${topo[0].pts} pontos</b> e <b>${topo[0].ac} acertos</b>. O prêmio é só para uma: escolha quem ganha.</p>
         <div class="bl-empate">${topo.map((x, i) => `<label class="check"><input type="radio" name="campeao" value="${esc(x.pid)}"${i ? '' : ' checked'}> <b style="color:${esc(corNoBolao(x.pid))}">${esc(nomeNoBolao(x.pid))}</b></label>`).join('')}</div>${premio}${falta}`,
-      aoConfirmar: (fd) => api('bolao-premiar', { pid: String(fd.get('campeao') || '') }),
+      aoConfirmar: (fd) => api('bolao-premiar', { ev, pid: String(fd.get('campeao') || '') }),
     });
   }
   async function marcarVencedor(alvo) {
     const [i, j] = alvo.split(':');
     try {
-      await api('bolao-vencedor', { cat: Number(i), op: j === 'x' ? null : Number(j) });
+      await api('bolao-vencedor', { ev: BOL.id, cat: Number(i), op: j === 'x' ? null : Number(j) });
     } catch (err) { toast(err.message); }
   }
   async function mudarPrazoDoBolao(min) {
+    const ev = BOL.id;
+    const maioria = BOL.estado?.modo === 'maioria';
     if (min === 0) {
       fecharBolao(); // a confirmação aparece por baixo da janela do bolão
       return abrirModal({
         titulo: 'Fechar a votação agora?',
         ok: 'Fechar',
         perigo: true,
-        corpo: '<p>Ninguém mais vai poder votar nem trocar o voto. Depois disso você já pode marcar os vencedores.</p>',
-        aoConfirmar: () => api('bolao-prazo', { min: 0 }),
+        corpo: `<p>Ninguém mais vai poder votar nem trocar o voto. ${maioria ? 'O resultado (a opção mais votada de cada categoria) sai na hora.' : 'Depois disso você já pode marcar os vencedores.'}</p>`,
+        aoConfirmar: () => api('bolao-prazo', { ev, min: 0 }),
       });
     }
     try {
-      const r = await api('bolao-prazo', { min });
-      toast(min === 0 ? 'Votação fechada.' : r.fecha >= 8e15 ? 'Votação reaberta, sem horário: fica aberta até um admin fechar.' : `Votação reaberta até as ${horaCurta(r.fecha)}.`);
+      const r = await api('bolao-prazo', { ev, min });
+      toast(r.fecha >= 8e15 ? 'Votação reaberta, sem horário: fica aberta até um admin fechar.' : `Votação reaberta até ${horaDoPrazo(r.fecha)}.`);
     } catch (err) { toast(err.message); }
   }
+  const doEventoAberto = (m) => !!BOL.estado && (m.ev || EV_TGA) === BOL.id;
   function onBolaoVoto(m) {
+    if (!doEventoAberto(m)) return;
     const e = BOL.estado;
-    if (!e) return;
     const v = (e.votos[m.pid] ||= {});
     if (m.op === null) delete v[m.cat];
     else v[m.cat] = m.op;
@@ -2230,52 +2323,95 @@
     e.nomes[m.pid] = { nome: m.nome, cor: m.cor };
     bolaoMudou();
   }
+  function onBolaoParticipantes(m) {
+    if (!doEventoAberto(m)) return;
+    BOL.estado.participantes = m.n;
+    bolaoMudou();
+  }
   function onBolaoVencedor(m) {
+    if (!doEventoAberto(m)) return;
     const e = BOL.estado;
-    if (!e) return;
     if (m.op === null) delete e.venc[m.cat];
     else e.venc[m.cat] = m.op;
     bolaoMudou();
   }
   function onBolaoPrazo(m) {
+    if (!doEventoAberto(m)) return;
     const e = BOL.estado;
-    if (!e) return;
     BOL.dif = m.agora - Date.now();
     e.fecha = m.fecha;
     BOL.estavaAberto = bolaoAberto();
+    if (e.modo === 'maioria') carregarBolao(); // fechou: os votos aparecem; abriu: voltam a ser secretos
     bolaoMudou();
   }
-  // a mensagem que aparece no canal quando um admin marca um vencedor
+  // um admin mudou o evento no painel: busca de novo
+  function onBolaoMudou(m) {
+    if (m.ev === BOL.id) carregarBolao();
+  }
+  // as mensagens do bolão no canal: vencedor de uma categoria, resultado (modo maioria) e campeão
   function bolaoMsgHtml(m, cls, attrs, acoes, d) {
     const b = m.bolao;
+    const hora = `<span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span>`;
     if (b.campeao) {
-      return `<div class="msg boas-vindas jogo-mes bolao-msg bolao-campeao${cls}" ${attrs}><img class="bm-moldura" src="/premios/tga-moldura.webp" alt="" aria-hidden="true">
-        <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">Campeão do bolão da The Game Awards 2026 · ${b.pts} pontos (${b.ac} de ${b.de} categorias)</small>
+      const kit = KITS[b.kit || 'tga'];
+      const titulo = b.titulo ? [b.l1, b.l2].filter(Boolean).join(' ') : 'Verdadeiro Gaymer: JOGOU TODOS!!!';
+      return `<div class="msg boas-vindas jogo-mes bolao-msg bolao-campeao${cls}" ${attrs}>${kit ? `<img class="bm-moldura" src="${esc(kit.estatica)}" alt="" aria-hidden="true">` : ''}
+        <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">Campeão: ${esc(b.titulo || 'bolão da The Game Awards 2026')} · ${b.pts} pontos (${b.ac} de ${b.de} categorias)</small>
           <span class="jm-jogo" style="color:${esc(corNoBolao(b.campeao))}">👑 ${esc(nomeNoBolao(b.campeao))}</span></div>
-          <div class="bm-quem">Ganhou para sempre a moldura, a borda e o título <b>Verdadeiro Gaymer: JOGOU TODOS!!!</b>${b.campeao === S.myPid ? ' 🎉 Dá para escolher o que aparece em Configurações → Visual do perfil.' : ''}</div>
-          <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+          <div class="bm-quem">Ganhou para sempre ${kit ? `o kit ${esc(kit.nome)}: moldura, borda e ` : ''}o título <b>${esc(titulo)}</b>${b.campeao === S.myPid ? ' 🎉 Dá para escolher o que aparece em Configurações → Visual do perfil.' : ''}</div>
+          ${hora}</div>${acoes}</div>`;
+    }
+    if (b.resultado) {
+      const linhas = b.resultado.slice(0, 8).map((x) => `<span><small>${esc(x.nome)}</small> ${esc(x.venc.join(' / ') || 'ninguém votou')}</span>`).join('');
+      const podio = (b.podio || []).map((x, i) => `${MEDALHAS[i]} <b style="color:${esc(corP(x.pid))}">${esc(nomeP(x.pid))}</b> (${x.pts} pts)`).join(' · ');
+      return `<div class="msg boas-vindas jogo-mes bolao-msg bolao-resultado${cls}" ${attrs}><span class="bm-trofeu" aria-hidden="true">📊</span>
+        <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">Resultado · ${esc(b.titulo || '')}</small>
+          <span class="jm-jogo">A votação fechou!</span></div>
+          <div class="bm-lista">${linhas}${b.resultado.length > 8 ? `<span class="muted">e mais ${b.resultado.length - 8} categorias no bolão</span>` : ''}</div>
+          ${podio ? `<div class="bm-quem">${podio}</div>` : ''}${hora}</div>${acoes}</div>`;
     }
     const quem = (b.acertaram || []).map((p) => `<b style="color:${esc(corNoBolao(p))}">${esc(nomeNoBolao(p))}</b>`).join(', ');
     const eu = (b.acertaram || []).includes(S.myPid);
-    const capa = capaTga(b.vencedor || '');
-    return `<div class="msg boas-vindas jogo-mes bolao-msg${cls}" ${attrs}>${capa ? `<img class="bm-capa" src="${capa}" alt="" loading="lazy">` : '<span class="bm-trofeu" aria-hidden="true">🏆</span>'}
+    const capa = b.img ? `/evento-img/${b.img}` : (b.ev || EV_TGA) === BOL.id ? capaTga(b.vencedor || '') : '';
+    return `<div class="msg boas-vindas jogo-mes bolao-msg${cls}" ${attrs}>${capa ? `<img class="bm-capa" src="${esc(capa)}" alt="" loading="lazy">` : '<span class="bm-trofeu" aria-hidden="true">🏆</span>'}
       <div class="bv-texto"><div class="bv-frase"><small class="bm-cat">${esc(b.nome || '')} · ${b.pts === 1 ? '1 ponto' : `${b.pts} pontos`}${b.troca ? ' · corrigido' : ''}</small>
         <span class="jm-jogo">${esc(b.vencedor || '')}</span></div>
         <div class="bm-quem">${quem ? `Acertaram: ${quem}${eu ? ' 🎉' : ''}` : 'Ninguém acertou essa.'}</div>
-        <span class="m-time" title="${esc(d.toLocaleString('pt-BR'))}">${quando(d)}</span></div>${acoes}</div>`;
+        ${hora}</div>${acoes}</div>`;
   }
   $('#bolaoBtn').addEventListener('click', () => abrirBolao());
+  // "Meus prêmios" (Configurações → Visual): vale na hora, para todo mundo
   document.addEventListener('change', async (e) => {
-    const c = e.target.closest?.('[data-tga-mostrar]');
+    const c = e.target.closest?.('[data-premio-usar]');
     if (!c) return;
-    c.disabled = true;
+    const tipo = c.dataset.premioUsar;
+    const grupo = [...document.querySelectorAll(`[data-premio-usar="${tipo}"]`)];
+    grupo.forEach((x) => { x.disabled = true; });
     try {
-      const r = await api('bolao-premio-mostrar', { [c.dataset.tgaMostrar]: c.checked });
-      if (S.tga) S.tga.mostrar = r.mostrar;
-      c.dispatchEvent(new Event('input', { bubbles: true })); // a prévia do cartão nas Configurações
-    } catch (err) { c.checked = !c.checked; toast(err.message); }
-    c.disabled = false;
+      const r = await api('premio-usar', { [tipo]: c.value || null });
+      if (S.premios) (S.premios.usando ||= {})[S.myPid] = r.usando;
+    } catch (err) {
+      toast(err.message);
+      const atual = S.premios?.usando?.[S.myPid]?.[tipo] || '';
+      grupo.forEach((x) => { x.checked = x.value === atual; });
+    }
+    grupo.forEach((x) => { x.disabled = false; });
+    c.dispatchEvent(new Event('input', { bubbles: true })); // a prévia do cartão nas Configurações
   });
+  // o bloco "Meus prêmios" das Configurações (só para quem já ganhou algum evento)
+  function meusPremiosHtml() {
+    const meus = premiosDe(S.myPid);
+    if (!meus.length) return '';
+    const us = S.premios?.usando?.[S.myPid] || {};
+    const grupo = (tipo, rotulo, nomeDe) => `<div class="vp-grupo"><span class="vp-rotulo">${rotulo}</span>
+      <label class="check"><input type="radio" name="premio-${tipo}" value="" data-premio-usar="${tipo}"${us[tipo] && meus.some((x) => x.ev === us[tipo]) ? '' : ' checked'}> Nenhum</label>
+      ${meus.map((x) => `<label class="check"><input type="radio" name="premio-${tipo}" value="${esc(x.ev)}" data-premio-usar="${tipo}"${us[tipo] === x.ev ? ' checked' : ''}> <span>${nomeDe(x)}<small class="muted">${esc(x.titulo)}</small></span></label>`).join('')}</div>`;
+    return `<div class="vis-bloco vis-premios"><b>👑 Meus prêmios</b>
+      <p class="cfg-dica">São seus para sempre. Escolha o que aparece no seu miniperfil (todo mundo vê na hora). Ligado, fica no lugar da moldura e da borda que você escolher${campeaoDoTermo(S.myPid) ? ' e do prêmio do Termo' : ''}.</p>
+      ${grupo('moldura', 'Moldura na foto', (x) => `Kit ${esc(KITS[x.kit].nome)}`)}
+      ${grupo('borda', 'Borda do miniperfil', (x) => `Kit ${esc(KITS[x.kit].nome)}`)}
+      ${grupo('titulo', 'Título', (x) => `"${esc([x.l1, x.l2].filter(Boolean).join(' '))}"`)}</div>`;
+  }
 
   // ----- Prévia de links: título, descrição e imagem do primeiro link (o servidor busca) -----
   const PV = { cache: new Map(), timer: null, semImagem: new Set() };
@@ -2915,7 +3051,7 @@
     $('#roletaBtn').hidden = !chan(S.view)?.roleta;
     $('#x1Btn').hidden = !chan(S.view)?.x1;
     $('#termoBtn').hidden = !chan(S.view)?.termo;
-    $('#bolaoBtn').hidden = !chan(S.view)?.bolao;
+    $('#bolaoBtn').hidden = !eventoDoCanal(chan(S.view));
     atualizarBarraDoBolao();
     $('#enqueteBtn').hidden = !!chan(S.view)?.dm;
     atualizarBotaoFixadas();
@@ -3074,7 +3210,7 @@
     }
     const pidCartao = MM.pid || u?.pid || '';
     const estCartao = (pidCartao && S.perfis?.[pidCartao]?.estilo) || null;
-    el.innerHTML = `${camadaDoFundo(pidCartao, estCartao)}${cartaoHtml({ pid: pidCartao, nome, cor, estilo: estCartao, online: !!u, sub: status })}${corpo}${premioTga(pidCartao, 'borda') ? bordaTgaHtml() : ''}`;
+    el.innerHTML = `${camadaDoFundo(pidCartao, estCartao)}${cartaoHtml({ pid: pidCartao, nome, cor, estilo: estCartao, online: !!u, sub: status })}${corpo}${bordaDoKitHtml(pidCartao)}`;
     const tema = temaDoCartao(estCartao);
     el.classList.toggle('pc-tema', !!tema.cls);
     el.classList.toggle('pc-claro', tema.cls.includes('pc-claro'));
@@ -9112,7 +9248,7 @@
     return `<div class="pc${previa ? ' pc-previa' : ''}">
       <div class="pc-faixa" style="${fundoFaixa}">${faixa}</div>
       <div class="pc-av${temMolduraNoCartao(pid, e) ? ' pc-com-moldura' : ''}">${avatar({ pid, name: nome, color: cor }, `pc-avatar${online ? ' dotted' : ''}`, { estilo: e, animar: true })}${molduraDoCartao(pid, e)}</div>
-      <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}${premioTga(pid, 'titulo') ? tituloTgaHtml() : ''}${previa ? '' : premiosDoTermoHtml(pid)}</div>
+      <div class="pc-corpo"><div class="pc-nome ellipsis">${nomeHtml(pid, nome, cor, '', { estilo: e })}</div>${sub ? `<div class="pc-sub ellipsis">${sub}</div>` : ''}${tituloDoKitHtml(pid)}${previa ? '' : premiosDoTermoHtml(pid)}</div>
     </div>`;
   }
 
@@ -9250,9 +9386,7 @@
           ${e.fd ? `<input type="hidden" name="estFdAjuste" value="${esc(JSON.stringify(ajusteValido(at.fdAjuste)))}">${controlesDoAjuste(at.fdAjuste)}` : ''}</div>
         <div class="vis-bloco"><b>Cores do cartão</b><label class="av-op"><input type="checkbox" name="estCartaoLigar"${at.cartao ? ' checked' : ''}> Usar cores próprias (degradê de cima para baixo)</label>
           <div class="vis-cores" id="visCartao"><label><input type="color" name="estCartao1" value="${esc(at.cartao?.[0] || '#3b2a6b')}"> Em cima</label><label><input type="color" name="estCartao2" value="${esc(at.cartao?.[1] || '#16324f')}"> Embaixo</label></div></div>
-        ${S.tga?.campeao === S.myPid ? `<div class="vis-bloco vis-tga"><b>👑 Prêmio de campeão do bolão da TGA 2026</b>
-          <p class="cfg-dica">É seu para sempre. Escolha o que aparece no seu miniperfil (todo mundo vê na hora). Ligado, ele fica no lugar da moldura e da borda que você escolher${campeaoDoTermo(S.myPid) ? ' e do prêmio do Termo' : ''}.</p>
-          ${[['moldura', 'Moldura de campeão na foto'], ['borda', 'Borda de campeão no miniperfil'], ['titulo', 'Título "Verdadeiro Gaymer: JOGOU TODOS!!!"']].map(([k, t]) => `<label class="check"><input type="checkbox" data-tga-mostrar="${k}"${S.tga.mostrar?.[k] !== false ? ' checked' : ''}> ${t}</label>`).join('')}</div>` : ''}
+        ${meusPremiosHtml()}
         <div class="vis-bloco"><b>Moldura do avatar</b>${campeaoDoTermo(S.myPid) ? '<p class="cfg-dica">🏆 Você é o campeão do Termo do mês passado: até o fim deste mês, seu miniperfil usa a moldura e a borda exclusivas do campeão. A moldura que você escolher aqui volta depois.</p>' : ''}<div class="vis-grade vis-molduras">${radio('estMoldura', '', !at.moldura, '<span class="vis-sem">Nenhuma</span>', 'Sem moldura')}${Object.entries(MOLDURAS).map(([id, m]) => radio('estMoldura', id, at.moldura === id, `<span class="vis-mold"><i></i>${molduraHtml(id, 'vis-mold-img')}</span><small>${esc(m.nome)}</small>`, m.nome)).join('')}</div></div>
         <button type="button" class="btn sm ghost" id="visPadrao">Voltar o nome ao padrão</button>
         <input type="file" id="visArquivo" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -9278,7 +9412,7 @@
       caixa.className = tema.cls;
       bordaDoCartao(caixa, S.myPid);
       caixa.style.background = fundoDoCartao(S.myPid, est);
-      caixa.innerHTML = (premioTga(S.myPid, 'borda') ? bordaTgaHtml() : '') + camadaDoFundo(S.myPid, est) + cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
+      caixa.innerHTML = bordaDoKitHtml(S.myPid) + camadaDoFundo(S.myPid, est) + cartaoHtml({ pid: S.myPid, nome: String(fd.get('nome') || S.myName), cor: String(fd.get('cor') || S.myColor), estilo: est, online: true, sub: esc(sub), previa: true });
       caixa.classList.toggle('aj-arrastavel', !!est.fd);
       if (est.fd) { caixa.tabIndex = 0; caixa.setAttribute('aria-label', 'Prévia do cartão. Arraste ou use as setas para mudar a parte do fundo que aparece.'); } else { caixa.removeAttribute('tabindex'); caixa.removeAttribute('aria-label'); }
       $('#visMsg').innerHTML = `${avatar({ pid: S.myPid, name: S.myName, color: S.myColor }, '', { estilo: est })}<div><div>${nomeHtml(S.myPid, String(fd.get('nome') || S.myName), String(fd.get('cor') || S.myColor), 'm-name', { estilo: est })} <span class="m-time">agora</span></div><div>Será que alguém lê isso?</div></div>`;
@@ -9778,6 +9912,7 @@
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
+      { t: 'Eventos: os admins criam bolões com prêmio pelo painel, cada um com o seu canal. Quem mais acertar ganha para sempre um kit com moldura, borda e título. Quem já ganhou escolhe o que usa em Configurações → Visual do perfil → Meus prêmios.' },
       { t: 'Visual do perfil: fontes novas Grafite, Rabiscada, Esportiva, Cyber, Recorte, Spray e PC antigo, e 8 efeitos novos de nome (Etiqueta, Vazado, Sombra longa, Cromado, Glitch, Holográfico, Fogo e Onda).' },
       { t: 'Termo: no canal #termo, uma palavra de 5 letras por dia, igual para todo mundo, com 6 tentativas. Tem ranking do dia e do mês, e os 3 primeiros do mês ganham medalha (🥇🥈🥉) no nome durante o mês seguinte.' },
       { t: 'Mudar a voz: dentro da sala, no botão "Voz" da barra de baixo, escolha entre 39 vozes prontas (robô, monstro, esquilo, voz feminina e masculina, rádio, caverna, coral, autotune e muito mais) ou monte a sua no modo livre. Quem está na sala ouve a voz com o efeito. Dá para se ouvir antes com "Ouvir minha voz".' },
@@ -10165,7 +10300,7 @@
   function onSettings(m) {
     S.serverName = m.serverName;
     S.termo = m.termo || null;
-    S.tga = m.tga || null;
+    S.premios = m.premios || null;
     S.locked = !!m.locked;
     renderBolao();
     aplicarFesta(m.festa, true);
@@ -10810,7 +10945,7 @@
   });
 
   // ================= Painel de admin =================
-  const P = { aberto: false, aba: 'pessoas', dados: null, foco: null, form: null, timer: null, conexoes: null, filtroCon: '', conversas: null, dmAberta: null };
+  const P = { aberto: false, aba: 'pessoas', dados: null, foco: null, form: null, timer: null, conexoes: null, filtroCon: '', conversas: null, dmAberta: null, eventos: null };
 
   function abrirPainelAdmin(aba = 'pessoas', foco = null) {
     if (!S.isAdmin) return;
@@ -10850,6 +10985,7 @@
       ['nomes', 'Nomes', ''],
       ['conexoes', 'Conexões', ''],
       ['conversas', 'Conversas', ''],
+      ['eventos', 'Eventos', ''],
       ['problemas', 'Problemas', d?.problemasNovos ? d.problemasNovos : ''],
       ['banidos', 'Banidos', d ? d.bans.length : ''],
       ['servidor', 'Servidor', ''],
@@ -10857,7 +10993,7 @@
       ['comandos', 'Comandos', ''],
     ];
     let corpo = '<div class="ap-empty">Carregando…</div>';
-    if (d) corpo = { pessoas: abaPessoas, nomes: abaNomes, conexoes: abaConexoes, conversas: abaConversas, problemas: abaProblemas, banidos: abaBanidos, servidor: abaServidor, datas: abaDatas, comandos: abaComandos }[P.aba](d);
+    if (d) corpo = { pessoas: abaPessoas, nomes: abaNomes, conexoes: abaConexoes, conversas: abaConversas, eventos: abaEventos, problemas: abaProblemas, banidos: abaBanidos, servidor: abaServidor, datas: abaDatas, comandos: abaComandos }[P.aba](d);
     // preserva o que estava sendo digitado
     const digitando = {};
     $('#adminPanel').querySelectorAll('input[id], select[id]').forEach((el) => { digitando[el.id] = el.value; });
@@ -11174,6 +11310,162 @@
       <span class="adm-dm-par"><span style="color:${esc(x.corA)}">${esc(x.nomeA)}</span> <span class="muted">e</span> <span style="color:${esc(x.corB)}">${esc(x.nomeB)}</span></span>
       <span class="muted small">${x.ultima ? esc(quandoCurto(x.ultima)) : ''}</span></button>`).join('');
   }
+  // ----- Eventos (bolões com prêmio): a lista no painel e a janela de criar e editar -----
+  async function carregarEventos() {
+    try { P.eventos = await adm('eventos-listar'); renderPainel(); } catch (e) { toast(e.message); }
+  }
+  const dataHora = (t) => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  function abaEventos() {
+    const r = P.eventos;
+    if (!r) return '<div class="ap-empty">Carregando…</div>';
+    const kitNome = (id) => r.kits.find((k) => k.id === id)?.nome || id;
+    const linhas = r.eventos.slice().reverse().map((ev) => {
+      let estado;
+      if (ev.campeao) estado = `<span class="ap-tag gold">campeão: ${esc(ev.campeao.nome)}</span>`;
+      else if (ev.aberto) estado = `<span class="ap-tag verde">votação aberta${ev.fecha < 8e15 ? ` até ${esc(dataHora(ev.fecha))}` : ''}</span>`;
+      else if (ev.vencidas) estado = `<span class="ap-tag">resultado: ${ev.vencidas}/${ev.cats.length} categorias</span>`;
+      else estado = '<span class="ap-tag orange">fechado, sem resultado</span>';
+      const info = [ev.canal ? `#${esc(ev.canal.nome)}` : 'canal apagado', `${ev.cats.length} ${ev.cats.length === 1 ? 'categoria' : 'categorias'}`,
+        `${ev.votantes} ${ev.votantes === 1 ? 'pessoa votou' : 'pessoas votaram'}`, ev.modo === 'maioria' ? 'vence o mais votado' : 'admin marca o vencedor', `kit ${esc(kitNome(ev.kit))}`];
+      return `<div class="ap-evento" data-ev="${esc(ev.id)}">
+        <div class="ape-main"><div class="ap-name">${esc(ev.titulo)} ${estado}</div><div class="muted small">${info.join(' · ')}</div></div>
+        <div class="ape-acoes">${ev.canal ? '<button class="btn sm ghost" data-act="evento-ir">Abrir canal</button>' : ''}
+          <button class="btn sm" data-act="evento-editar">Editar</button>
+          ${ev.campeao ? '' : '<button class="btn sm ghost" data-act="evento-apagar">Apagar</button>'}</div></div>`;
+    }).join('');
+    return `<p class="ap-hint">Bolões com prêmio. Cada evento ganha um canal: cada um vota numa opção por categoria até o prazo, e quem mais acertar ganha, para sempre, o kit escolhido (moldura na foto, borda no miniperfil e o título que você escrever). Você premia o 1º lugar pelo placar do bolão.</p>
+      <div class="ap-row"><button class="btn sm primary" data-act="evento-novo">Novo evento</button></div>
+      ${linhas || '<div class="ap-empty">Nenhum evento ainda.</div>'}`;
+  }
+  // a janela de criar/editar fica fora do painel (o painel se redesenha sozinho quando alguém entra)
+  const EVF = { ev: null, imgs: {}, travado: false };
+  const paraCampoDeData = (t) => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60e3); return d.toISOString().slice(0, 16); };
+  function categoriaDoEditorHtml(c = { nome: '', pts: 1, op: [] }) {
+    const t = EVF.travado;
+    return `<div class="evf-cat">
+      <div class="evf-linha"><input type="text" class="evf-cat-nome" maxlength="60" placeholder="Nome da categoria (ex.: Melhor meme)" value="${esc(c.nome)}"${t ? ' readonly' : ''}>
+        <label class="evf-pts" title="Quanto vale acertar">vale <input type="number" class="evf-cat-pts" min="1" max="10" value="${c.pts}"> pts</label>
+        ${t ? '' : '<button type="button" class="icon-btn" data-evf-tirar title="Tirar a categoria" aria-label="Tirar a categoria">' + icon('trash') + '</button>'}</div>
+      <textarea class="evf-cat-ops" rows="3" placeholder="Opções, uma por linha (de 2 a 16)"${t ? ' readonly' : ''}>${esc(c.op.join('\n'))}</textarea>
+      <div class="evf-imgs"></div></div>`;
+  }
+  // as opções da categoria viram botões de imagem (opcional): sem imagem, aparecem as iniciais no bolão
+  function pintarImagensDaCategoria(bloco) {
+    const ops = [...new Set(bloco.querySelector('.evf-cat-ops').value.split('\n').map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean))];
+    bloco.querySelector('.evf-imgs').innerHTML = ops.length ? `<span class="muted small">Imagens (opcional):</span>${ops.map((o) => {
+      const id = EVF.imgs[o];
+      return `<span class="evf-img${id ? ' tem' : ''}"><button type="button" data-evf-img="${esc(o)}" title="${id ? 'Trocar a imagem' : 'Escolher uma imagem'} de ${esc(o)}">${id ? `<img src="/evento-img/${esc(id)}" alt="">` : '📷'}<span>${esc(o)}</span></button>${id ? `<button type="button" class="evf-img-x" data-evf-img-tirar="${esc(o)}" title="Tirar a imagem" aria-label="Tirar a imagem de ${esc(o)}">×</button>` : ''}</span>`;
+    }).join('')}` : '';
+  }
+  function previaDoTituloNoEditor() {
+    const caixa = document.getElementById('evfPrevia');
+    if (!caixa) return;
+    const kit = KITS[document.getElementById('evfKit')?.value];
+    const l1 = (document.getElementById('evfL1')?.value || '').trim();
+    const l2 = (document.getElementById('evfL2')?.value || '').trim() || 'Título do campeão';
+    caixa.innerHTML = kit ? kit.titulo({ titulo: document.getElementById('evfTitulo')?.value || '', l1, l2 }) : '';
+  }
+  function abrirEditorDeEvento(ev) {
+    const r = P.eventos;
+    EVF.ev = ev;
+    EVF.imgs = { ...(ev?.imgs || {}) };
+    EVF.travado = !!ev && ev.votantes > 0;
+    const t = EVF.travado;
+    const fecha = ev ? (ev.programado || ev.fecha) : Date.now() + 7 * 86400e3;
+    const kits = r.kits.filter((k) => KITS[k.id]);
+    abrirModal({
+      titulo: ev ? 'Editar evento' : 'Novo evento',
+      ok: ev ? 'Salvar' : 'Criar evento',
+      corpo: `<div class="evf">
+        <label class="evf-campo"><span>Nome do evento</span><input type="text" id="evfTitulo" maxlength="60" placeholder="Ex.: Caras e Telas Awards 2026" value="${esc(ev?.titulo || '')}"></label>
+        ${ev ? '' : '<label class="evf-campo"><span>Nome do canal</span><input type="text" id="evfCanal" maxlength="24" placeholder="Igual ao nome do evento, se ficar vazio"></label>'}
+        <label class="evf-campo"><span>A votação fecha em</span><input type="datetime-local" id="evfFecha" value="${paraCampoDeData(Math.min(fecha, 8e15))}"></label>
+        <div class="evf-campo"><span>Quem decide o vencedor de cada categoria</span>
+          <label class="check"><input type="radio" name="evfModo" value="admin"${ev?.modo !== 'maioria' ? ' checked' : ''}${t ? ' disabled' : ''}> Um admin marca, depois do prazo (os votos ficam abertos)</label>
+          <label class="check"><input type="radio" name="evfModo" value="maioria"${ev?.modo === 'maioria' ? ' checked' : ''}${t ? ' disabled' : ''}> A opção mais votada (os votos ficam secretos até fechar)</label></div>
+        <label class="evf-campo"><span>Texto do começo do canal (opcional)</span><textarea id="evfDesc" maxlength="400" rows="2" placeholder="Se ficar vazio, entra uma explicação padrão.">${esc(ev?.descricao || '')}</textarea></label>
+        <div class="evf-campo"><span>Prêmio do 1º lugar</span>
+          <select id="evfKit">${kits.map((k) => `<option value="${esc(k.id)}"${ev?.kit === k.id ? ' selected' : ''}>Kit ${esc(k.nome)}</option>`).join('')}</select>
+          <div class="evf-linha evf-titulo"><input type="text" id="evfL1" maxlength="24" placeholder="Linha de cima (pequena, opcional)" value="${esc(ev?.l1 || '')}">
+            <input type="text" id="evfL2" maxlength="24" placeholder="Linha de baixo (grande)" value="${esc(ev?.l2 || '')}"></div>
+          <div class="evf-previa" id="evfPrevia"></div></div>
+        <div class="evf-campo"><span>Categorias${t ? ' <small class="muted">(já tem voto: só os pontos e as imagens mudam)</small>' : ''}</span>
+          <div id="evfCats">${(ev?.cats?.length ? ev.cats : [undefined]).map((c) => categoriaDoEditorHtml(c)).join('')}</div>
+          ${t ? '' : '<button type="button" class="btn sm" data-evf-mais>+ Categoria</button>'}</div>
+        <input type="file" id="evfArquivo" accept="image/png,image/jpeg,image/webp" hidden></div>`,
+      aoConfirmar: () => salvarEvento(),
+    });
+    $('#modal').classList.add('cfg-modal');
+    $('#modal').onclick = null; // um clique fora não perde o que foi digitado
+    const raiz = $('#modalBody .evf');
+    raiz.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); }); // Enter não cria o evento pela metade
+    raiz.querySelectorAll('.evf-cat').forEach(pintarImagensDaCategoria);
+    previaDoTituloNoEditor();
+    let imgDe = null;
+    raiz.addEventListener('input', (e) => {
+      if (e.target.matches('.evf-cat-ops')) pintarImagensDaCategoria(e.target.closest('.evf-cat'));
+      if (e.target.matches('#evfL1, #evfL2, #evfTitulo')) previaDoTituloNoEditor();
+    });
+    raiz.addEventListener('change', (e) => { if (e.target.id === 'evfKit') previaDoTituloNoEditor(); });
+    raiz.addEventListener('click', (e) => {
+      if (e.target.closest('[data-evf-mais]')) {
+        $('#evfCats').insertAdjacentHTML('beforeend', categoriaDoEditorHtml());
+        $('#evfCats').lastElementChild.querySelector('.evf-cat-nome').focus();
+        return;
+      }
+      const tirar = e.target.closest('[data-evf-tirar]');
+      if (tirar) {
+        if ($('#evfCats').children.length > 1) tirar.closest('.evf-cat').remove();
+        else toast('O evento precisa de pelo menos uma categoria.');
+        return;
+      }
+      const x = e.target.closest('[data-evf-img-tirar]');
+      if (x) {
+        delete EVF.imgs[x.dataset.evfImgTirar];
+        raiz.querySelectorAll('.evf-cat').forEach(pintarImagensDaCategoria);
+        return;
+      }
+      const b = e.target.closest('[data-evf-img]');
+      if (b) { imgDe = b.dataset.evfImg; $('#evfArquivo').value = ''; $('#evfArquivo').click(); }
+    });
+    $('#evfArquivo').addEventListener('change', async (e) => {
+      const arq = e.target.files?.[0];
+      if (!arq || !imgDe) return;
+      const nome = imgDe;
+      try {
+        toast('Enviando a imagem…', 2000);
+        const dados = await imagemRecortada(arq, 240, 320, 0.85);
+        const r2 = await api('evento-img', { dados });
+        EVF.imgs[nome] = r2.id;
+        raiz.querySelectorAll('.evf-cat').forEach(pintarImagensDaCategoria);
+      } catch (err) { toast(err.message); }
+    });
+  }
+  async function salvarEvento() {
+    const v = (id) => (document.getElementById(id)?.value || '').trim();
+    const quando = new Date(v('evfFecha')).getTime();
+    if (!Number.isFinite(quando)) throw new Error('Escolha o dia e a hora em que a votação fecha.');
+    const cats = [...document.querySelectorAll('#evfCats .evf-cat')].map((b) => ({
+      nome: b.querySelector('.evf-cat-nome').value.trim(),
+      pts: Number(b.querySelector('.evf-cat-pts').value),
+      op: b.querySelector('.evf-cat-ops').value.split('\n').map((x) => x.trim()).filter(Boolean),
+    }));
+    const ev = EVF.ev;
+    // um evento sem prazo (reaberto até um admin fechar) continua assim se a data não mudar
+    const fecha = ev && ev.programado && paraCampoDeData(ev.programado) === v('evfFecha') ? ev.programado : quando;
+    const corpo = {
+      titulo: v('evfTitulo'), descricao: v('evfDesc'), fecha, kit: v('evfKit'), l1: v('evfL1'), l2: v('evfL2'),
+      modo: document.querySelector('input[name=evfModo]:checked')?.value || 'admin', cats, imgs: EVF.imgs,
+    };
+    if (ev) {
+      await adm('evento-editar', { ev: ev.id, ...corpo });
+      toast('Evento salvo.');
+    } else {
+      const r = await adm('evento-criar', { ...corpo, canal: v('evfCanal') });
+      toast(`Evento criado: #${r.canal}`);
+    }
+    carregarEventos();
+  }
   function abaConexoes() {
     const r = P.conexoes;
     if (!r) {
@@ -11248,6 +11540,7 @@
       if (P.aba === 'nomes') P.perfis = null; // busca de novo
       if (P.aba === 'problemas') carregarProblemas();
       if (P.aba === 'conversas') { P.dmAberta = null; carregarConversas(); }
+      if (P.aba === 'eventos') carregarEventos();
       return renderPainel();
     }
     const b = e.target.closest('[data-act]');
@@ -11275,6 +11568,20 @@
           const r = await adm('dm-ler', { id: P.dmAberta.id });
           Object.assign(P.dmAberta, { mensagens: r.mensagens, mais: r.mais, desde: r.desde });
           return renderPainel();
+        }
+        case 'evento-novo': return abrirEditorDeEvento(null);
+        case 'evento-editar': case 'evento-ir': case 'evento-apagar': {
+          const ev = P.eventos?.eventos.find((x) => x.id === b.closest('[data-ev]')?.dataset.ev);
+          if (!ev) return;
+          if (act === 'evento-editar') return abrirEditorDeEvento(ev);
+          if (act === 'evento-ir') { fecharPainelAdmin(); return selecionarCanal(ev.canal.id); }
+          return abrirModal({
+            titulo: 'Apagar o evento?',
+            ok: 'Apagar',
+            perigo: true,
+            corpo: `<p>O evento <b>${esc(ev.titulo)}</b>${ev.canal ? ` e o canal <b>#${esc(ev.canal.nome)}</b> (com as mensagens)` : ''} vão sumir, com os ${ev.votantes} votos. Não dá para desfazer.</p>`,
+            aoConfirmar: async () => { await adm('evento-apagar', { ev: ev.id }); toast('Evento apagado.'); carregarEventos(); },
+          });
         }
         case 'dm-mais': {
           const r = await adm('dm-ler', { id: P.dmAberta.id, antes: P.dmAberta.desde });
