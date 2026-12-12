@@ -174,6 +174,9 @@ Tudo isto se faz pelo painel de admin:
     um admin fechar.
   - **O prêmio é para sempre**: o campeão escolhe o que usa em Configurações → Visual do perfil →
     Meus prêmios. No kit Futebol, também escolhe as duas cores.
+  - **Admins usam qualquer kit**, sem ganhar: em Meus prêmios aparecem todos os kits ("Kit de
+    admin"), e o título de admin mostra o texto que você escreve ali. Quem perde o admin pelo
+    painel perde esses kits.
 
 Coisas que rodam sozinhas: a palavra do Termo de cada dia (1.134 palavras, uns 3 anos sem
 repetir; depois a lista recomeça), os rankings do Termo e o campeão do mês, e o servidor se
@@ -358,7 +361,8 @@ O que eu quero agora: ...
 - `lista`: cada evento com o `id`, o modo (`admin` ou `maioria`), as categorias (`cats` com
   `nome`, `pts` e `op`), os `votos` (pid → índice da categoria → índice da opção), os vencedores
   (`venc`), o campeão, o kit e o título (`l1`, `l2`).
-- `usando`: o que cada campeão escolheu usar.
+- `usando`: o que cada campeão escolheu usar. Peças de admin ficam como `kit:<id>`, com o texto
+  do título em `usando[pid].texto` (`kitDeAdmin()` no `server.js`).
 
 Os votos guardam posições, por isso o servidor trava as categorias depois do primeiro voto. As
 imagens das opções ficam em `...:img:ev:<id>` e não vão no backup; os eventos vão. O bolão

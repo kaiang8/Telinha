@@ -758,6 +758,11 @@ CHAT
     borda e o título que usa (de qualquer evento que ganhou, ou nenhum).
     Ligados, ficam no lugar da moldura e da borda escolhidas e do prêmio
     do Termo. Premiar de novo passa o prêmio para a pessoa nova.
+    Admins podem usar qualquer kit sem ganhar: em Meus prêmios, cada
+    peça tem também "Kit ..." (kit de admin), e o título de admin mostra
+    o texto que o admin escreve ali (2 linhas de até 24 letras). Fica
+    ligado até o admin trocar; se alguém perder o admin pelo painel, os
+    kits de admin dele saem do miniperfil.
     Editar: depois do primeiro voto, as categorias, as opções e o modo
     travam (os votos guardam a posição); os pontos, o nome, o texto do
     canal, o kit, o título e as imagens continuam mudando. Apagar um

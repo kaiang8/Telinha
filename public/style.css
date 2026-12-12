@@ -2719,6 +2719,8 @@ body.sem-foco :is(.mf-fut *, .fut-borda *, .pc-fut-titulo *) { animation-play-st
 .vis-premios .vp-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .vis-premios .vp-linha label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .vis-premios .vp-cores .cfg-dica { margin: 2px 0 0; }
+.vis-premios .vp-texto .input { flex: 1 1 170px; min-width: 0; }
+.vis-premios .vp-texto .cfg-dica { margin: 2px 0 0; }
 /* <<< Kit Futebol */
 
 /* >>> Kits de evento feitos em camadas (Cinema, Medieval, Samurai, Halloween, Cyberpunk, Música).

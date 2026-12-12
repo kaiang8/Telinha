@@ -2055,6 +2055,9 @@ const EV_CATS = 40;
 const EV_OPS = 16;
 const EV_LINHA = 24; // cada linha do título do prêmio
 const PECAS_PREMIO = ['moldura', 'borda', 'titulo'];
+// Admins podem usar qualquer kit sem ganhar um evento: a peça fica guardada como "kit:<id>" em
+// usando[pid], e o texto do título é o que o admin escreveu (usando[pid].texto = { l1, l2 }).
+const kitDeAdmin = (v) => (typeof v === 'string' && v.startsWith('kit:') && kitPremio(v.slice(4)) ? v.slice(4) : null);
 const BOLAO_SEM_PRAZO = 8.64e15; // "aberta até um admin fechar" (a maior data que o JavaScript aceita)
 const eventoPorId = (id) => EVENTOS.dados.lista.find((e) => e.id === id);
 // sem "ev", é o da TGA (as páginas abertas antes dos eventos não mandam)
@@ -2205,10 +2208,12 @@ function premiosPublicos() {
   for (const ev of EVENTOS.dados.lista) {
     if (ev.campeao?.pid) eventos[ev.id] = { titulo: ev.titulo, kit: ev.kit, l1: ev.l1, l2: ev.l2, campeao: ev.campeao.pid };
   }
-  if (!Object.keys(eventos).length) return null;
   const campeoes = new Set(Object.values(eventos).map((e) => e.campeao));
   const usando = {};
-  for (const [pid, x] of Object.entries(EVENTOS.dados.usando)) if (campeoes.has(pid)) usando[pid] = x;
+  for (const [pid, x] of Object.entries(EVENTOS.dados.usando)) {
+    if (campeoes.has(pid) || PECAS_PREMIO.some((k) => kitDeAdmin(x[k]))) usando[pid] = x;
+  }
+  if (!Object.keys(eventos).length && !Object.keys(usando).length) return null;
   return { eventos, usando };
 }
 // para as páginas abertas antes dos eventos (o formato antigo do prêmio da TGA)
@@ -3821,6 +3826,13 @@ async function acaoAdmin(u, body, res, req) {
       if (!precisaAlvo()) return;
       if (alvo === u) return json(res, 400, { error: 'Para deixar de ser admin, use "Sair do modo admin"' });
       alvo.admin = !alvo.admin;
+      if (!alvo.admin && alvo.pid && EVENTOS.dados.usando[alvo.pid]) {
+        // tirou o admin de alguém: os kits que ele usava "de admin" saem do miniperfil
+        const us = EVENTOS.dados.usando[alvo.pid];
+        let mudou = false;
+        for (const k of PECAS_PREMIO) if (kitDeAdmin(us[k])) { us[k] = null; mudou = true; }
+        if (mudou) { EVENTOS.sujo = true; EVENTOS.gravar(); broadcastConfig(); }
+      }
       enviar(alvo, { type: 'role', admin: alvo.admin, by: u.name });
       broadcastPresenca();
       return json(res, 200, { ok: true, admin: alvo.admin });
@@ -4711,19 +4723,28 @@ async function api(req, res, url) {
       if (limiteDe(u, 'limPremio', 40, 10e3)) return json(res, 429, { error: 'Calma, espere um pouco.' });
       const d = EVENTOS.dados;
       const meus = d.lista.filter((e) => e.campeao?.pid === u.pid);
-      if (!meus.length) return json(res, 403, { error: 'Você ainda não ganhou nenhum prêmio.' });
+      const adm = !!u.admin; // admin usa qualquer kit, mesmo sem ter ganhado
+      if (!meus.length && !adm) return json(res, 403, { error: 'Você ainda não ganhou nenhum prêmio.' });
       const atual = { ...Object.fromEntries(PECAS_PREMIO.map((k) => [k, null])), ...(d.usando[u.pid] || {}) };
       for (const k of PECAS_PREMIO) {
         if (!(k in body)) continue;
         if (body[k] === null) atual[k] = null;
-        else if (meus.some((e) => e.id === body[k])) atual[k] = body[k];
+        else if (meus.some((e) => e.id === body[k]) || (adm && kitDeAdmin(body[k]))) atual[k] = body[k];
         else return json(res, 400, { error: 'Esse prêmio não é seu.' });
       }
+      if (body.texto !== undefined) {
+        if (!adm) return json(res, 403, { error: 'Só um admin escreve o próprio título.' });
+        const l1 = limparNome(body.texto?.l1, EV_LINHA);
+        const l2 = limparNome(body.texto?.l2, EV_LINHA);
+        if (!l2) return json(res, 400, { error: 'Escreva pelo menos a linha de baixo do título.' });
+        atual.texto = { l1, l2 };
+      }
+      if (kitDeAdmin(atual.titulo) && !atual.texto?.l2) atual.texto = { l1: '', l2: 'Admin' };
       if (body.cores && typeof body.cores === 'object' && !Array.isArray(body.cores)) {
         const cores = { ...(atual.cores || {}) };
         for (const [kit, cs] of Object.entries(body.cores)) {
           const k = kitPremio(kit);
-          if (!k?.cores || !meus.some((e) => e.kit === kit)) return json(res, 400, { error: 'Esse kit não troca de cor.' });
+          if (!k?.cores || !(adm || meus.some((e) => e.kit === kit))) return json(res, 400, { error: 'Esse kit não troca de cor.' });
           if (cs === null) { delete cores[kit]; continue; } // volta às cores da arte
           if (!Array.isArray(cs) || cs.length !== k.cores.length || !cs.every((c) => COR_HEX.test(String(c)))) return json(res, 400, { error: 'Cor inválida' });
           cores[kit] = cs.map((c) => String(c).toLowerCase());

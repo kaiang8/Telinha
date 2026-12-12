@@ -1600,6 +1600,11 @@
   function pecaDe(pid, tipo) {
     const us = pid && S.premios?.usando?.[pid];
     const id = us?.[tipo];
+    if (typeof id === 'string' && id.startsWith('kit:')) { // kit usado por um admin, com o texto dele
+      const kit = id.slice(4);
+      if (!KITS[kit]) return null;
+      return { ev: id, titulo: 'Admin', kit, l1: us.texto?.l1 || '', l2: us.texto?.l2 || 'Admin', cores: us.cores?.[kit] || null };
+    }
     const ev = id && S.premios.eventos?.[id];
     if (!ev || ev.campeao !== pid || !KITS[ev.kit]) return null;
     return { ev: id, ...ev, cores: us.cores?.[ev.kit] || null };
@@ -2644,7 +2649,7 @@
     grupo.forEach((x) => { x.disabled = true; });
     try {
       const r = await api('premio-usar', { [tipo]: c.value || null });
-      if (S.premios) (S.premios.usando ||= {})[S.myPid] = r.usando;
+      ((S.premios ||= { eventos: {}, usando: {} }).usando ||= {})[S.myPid] = r.usando;
     } catch (err) {
       toast(err.message);
       const atual = S.premios?.usando?.[S.myPid]?.[tipo] || '';
@@ -2653,19 +2658,29 @@
     grupo.forEach((x) => { x.disabled = false; });
     c.dispatchEvent(new Event('input', { bubbles: true })); // a prévia do cartão nas Configurações
   });
-  // o bloco "Meus prêmios" das Configurações (só para quem já ganhou algum evento)
+  // o bloco "Meus prêmios" das Configurações: para quem já ganhou algum evento e para os admins,
+  // que podem usar qualquer kit (valor "kit:<id>") com um título escrito por eles
   function meusPremiosHtml() {
-    const meus = premiosDe(S.myPid);
-    if (!meus.length) return '';
+    const ganhos = premiosDe(S.myPid);
+    const adm = !!S.isAdmin;
+    if (!ganhos.length && !adm) return '';
     const us = S.premios?.usando?.[S.myPid] || {};
+    const txt = us.texto || { l1: '', l2: 'Admin' };
+    const deAdmin = adm ? Object.entries(KITS).map(([kit, k]) => ({ ev: `kit:${kit}`, kit, titulo: 'Admin', l1: txt.l1, l2: txt.l2, nome: k.nome })) : [];
+    const meus = [...ganhos, ...deAdmin];
     const grupo = (tipo, rotulo, nomeDe) => `<div class="vp-grupo"><span class="vp-rotulo">${rotulo}</span>
       <label class="check"><input type="radio" name="premio-${tipo}" value="" data-premio-usar="${tipo}"${us[tipo] && meus.some((x) => x.ev === us[tipo]) ? '' : ' checked'}> Nenhum</label>
-      ${meus.map((x) => `<label class="check"><input type="radio" name="premio-${tipo}" value="${esc(x.ev)}" data-premio-usar="${tipo}"${us[tipo] === x.ev ? ' checked' : ''}> <span>${nomeDe(x)}<small class="muted">${esc(x.titulo)}</small></span></label>`).join('')}</div>`;
+      ${meus.map((x) => `<label class="check"><input type="radio" name="premio-${tipo}" value="${esc(x.ev)}" data-premio-usar="${tipo}"${us[tipo] === x.ev ? ' checked' : ''}> <span>${nomeDe(x)}<small class="muted">${x.nome ? 'Kit de admin' : esc(x.titulo)}</small></span></label>`).join('')}</div>`;
     return `<div class="vis-bloco vis-premios"><b>👑 Meus prêmios</b>
-      <p class="cfg-dica">São seus para sempre. Escolha o que aparece no seu miniperfil (todo mundo vê na hora). Ligado, fica no lugar da moldura e da borda que você escolher${campeaoDoTermo(S.myPid) ? ' e do prêmio do Termo' : ''}.</p>
+      <p class="cfg-dica">${ganhos.length ? 'Os que você ganhou são seus para sempre. ' : ''}${adm ? 'Como admin, você pode usar qualquer kit. ' : ''}Escolha o que aparece no seu miniperfil (todo mundo vê na hora). Ligado, fica no lugar da moldura e da borda que você escolher${campeaoDoTermo(S.myPid) ? ' e do prêmio do Termo' : ''}.</p>
       ${grupo('moldura', 'Moldura na foto', (x) => `Kit ${esc(KITS[x.kit].nome)}`)}
       ${grupo('borda', 'Borda do miniperfil', (x) => `Kit ${esc(KITS[x.kit].nome)}`)}
-      ${grupo('titulo', 'Título', (x) => `"${esc([x.l1, x.l2].filter(Boolean).join(' '))}"`)}
+      ${grupo('titulo', 'Título', (x) => (x.nome ? `Kit ${esc(x.nome)}` : `"${esc([x.l1, x.l2].filter(Boolean).join(' '))}"`))}
+      ${adm ? `<div class="vp-grupo vp-texto"><span class="vp-rotulo">Texto do seu título de admin</span>
+        <div class="vp-linha"><input type="text" class="input" data-premio-l1 maxlength="24" placeholder="Linha de cima (pequena)" value="${esc(txt.l1)}">
+          <input type="text" class="input" data-premio-l2 maxlength="24" placeholder="Linha de baixo (grande)" value="${esc(txt.l2)}">
+          <button type="button" class="btn sm" data-premio-texto>Salvar texto</button></div>
+        <p class="cfg-dica">Até 24 letras em cada linha. Vale para os títulos de kit de admin.</p></div>` : ''}
       ${[...new Set(meus.map((x) => x.kit))].filter((k) => KITS[k].cores).map((k) => {
         const cs = us.cores?.[k] || KITS[k].cores;
         return `<div class="vp-grupo vp-cores"><span class="vp-rotulo">Cores do kit ${esc(KITS[k].nome)}</span>
@@ -2679,7 +2694,7 @@
   async function mudarCoresDoKit(kit, cores) {
     try {
       const r = await api('premio-usar', { cores: { [kit]: cores } });
-      if (S.premios) (S.premios.usando ||= {})[S.myPid] = r.usando;
+      ((S.premios ||= { eventos: {}, usando: {} }).usando ||= {})[S.myPid] = r.usando;
       prepararCoresDoFut();
     } catch (err) { toast(err.message); }
     const bloco = document.querySelector('.vis-premios');
@@ -2695,6 +2710,23 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest?.('[data-premio-cor-padrao]');
     if (b) mudarCoresDoKit(b.dataset.premioCorPadrao, null);
+  });
+  // o texto do título de admin
+  async function salvarTextoDoPremio() {
+    const l1 = document.querySelector('[data-premio-l1]')?.value || '';
+    const l2 = document.querySelector('[data-premio-l2]')?.value || '';
+    try {
+      const r = await api('premio-usar', { texto: { l1, l2 } });
+      ((S.premios ||= { eventos: {}, usando: {} }).usando ||= {})[S.myPid] = r.usando;
+      toast('Texto do título salvo.');
+    } catch (err) { toast(err.message); }
+    document.querySelector('.vis')?.dispatchEvent(new Event('input', { bubbles: true })); // a prévia do cartão
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-premio-texto]')) salvarTextoDoPremio();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.closest?.('[data-premio-l1],[data-premio-l2]')) { e.preventDefault(); salvarTextoDoPremio(); }
   });
 
   // ----- Prévia de links: título, descrição e imagem do primeiro link (o servidor busca) -----
