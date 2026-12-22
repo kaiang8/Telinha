@@ -275,6 +275,17 @@ async function pedidoDeTela(pedido, responder) {
     }
     const lista = fontes.filter((f) => !proprias.has(f.id)); // não deixa compartilhar a própria janela (efeito espelho)
     if (retomando) {
+      // a janela compartilhada está em tela cheia: vai o monitor onde ela está (a captura da janela
+      // congela em tela cheia), e o som continua o de antes
+      if (CHEIA.cheia && CHEIA.displayId) {
+        const tela = lista.find((f) => f.id.startsWith('screen:') && String(f.display_id || '') === CHEIA.displayId);
+        if (tela) {
+          ultimaRetomada = 'tela cheia: monitor';
+          fecharTinta();
+          fonteDaTela = R.fonteDaCaneta(tela);
+          return responda({ video: tela });
+        }
+      }
       // a página pediu a mesma fonte de antes (a captura caiu): nada de seletor, e nunca outra coisa
       const achou = R.acharMesmaFonte(lista, ultimaEscolha);
       ultimaRetomada = achou ? achou.como : 'não achou';
@@ -282,6 +293,7 @@ async function pedidoDeTela(pedido, responder) {
       fecharTinta();
       fonteDaTela = R.fonteDaCaneta(achou.fonte);
       ultimaEscolha = { ...ultimaEscolha, id: achou.fonte.id };
+      if (achou.fonte.id.startsWith('window:') && R.fonteDaCaneta(achou.fonte)?.hwnd !== CHEIA.hwnd) vigiarTelaCheia(achou.fonte, true);
       return responda({ video: achou.fonte }); // o som continua o de antes: a página só troca a imagem
     }
     // de qual programa é cada janela (para "só o som desta janela")
@@ -298,6 +310,7 @@ async function pedidoDeTela(pedido, responder) {
       : await abrirSeletor(lista, { comSom, programas, janelas });
     if (!escolha?.fonte) return responda(null);
     ultimaEscolha = { id: escolha.fonte.id, nome: escolha.fonte.name, tela: String(escolha.fonte.display_id || '') };
+    vigiarTelaCheia(escolha.fonte, false);
     const resposta = { video: escolha.fonte };
     // caneta: a camada por cima da tela acompanha o que foi escolhido agora
     fecharTinta();
@@ -361,9 +374,12 @@ function abrirSeletor(lista, { comSom, programas, janelas }) {
       const modo = ['janela', 'programa', 'sistema', 'nenhum'].includes(x.modo) ? x.modo : 'sistema';
       const pid = Number.isInteger(x.pid) ? x.pid : null;
       if (comSom) {
-        const exe = modo === 'programa' ? programas?.find((p) => p.pid === pid)?.exe : undefined;
+        // guarda o programa do som (também o da janela, para a "Tela inteira" sugerir depois);
+        // "Sem som" não fica guardado: a próxima transmissão volta ao modo de antes
+        const pidDoSom = modo === 'programa' ? pid : modo === 'janela' ? janelas[fonte.id] : null;
+        const exe = pidDoSom ? programas?.find((p) => p.pid === pidDoSom)?.exe : undefined;
         const prefs = lerPrefs();
-        guardarPrefs({ ...prefs, som: { modo, exe: exe || prefs.som?.exe || '' } });
+        guardarPrefs({ ...prefs, som: { modo: modo === 'nenhum' ? (prefs.som?.modo || 'janela') : modo, exe: exe || prefs.som?.exe || '' } });
       }
       terminar({ fonte, modo, pid });
     };
@@ -605,6 +621,7 @@ ipcMain.handle('tinta', async (e, d) => {
   if (!pedidoConfiavel(e)) return { ok: false, motivo: 'pedido recusado' };
   if (d === null) { // parou de transmitir
     fecharTinta();
+    pararTelaCheia();
     fonteDaTela = null;
     return { ok: true };
   }
@@ -635,6 +652,80 @@ ipcMain.handle('tinta-estado', (e) => {
     onde: tinta && !tinta.win.isDestroyed() ? tinta.onde : '',
   };
 });
+
+// ---------- Tela cheia: a janela compartilhada passou a ocupar o monitor ----------
+// Em tela cheia o jogo desenha direto no monitor e a captura da janela congela (só o cursor
+// mexe). O ajudante avisa onde a janela está; quando ela cobre o monitor por 1,5 s, a página é
+// avisada e pede a tela de novo: o programa entrega o monitor (o som continua só o do jogo).
+// Quando sai da tela cheia, volta para a janela. Minimizada (Alt+Tab do jogo), nada muda.
+const CHEIA = { vigia: null, hwnd: 0, cheia: false, displayId: '', timer: null, religar: null, ativo: false };
+function pararTelaCheia() {
+  CHEIA.ativo = false;
+  CHEIA.vigia?.parar();
+  CHEIA.vigia = null;
+  clearTimeout(CHEIA.timer);
+  clearTimeout(CHEIA.religar);
+  CHEIA.hwnd = 0;
+  CHEIA.cheia = false;
+  CHEIA.displayId = '';
+}
+function vigiarTelaCheia(fonte, manterEstado) {
+  const cheia = CHEIA.cheia;
+  const displayId = CHEIA.displayId;
+  pararTelaCheia();
+  if (process.platform !== 'win32') return;
+  const f = R.fonteDaCaneta(fonte);
+  if (f?.tipo !== 'janela') return;
+  CHEIA.ativo = true;
+  CHEIA.hwnd = f.hwnd;
+  if (manterEstado) { CHEIA.cheia = cheia; CHEIA.displayId = displayId; }
+  CHEIA.vigia = ajudante.vigiarJanela(f.hwnd, aoMudarJanelaCompartilhada);
+}
+function aoMudarJanelaCompartilhada(r) {
+  if (!CHEIA.ativo) return;
+  if (r.fechada) return religarTelaCheia(0); // o jogo recriou a janela (comum ao trocar de modo)
+  if (r.min || !r.vis) { clearTimeout(CHEIA.timer); return; }
+  const fisico = { x: r.x, y: r.y, width: r.w, height: r.h };
+  const dip = process.platform === 'win32' ? screen.screenToDipRect(null, fisico) : fisico;
+  const d = screen.getDisplayMatching(dip);
+  const cheia = !!d && R.cobreAMonitor(dip, d.bounds);
+  const displayId = cheia ? String(d.id) : '';
+  clearTimeout(CHEIA.timer);
+  if (cheia === CHEIA.cheia && (!cheia || displayId === CHEIA.displayId)) return;
+  CHEIA.timer = setTimeout(() => {
+    if (!CHEIA.ativo) return;
+    CHEIA.cheia = cheia;
+    CHEIA.displayId = displayId;
+    if (janela && !janela.isDestroyed()) janela.webContents.send('tela-cheia', { cheia });
+  }, 1500);
+}
+// a janela compartilhada fechou: procura a nova (mesmo nome) por até ~1 min e volta a vigiar
+function religarTelaCheia(tentativa) {
+  clearTimeout(CHEIA.religar);
+  CHEIA.vigia?.parar();
+  CHEIA.vigia = null;
+  if (!CHEIA.ativo || tentativa > 30) return;
+  CHEIA.religar = setTimeout(async () => {
+    if (!CHEIA.ativo || !ultimaEscolha) return;
+    let fs = [];
+    try { fs = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } }); } catch { fs = []; }
+    const achou = R.acharMesmaFonte(fs, ultimaEscolha);
+    if (!CHEIA.ativo) return;
+    if (achou && achou.fonte.id.startsWith('window:')) {
+      ultimaEscolha = { ...ultimaEscolha, id: achou.fonte.id };
+      vigiarTelaCheia(achou.fonte, true);
+    } else {
+      // em tela cheia e a janela não voltou em ~10 s (o jogo fechou): sai da tela cheia, e a
+      // página tenta pegar a janela (sem ela, a transmissão para, como antes)
+      if (tentativa === 4 && CHEIA.cheia) {
+        CHEIA.cheia = false;
+        CHEIA.displayId = '';
+        if (janela && !janela.isDestroyed()) janela.webContents.send('tela-cheia', { cheia: false });
+      }
+      religarTelaCheia(tentativa + 1);
+    }
+  }, 2000);
+}
 
 // ---------- Avisos por cima do jogo ----------
 // Uma janelinha no canto de baixo da tela onde está o mouse (a do jogo), que não recebe cliques
@@ -1131,6 +1222,55 @@ async function testarRetomadaDeJanela(js) {
   return r;
 }
 
+// Tela cheia: a janela compartilhada (o Bloco de Notas) "vira" tela cheia (o retângulo que o
+// ajudante mandaria é simulado), a página é avisada e a retomada entrega o monitor; ao sair,
+// volta a janela. Minimizada, nada muda.
+async function testarTelaCheia(js) {
+  const { spawn, execFileSync } = require('node:child_process');
+  const matar = () => { try { execFileSync('taskkill', ['/IM', 'notepad.exe', '/F'], { stdio: 'ignore' }); } catch { /* ok */ } };
+  matar();
+  try { spawn('notepad.exe', [], { detached: true, stdio: 'ignore' }).unref(); } catch { /* ok */ }
+  let bloco = null;
+  for (let i = 0; i < 20 && !bloco; i++) {
+    const fs = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } });
+    bloco = fs.find((x) => /notepad|bloco de notas/i.test(x.name)) || null;
+    if (!bloco) await espera(500);
+  }
+  if (!bloco) { matar(); return { disponivel: false }; }
+  const r = { disponivel: true };
+  await js("window.__cheia = []; window.carasETelas.aoTelaCheia((d) => window.__cheia.push(d.cheia)); 'ok'");
+  escolhaDeTeste = (f) => f.id === bloco.id;
+  r.captura = await js("navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then((s) => { window.__tc = s; return 'ok'; }, (e) => 'erro: ' + e.name)", true);
+  escolhaDeTeste = null;
+  r.vigiando = CHEIA.ativo && CHEIA.hwnd > 0;
+  await espera(800);
+  CHEIA.vigia?.parar(); // daqui em diante, os retângulos são simulados
+  CHEIA.vigia = null;
+  const d = screen.getPrimaryDisplay();
+  const fis = screen.dipToScreenRect(null, d.bounds);
+  const mandar = (x) => aoMudarJanelaCompartilhada({ x: x.x, y: x.y, w: x.width, h: x.height, min: false, vis: true, ...x.extra });
+  mandar(fis);
+  await espera(2200);
+  r.cheia = CHEIA.cheia;
+  await js('window.carasETelas.retomarTela()');
+  r.entrou = await js("navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then((s) => { s.getTracks().forEach((t) => t.stop()); return 'ok'; }, (e) => 'erro: ' + e.name)", true)
+    .then((x) => (x === 'ok' ? ultimaRetomada : x));
+  mandar({ ...fis, extra: { min: true } }); // Alt+Tab do jogo: minimizada, continua em tela cheia
+  await espera(2200);
+  r.minimizadaContinua = CHEIA.cheia;
+  mandar({ x: fis.x + 100, y: fis.y + 100, width: Math.round(fis.width / 2), height: Math.round(fis.height / 2) });
+  await espera(2200);
+  r.saiuDaCheia = !CHEIA.cheia;
+  await js('window.carasETelas.retomarTela()');
+  r.saiu = await js("navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then((s) => { s.getTracks().forEach((t) => t.stop()); return 'ok'; }, (e) => 'erro: ' + e.name)", true)
+    .then((x) => (x === 'ok' ? ultimaRetomada : x));
+  r.avisos = String(await js('window.__cheia.join(",")'));
+  await js("window.__tc && window.__tc.getTracks().forEach((t) => t.stop()); window.carasETelas.tinta(null); 'ok'");
+  r.parouDeVigiar = !CHEIA.ativo;
+  matar();
+  return r;
+}
+
 async function testeRapido() {
   const r = { versao: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, site: SITE };
   const gravar = (codigo) => {
@@ -1171,6 +1311,7 @@ async function testeRapido() {
     r.retomarTela = await js('window.carasETelas.retomarTela()');
     r.retomadaTela = await capturar('false').then((x) => (x && typeof x === 'object' && x.video === 1 ? ultimaRetomada : `erro: ${JSON.stringify(x)}`));
     r.retomadaJanela = await testarRetomadaDeJanela(js).catch((e) => ({ erro: String(e?.message || e) }));
+    r.telaCheia = await testarTelaCheia(js).catch((e) => ({ erro: String(e?.message || e) }));
     await capturar('false'); // volta a escolher a tela inteira (a caneta, abaixo, usa a última escolha)
     r.falhas = await js('window.carasETelas.falhas()');
     r.placa = await js('window.carasETelas.placa()');
@@ -1273,6 +1414,9 @@ async function testeRapido() {
     const ok = r.api === true && r.semNode === true
       && r.retomarTela?.ok === true && r.retomadaTela === 'mesma fonte'
       && (!r.retomadaJanela?.disponivel || String(r.retomadaJanela.semJanela).startsWith('recusou'))
+      && (r.telaCheia?.disponivel === false || (r.telaCheia?.vigiando === true && r.telaCheia.cheia === true
+        && r.telaCheia.entrou === 'tela cheia: monitor' && r.telaCheia.minimizadaContinua === true && r.telaCheia.saiuDaCheia === true
+        && r.telaCheia.saiu === 'mesma fonte' && r.telaCheia.avisos === 'true,false' && r.telaCheia.parouDeVigiar === true))
       && Array.isArray(r.falhas) && r.perguntaAoSair === 'perguntou' && r.bloqueioExterno === 'bloqueado' && r.listaDeEnderecos === 'bloqueado'
       && r.janelaNova === 'bloqueada' && r.navegacaoExterna === 'bloqueada'
       && Array.isArray(r.atalhos?.ok) && !r.atalhos.ok.includes('ruim')

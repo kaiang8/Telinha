@@ -13,6 +13,7 @@
     mute: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
     somOff: '<path d="M9 17.5V6.5l10-2v10"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="14.5" r="2.5"/><path d="M3.5 3.5l17 17"/>',
     olho: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    avisoSom: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M17 8v5.5"/><path d="M17 16.6v.4"/>',
     olhoOff: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',
     full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     tema: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/>',
@@ -3838,6 +3839,7 @@
         <button class="icon-btn t-caneta" data-act="caneta" title="Caneta: desenhar na tela de quem transmite" hidden>${icon('caneta')}</button>
         <button class="icon-btn t-lance" data-act="lance" hidden></button>
         <button class="icon-btn t-lance-off" data-act="lance-off" title="Desligar o replay desta tela" aria-label="Desligar o replay desta tela" hidden>${icon('close')}</button>
+        <button class="icon-btn t-sem-som" data-act="sem-som" title="Avisar quem transmite que está sem som" aria-label="Avisar quem transmite que está sem som" hidden>${icon('avisoSom')}</button>
         <button class="icon-btn t-parar-ver" data-act="parar-ver" title="Parar de assistir esta tela" aria-label="Parar de assistir esta tela" hidden>${icon('olhoOff')}</button>
         <button class="icon-btn" data-act="pip" title="Janela flutuante (picture-in-picture)">${icon('pip')}</button>
         <button class="icon-btn" data-act="focus"></button>
@@ -4779,6 +4781,7 @@
     pct.hidden = !temAudio;
     pct.textContent = t.userMuted || S.evitarEco ? 'mudo' : `${Math.round(Math.min(vol, Number(range.max)) * 100)}%`;
     t.el.querySelector('[data-act=pip]').hidden = !document.pictureInPictureEnabled;
+    t.el.querySelector('[data-act=sem-som]').hidden = uid === S.myId;
     const fb = t.el.querySelector('[data-act=focus]');
     fb.innerHTML = icon(S.focus === uid ? 'unfocus' : 'focus');
     fb.title = S.focus === uid ? 'Voltar para a grade' : 'Destacar';
@@ -4804,6 +4807,7 @@
     if (act === 'lance-off') return desligarLance(uid, 'Replay desligado.');
     if (!act && tileEl.classList.contains('desenhando')) return; // clique de desenho não muda o destaque
     if (act === 'parar-ver') return pararDeAssistir(uid);
+    if (act === 'sem-som') return avisarSemSom(uid);
     if (act === 'center') {
       if (e.target.closest('[data-act]').dataset.mode === 'assistir') return voltarAAssistir(uid);
       if (e.target.closest('[data-act]').dataset.mode === 'retry') {
@@ -5077,6 +5081,108 @@
       ? 'A transmissão parou: a janela ou tela capturada deixou de existir. Isso acontece quando o jogo fecha, troca de modo de tela ou reinicia a imagem. Clique em Compartilhar para voltar.'
       : 'A transmissão parou: a janela ou aba capturada foi fechada, ou você clicou em "Parar compartilhamento" do navegador.', 12000);
   }
+
+  // ----- "Está sem som": quem assiste avisa quem transmite (um toque), e quem transmite também
+  // é avisado se o som que sai ficar mudo por muito tempo (uma vez por transmissão) -----
+  const SEM_SOM = { ultimo: new Map(), recebidos: new Map() };
+  function avisarSemSom(uid) {
+    const agora = Date.now();
+    if (agora - (SEM_SOM.ultimo.get(uid) || 0) < 30000) return toast('Você já avisou. Espere um pouco para avisar de novo.', 3000);
+    SEM_SOM.ultimo.set(uid, agora);
+    sinal(uid, { k: 'sem-som' });
+    toast(`Avisei ${userById(uid)?.name || 'quem transmite'} que a transmissão está sem som.`, 4000);
+  }
+  function avisaramSemSom(from) {
+    if (!S.live) return;
+    const agora = Date.now();
+    if (agora - (SEM_SOM.recebidos.get(from) || 0) < 20000) return; // no máximo um aviso de cada pessoa a cada 20 s
+    SEM_SOM.recebidos.set(from, agora);
+    tocarAvisoSemSom();
+    toast(`${userById(from)?.name || 'Alguém'} avisou: a sua transmissão está sem som. Para escolher o som, clique em "Trocar tela" (ou pare e compartilhe de novo) e veja a parte "Som" da janela.`, 12000);
+  }
+  function tocarAvisoSemSom() {
+    try {
+      const ac = new AudioContext();
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.frequency.value = 660;
+      g.gain.setValueAtTime(0.0001, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.15, ac.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
+      o.connect(g).connect(ac.destination);
+      o.start();
+      o.stop(ac.currentTime + 0.4);
+      setTimeout(() => ac.close().catch(() => {}), 800);
+    } catch { /* sem som de aviso */ }
+  }
+  // Quem transmite: mede o som que sai a cada 3 s. Mudo por ~90 s seguidos = um aviso discreto.
+  const MUDO = { ctx: null, faixa: null, analisador: null, seguidos: 0, avisou: false };
+  function medirSomDaTransmissao() {
+    if (!S.live || S.som === 'nenhum') { MUDO.seguidos = 0; if (!S.live) MUDO.avisou = false; return; }
+    const at = S.localStream?.getAudioTracks().find((t) => t.readyState === 'live');
+    if (!at) return;
+    try {
+      if (MUDO.faixa !== at) {
+        MUDO.ctx ||= new AudioContext();
+        const src = MUDO.ctx.createMediaStreamSource(new MediaStream([at]));
+        MUDO.analisador = MUDO.ctx.createAnalyser();
+        MUDO.analisador.fftSize = 1024;
+        src.connect(MUDO.analisador);
+        MUDO.faixa = at;
+        MUDO.seguidos = 0;
+      }
+      if (MUDO.ctx.state === 'suspended') MUDO.ctx.resume().catch(() => {});
+      const buf = new Float32Array(MUDO.analisador.fftSize);
+      MUDO.analisador.getFloatTimeDomainData(buf);
+      let pico = 0;
+      for (const x of buf) pico = Math.max(pico, Math.abs(x));
+      MUDO.seguidos = pico < 0.002 ? MUDO.seguidos + 1 : 0;
+      if (MUDO.seguidos >= 30 && !MUDO.avisou) {
+        MUDO.avisou = true;
+        toast('A sua transmissão está sem som há mais de 1 minuto. Se era para ter som, clique em "Trocar tela" e escolha o som certo na parte "Som" da janela.', 12000);
+      }
+    } catch { /* sem medição */ }
+  }
+  setInterval(medirSomDaTransmissao, 3000);
+
+  // Programa 1.4.13+: a janela compartilhada entrou ou saiu da tela cheia. Em tela cheia a captura
+  // da janela congela, então a página pede a tela de novo e o programa entrega o monitor (ou a
+  // janela, ao sair). O som continua o mesmo.
+  async function trocarPelaTelaCheia(cheia) {
+    if (!S.live || S.retomando || typeof PROGRAMA?.retomarTela !== 'function') return;
+    S.retomando = true;
+    let trocou = false;
+    try {
+      for (let i = 0; i < 3 && S.live && !trocou; i++) {
+        if (i) await esperar(1200);
+        const r = await PROGRAMA.retomarTela().catch(() => null);
+        if (!r?.ok) break;
+        const q = QUALIDADES[S.quality];
+        let novo = null;
+        try {
+          novo = await navigator.mediaDevices.getDisplayMedia({
+            video: { width: { ideal: q.w }, height: { ideal: q.h }, frameRate: { ideal: q.fps, max: q.fps } }, audio: false,
+          });
+        } catch { continue; }
+        const nv = novo.getVideoTracks()[0];
+        if (!nv || !S.live) { novo.getTracks().forEach((t) => t.stop()); break; }
+        await trocarSoAImagem(nv);
+        trocou = true;
+      }
+    } finally {
+      S.retomando = false;
+      renderTudo();
+    }
+    if (trocou) {
+      toast(cheia ? 'O jogo entrou em tela cheia: agora vai a tela inteira desse monitor (o som continua o mesmo).'
+        : 'O jogo saiu da tela cheia: voltou a ir só a janela dele.', 6000);
+    } else if (!cheia && S.live) {
+      // saiu da tela cheia porque a janela sumiu (o jogo fechou): para, como quando a janela some
+      pararTransmissao(false, 'captura');
+      toast('A transmissão parou: a janela do jogo fechou. Clique em Compartilhar para voltar.', 10000);
+    }
+  }
+  PROGRAMA?.aoTelaCheia?.((d) => { trocarPelaTelaCheia(d?.cheia === true); });
 
   // Troca só a imagem (o som continua o mesmo), sem derrubar quem está assistindo
   async function trocarSoAImagem(nv) {
@@ -5603,6 +5709,7 @@
       else if (d.k === 'unwatch') fecharOut(from);
       else if (d.k === 'offer') await recebeuOferta(from, d);
       else if (d.k === 'answer') await recebeuResposta(from, d);
+      else if (d.k === 'sem-som') avisaramSemSom(from);
       else if (d.k === 'restart') { if (quemQueroAssistir().has(from)) { S.tries.set(from, 0); assistir(from); } }
       else if (d.k === 'ice' && d.to === 'viewer') iceComoEspectador(from, d);
       else if (d.k === 'ice' && d.to === 'sharer') iceComoTransmissor(from, d);
@@ -10291,6 +10398,12 @@
   // ================= Botões fixos =================
   // ----- Novidades: o que mudou (por versão) e o que o Caras E Telas oferece -----
   const NV_MUDOU = [
+    { v: '1.4.13', data: '22/12', nome: 'Transmissão', itens: [
+      { t: 'Jogo em tela cheia: o programa percebe e passa a transmitir o monitor do jogo sozinho (a imagem não congela mais). Quando o jogo sai da tela cheia, volta a ir só a janela. O som continua só o do jogo.', p: true },
+      { t: 'Som da transmissão: na "Tela inteira", o programa já escolhe o som do jogo (o da janela que você clicou, o da última vez ou o que está tocando agora). E "Sem som" não fica mais guardado para a próxima vez.', p: true },
+      { t: 'Está sem som? Quem assiste tem um botão na barra de baixo da tela para avisar quem transmite. Quem transmite também é avisado se o som ficar mudo por mais de 1 minuto.' },
+      { t: 'Qualidade: a imagem não perde resolução à toa quando o jogo entrega poucos quadros, e o programa testa se a sua placa de vídeo consegue montar a transmissão (fica mais leve para o computador de quem transmite e de quem assiste).' },
+    ] },
     { v: '1.4.12', data: '02/12', nome: 'Ajustes', itens: [
       { t: 'Eventos: os admins criam bolões com prêmio pelo painel, cada um com o seu canal. Quem mais acertar ganha para sempre um kit com moldura, borda e título. Quem já ganhou escolhe o que usa em Configurações → Visual do perfil → Meus prêmios.' },
       { t: 'Kit Futebol: o prêmio novo dos eventos, todo animado (a bola quica e gira, o apito apita, as fitas ondulam). Quem ganhar escolhe as duas cores do kit em Meus prêmios.' },

@@ -302,6 +302,15 @@ function fonteDaCaneta(fonte) {
   return hwnd && Number(hwnd) > 0 && Number(hwnd) <= 0xffffffff ? { tipo: 'janela', hwnd: Number(hwnd) } : null;
 }
 
+// Tela cheia: a janela ocupa exatamente o monitor (tela cheia de jogo ou "sem bordas").
+// Uma janela maximizada não conta: ela fica uns pixels para fora e não cobre a barra de tarefas.
+// r e b em DIP: { x, y, width, height }
+function cobreAMonitor(r, b, folga = 2) {
+  if (!r || !b || ![r.x, r.y, r.width, r.height, b.x, b.y, b.width, b.height].every(Number.isFinite)) return false;
+  return Math.abs(r.x - b.x) <= folga && Math.abs(r.y - b.y) <= folga
+    && Math.abs(r.width - b.width) <= folga && Math.abs(r.height - b.height) <= folga;
+}
+
 // A captura caiu (a janela sumiu, o jogo trocou de modo de tela...): procura a mesma fonte.
 // Primeiro pelo mesmo id; janela recriada ganha outro id, então vale uma janela com o mesmo
 // nome; tela, pelo mesmo monitor. Nunca pega outra coisa no lugar.
@@ -366,7 +375,7 @@ function validarLance(d, quando) {
 module.exports = {
   podeIncorporar,
   quadroDoYoutube,
-  validarTraco, validarAviso, jogoAtual, fonteDaCaneta, acharMesmaFonte, formatosDosPerfis,
+  validarTraco, validarAviso, jogoAtual, fonteDaCaneta, acharMesmaFonte, cobreAMonitor, formatosDosPerfis,
   teclaDoPtt, argumentosDoPtt,
   validarTema, cssDoTema,
   SITE_PADRAO, origemDe, siteValido, podeNavegar, podeAbrirFora, requisicaoPermitida,

@@ -7,8 +7,24 @@
   let aba = 'janela';
   let escolhido = null;
   let dados = { comSom: false, programas: null, janelas: {}, preferencia: null };
-  let modo = 'sistema'; // de onde vem o som: janela | programa | sistema | nenhum
+  let modo = 'sistema'; // de onde vem o som agora: janela | programa | sistema | nenhum
+  let modoEscolhido = 'janela'; // o que a pessoa pediu (na tela inteira, "janela" vira "programa")
   let programaPid = null;
+  let programaSozinho = false; // o programa foi escolhido sozinho (não pela pessoa)
+  let ultimaJanelaPid = null; // o programa da última janela clicada
+  // programas que quase nunca são o som da transmissão
+  const NAVEGADOR = /^(chrome|msedge|firefox|opera|brave|vivaldi|iexplore)\.exe$/i;
+  // Na "Tela inteira", sem programa escolhido: o da última vez, o da janela clicada antes ou o
+  // que está tocando som agora (tirando chamadas e navegadores). Nunca escolhe uma chamada.
+  function sugerirPrograma() {
+    const lista = (dados.programas || []).filter((p) => !p.voz);
+    const pref = dados.preferencia?.exe ? String(dados.preferencia.exe).toLowerCase() : '';
+    return (pref && lista.find((p) => p.exe.toLowerCase() === pref && p.tocando))
+      || (ultimaJanelaPid && lista.find((p) => p.pid === ultimaJanelaPid))
+      || lista.find((p) => p.tocando && !NAVEGADOR.test(p.exe))
+      || (pref && lista.find((p) => p.exe.toLowerCase() === pref))
+      || null;
+  }
 
   const fonteEscolhida = () => fontes.find((f) => f.id === escolhido) || null;
   const programa = (pid) => dados.programas?.find((p) => p.pid === pid) || null;
@@ -95,9 +111,15 @@
     const temProgramas = Array.isArray(dados.programas);
     const janelaPid = f && f.tipo === 'janela' ? dados.janelas?.[f.id] || null : null;
 
+    if (janelaPid) ultimaJanelaPid = janelaPid;
+    modo = modoEscolhido;
     if (dados.comSom && f) {
       if (modo === 'janela' && !janelaPid) modo = temProgramas ? 'programa' : 'sistema';
       if (modo === 'programa' && !temProgramas) modo = 'sistema';
+    }
+    if (dados.comSom && modo === 'programa' && !programaPid) {
+      const p = sugerirPrograma();
+      if (p) { programaPid = p.pid; programaSozinho = true; montarProgramas(); }
     }
     $('#chipJanela input').disabled = !temProgramas || (!!f && !janelaPid);
     $('#chipPrograma input').disabled = !temProgramas || !dados.programas.length;
@@ -115,7 +137,7 @@
       const p = programa(programaPid);
       if (!p) aviso('Escolha o programa que vai mandar o som, como o jogo ou o player do filme.');
       else if (p.voz) aviso(`${p.nome} é um programa de chamada: quem está na chamada vai ouvir a própria voz.`, true);
-      else aviso(`Vai só o som de ${p.nome}. O Discord e outras chamadas ficam de fora.`);
+      else aviso(`Vai só o som de ${p.nome}${programaSozinho ? (p.tocando ? ' (escolhido sozinho: é o que está tocando agora)' : ' (escolhido sozinho)') : ''}. O Discord e outras chamadas ficam de fora.`);
     } else if (modo === 'sistema') {
       aviso('Vai todo o som do computador, menos o do Caras E Telas. Atenção: as vozes do Discord e de outras chamadas vão junto.', true);
     } else {
@@ -146,13 +168,14 @@
   $('#compartilhar').addEventListener('click', compartilhar);
   for (const r of document.querySelectorAll('input[name=som]')) {
     r.addEventListener('change', () => {
-      modo = r.value;
+      modo = modoEscolhido = r.value;
       atualizarSom();
       if (modo === 'programa' && !programaPid) $('#programa').focus();
     });
   }
   $('#programa').addEventListener('change', (e) => {
     programaPid = Number(e.target.value) || null;
+    programaSozinho = false;
     atualizarSom();
   });
   document.addEventListener('keydown', (e) => {
@@ -177,10 +200,13 @@
     if (!fontes.some((f) => f.tipo === 'janela')) aba = 'tela';
     // começa como da última vez
     const pref = dados.preferencia;
-    modo = ['janela', 'programa', 'sistema', 'nenhum'].includes(pref?.modo) ? pref.modo : 'janela';
+    // "Sem som" nunca fica para a próxima vez: é o motivo mais comum de transmissão muda
+    modo = ['janela', 'programa', 'sistema'].includes(pref?.modo) ? pref.modo : 'janela';
     if (!dados.programas && (modo === 'janela' || modo === 'programa')) modo = 'sistema';
+    modoEscolhido = modo;
     if (pref?.exe && dados.programas) {
       programaPid = dados.programas.find((p) => p.exe.toLowerCase() === String(pref.exe).toLowerCase())?.pid || null;
+      programaSozinho = !!programaPid;
     }
     $('#som').hidden = !dados.comSom;
     montarProgramas();

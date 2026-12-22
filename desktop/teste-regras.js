@@ -198,6 +198,15 @@ t('transmissão que caiu: só pega de volta a mesma tela ou janela', () => {
   assert.equal(R.acharMesmaFonte(lista, { id: 'window:400:0', nome: '' }), null);
   assert.equal(R.acharMesmaFonte(lista, { id: 'screen:5:0', tela: '222' }).fonte.id, 'screen:1:0');
   assert.equal(R.acharMesmaFonte(lista, { id: 'screen:5:0', tela: '999' }), null);
+  // tela cheia: a janela ocupa exatamente o monitor (maximizada não conta)
+  const mon = { x: 0, y: 0, width: 1920, height: 1080 };
+  assert.equal(R.cobreAMonitor({ x: 0, y: 0, width: 1920, height: 1080 }, mon), true);
+  assert.equal(R.cobreAMonitor({ x: 1920, y: 0, width: 2560, height: 1440 }, { x: 1920, y: 0, width: 2560, height: 1440 }), true, 'segundo monitor');
+  assert.equal(R.cobreAMonitor({ x: -8, y: -8, width: 1936, height: 1048 }, mon), false, 'maximizada');
+  assert.equal(R.cobreAMonitor({ x: 100, y: 100, width: 1280, height: 720 }, mon), false, 'janela comum');
+  assert.equal(R.cobreAMonitor({ x: 0, y: 0, width: 1920, height: 1040 }, mon), false, 'sem a barra de tarefas');
+  assert.equal(R.cobreAMonitor(null, mon), false);
+  assert.equal(R.cobreAMonitor({ x: 0, y: 0, width: NaN, height: 1080 }, mon), false);
   assert.equal(R.acharMesmaFonte(lista, { id: 'screen:5:0', nome: 'Tela 2' }), null, 'tela não vale pelo nome');
   assert.equal(R.acharMesmaFonte(lista, null), null);
   assert.equal(R.acharMesmaFonte(null, { id: 'screen:0:0' }), null);

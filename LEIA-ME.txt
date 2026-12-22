@@ -19,6 +19,10 @@ O que tem:
   - Qualidade: 720p, 1080p 30 fps, 1080p 60 fps ou "texto nítido".
   - Destacar uma transmissão, tela cheia, janela flutuante e volume
     separado para cada transmissão.
+  - Sem som? Quem assiste tem um botão na barra de baixo da tela (o
+    alto-falante com "!") que avisa quem transmite. Quem transmite
+    também é avisado se o som ficar mudo por mais de 1 minuto. Para
+    escolher o som, use "Trocar tela" e veja a parte "Som" da janela.
   - Caneta: quem assiste pode circular e desenhar na tela de quem
     transmite, se essa pessoa liberar. Veja "Caneta" em "O QUE O CARAS
     E TELAS TEM".
@@ -343,10 +347,19 @@ abre o mesmo site, numa janela própria, com duas vantagens:
     Windows 11. Num Windows 10 antigo, o programa avisa, e aí use
     "Computador todo" (sem chamada de voz aberta) ou o navegador.
 
-JOGO EM TELA CHEIA
+JOGO EM TELA CHEIA (1.4.13 ou mais novo)
+  Escolha a janela do jogo normalmente. Quando o jogo entra em tela
+  cheia (a captura da janela congelaria), o programa passa sozinho a
+  transmitir o monitor do jogo, e o som continua só o do jogo. Quando
+  o jogo sai da tela cheia, volta a ir só a janela. Se o jogo fechar,
+  a transmissão para, como antes.
+  Na aba "Tela inteira", o som já vem escolhido: o programa da janela
+  que você clicou antes, o da última vez ou o que está tocando agora
+  (nunca o Discord nem o navegador). "Sem som" não fica guardado para
+  a próxima transmissão.
   Se a janela do jogo aparecer preta, escolha a aba "Tela inteira"
-  e, no som, "Só de um programa" com o jogo. Assim vai a tela toda,
-  mas só o som do jogo.
+  (no som, o jogo). Em versões antigas do programa, deixe o jogo em
+  "janela sem bordas".
 
 Quem preferir pode continuar usando só o navegador, como sempre.
 

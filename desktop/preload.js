@@ -6,6 +6,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 let ouvinte = null;
 let ouvintePtt = null;
 let ouvinteJogo = null;
+let ouvinteCheia = null;
 
 function limparAtalhos(lista) {
   if (!Array.isArray(lista)) return [];
@@ -62,6 +63,14 @@ contextBridge.exposeInMainWorld('carasETelas', {
   tintaEstado: () => ipcRenderer.invoke('tinta-estado'),
   // a partir da 1.4.6: "jogando agora" (só se a pessoa deixar; o programa diz o nome do jogo aberto)
   jogos: (ligar) => ipcRenderer.invoke('jogos', ligar === true),
+  // a partir da 1.4.13: a janela compartilhada entrou ou saiu da tela cheia (a página troca a
+  // imagem pedindo a tela de novo: o programa entrega o monitor ou a janela, sem o seletor)
+  aoTelaCheia: (fn) => {
+    if (typeof fn !== 'function') return;
+    if (ouvinteCheia) ipcRenderer.removeListener('tela-cheia', ouvinteCheia);
+    ouvinteCheia = (_e, d) => fn({ cheia: d?.cheia === true });
+    ipcRenderer.on('tela-cheia', ouvinteCheia);
+  },
   aoJogo: (fn) => {
     if (typeof fn !== 'function') return;
     if (ouvinteJogo) ipcRenderer.removeListener('jogo', ouvinteJogo);
