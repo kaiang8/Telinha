@@ -5293,7 +5293,10 @@
   const UPLOADS = [['auto', 'Automático'], ['5', 'Até 5 Mbps'], ['10', 'Até 10 Mbps'], ['20', 'Até 20 Mbps'], ['50', 'Até 50 Mbps'], ['100', 'Até 100 Mbps'], ['200', 'Até 200 Mbps'], ['500', '500 Mbps ou mais']];
   const POR_MIN = 300e3; // nunca abaixo disso por pessoa
   const AUDIO_BPS = 100e3; // o som também ocupa um pouco
-  const ORC = { total: 8e6, congest: 0, folga: 0, espera: 0, porPessoa: 0, fila: Promise.resolve() };
+  const ORC = { total: 8e6, congest: 0, folga: 0, espera: 0, porPessoa: 0, fila: Promise.resolve(), capturas: [], fpsUsado: 0 };
+  // quantos quadros a captura entregou de verdade nos últimos ~15 s (o maior valor, para não
+  // baixar a imagem numa parada curta); 0 = ainda não sabe
+  const fpsDaCaptura = () => (ORC.capturas.length >= 2 ? Math.max(...ORC.capturas) : 0);
 
   function orcamentoTotal() {
     return S.upload === 'auto' ? ORC.total : Number(S.upload) * 1e6 * 0.85; // deixa uma folga na internet
@@ -5310,7 +5313,15 @@
   const DEGRADACAO = { equilibrio: 'balanced', nitidez: 'maintain-resolution', fluidez: 'maintain-framerate' };
   // Escolhe a resolução e os quadros que cabem na fatia de cada pessoa. Para subir de novo, pede
   // 15% de folga (assim não fica trocando de resolução a cada pequena variação da internet).
-  function planoDeEnvio(fatia, q, fonte, codec, atual) {
+  function planoDeEnvio(fatia, q, fonte, codec, atual, fpsReal) {
+    // A captura entrega bem menos quadros do que a qualidade pede (tela parada, jogo travado em
+    // 30 fps, computador pesado): a conta usa os quadros de verdade, com folga, para não baixar a
+    // resolução à toa. O limite de quadros enviado continua o da qualidade escolhida.
+    const fEf = fpsReal && fpsReal < q.fps ? Math.max(15, Math.min(q.fps, Math.ceil(fpsReal * 1.3))) : q.fps;
+    if (fEf < q.fps) {
+      const p = planoDeEnvio(fatia, { ...q, fps: fEf }, fonte, codec, atual && { ...atual, fps: Math.min(atual.fps, fEf) });
+      return { h: p.h, fps: p.fps >= fEf ? q.fps : p.fps };
+    }
     const hFonte = Math.min(fonte.h || q.h, q.h * 1.05) || q.h;
     const aspecto = fonte.w && fonte.h ? fonte.w / fonte.h : 16 / 9;
     const k = (BPP[codec] || 0.06) * (S.prioridade === 'equilibrio' ? 0.8 : 1);
@@ -5347,7 +5358,7 @@
       let fps = q.fps;
       if (q.hint === 'detail') fps = fatia < 0.8e6 ? 5 : fatia < 1.5e6 ? 10 : q.fps; // texto: mantém a nitidez, baixa os quadros
       else {
-        c.plano = planoDeEnvio(fatia, q, fonte, c.codec || c.codecPedido || '', c.plano);
+        c.plano = planoDeEnvio(fatia, q, fonte, c.codec || c.codecPedido || '', c.plano, fpsDaCaptura());
         escala = Math.max(1, fonte.h / c.plano.h);
         fps = c.plano.fps;
       }
@@ -6058,6 +6069,29 @@
     })().then((m) => { CODEC.escolha = m; return m; }).catch(() => null);
     return CODEC.promessa;
   }
+  // O H.264 pela placa no Windows: o Chromium nem sempre avisa que a placa codifica (diz "pelo
+  // processador" mesmo quando dá), então no Windows o H.264 é testado de verdade numa
+  // transmissão. Se as estatísticas mostrarem que foi pela placa, fica; se não, volta para o
+  // padrão. O resultado fica guardado neste computador (e é refeito quando o Chromium muda).
+  const VERSAO_CHROMIUM = /Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] || '';
+  const H264 = {
+    memoria: salvo.h264Placa && salvo.h264Placa.v === VERSAO_CHROMIUM ? salvo.h264Placa.r : '',
+    testando: false,
+    desde: 0,
+  };
+  const podeTestarH264 = () => /Windows/.test(navigator.userAgent) && !CODEC.semPlaca && CODEC.testes['H.264'] === 'pelo processador';
+  function resultadoDoH264(r) {
+    H264.memoria = r;
+    H264.testando = false;
+    salvar({ h264Placa: { v: VERSAO_CHROMIUM, r } });
+    if (r === 'placa') return;
+    // foi pelo processador: quem está recebendo em H.264 volta para o padrão (pisca uma vez)
+    for (const [vid, c] of [...S.out]) {
+      if (c.codec !== 'H264') continue;
+      fecharOut(vid);
+      sinal(vid, { k: 'restart' });
+    }
+  }
   function aplicarCodec(pc, mime) {
     if (!mime) return;
     try {
@@ -6065,7 +6099,17 @@
       const caps = RTCRtpSender.getCapabilities('video');
       if (!tr?.setCodecPreferences || !caps) return;
       const eh = (c) => c.mimeType.toLowerCase() === mime.toLowerCase();
-      const preferidos = caps.codecs.filter(eh).sort((a, b) => /profile-id=2/.test(a.sdpFmtpLine || '') - /profile-id=2/.test(b.sdpFmtpLine || ''));
+      // VP9: o perfil 0 antes do 2. H.264: o perfil alto primeiro (o "constrained baseline" vai
+      // sempre pelo processador no Windows), depois o básico.
+      const ordem = (c) => {
+        const f = c.sdpFmtpLine || '';
+        if (/profile-id=2/.test(f)) return 1;
+        if (/profile-level-id=64/i.test(f)) return 0;
+        if (/profile-level-id=42e0/i.test(f)) return 2;
+        if (/profile-level-id=42/i.test(f)) return 1;
+        return 0;
+      };
+      const preferidos = caps.codecs.filter(eh).sort((a, b) => ordem(a) - ordem(b));
       tr.setCodecPreferences([...preferidos, ...caps.codecs.filter((c) => !eh(c))]);
     } catch { /* fica o padrão do navegador */ }
   }
@@ -6097,7 +6141,14 @@
     if (!dec || typeof dec !== 'object' || !Object.keys(dec).length) return meu; // página antiga de quem assiste
     let m = CANDIDATOS_CODEC.find(([nome]) => CODEC.testes[nome] === 'pela placa' && dec[nome] === 'placa');
     if (!m) m = CANDIDATOS_CODEC.find(([nome]) => nome !== 'AV1' && CODEC.testes[nome] === 'pela placa' && dec[nome] === 'processador');
-    return m ? m[1] : null;
+    if (m) return m[1];
+    // nenhum formato "pela placa" de acordo com o navegador: H.264, se ele já foi pela placa aqui
+    // ou ainda não foi testado (quem assiste toca H.264 em qualquer computador)
+    if (podeTestarH264() && H264.memoria !== 'processador' && (dec['H.264'] === 'placa' || dec['H.264'] === 'processador')) {
+      if (!H264.memoria && !H264.testando) { H264.testando = true; H264.desde = Date.now(); }
+      return 'video/H264';
+    }
+    return null;
   }
   const media = (soma, n) => (n ? soma / n : 0);
   const QTX = { sessao: null, avisou: false, seguidos: 0 };
@@ -6130,6 +6181,12 @@
         if (cod?.mimeType) s.codec = c.codec = nomeCodec(cod.mimeType);
         if (typeof r.powerEfficientEncoder === 'boolean') s.hardware = r.powerEfficientEncoder;
         else if (r.encoderImplementation) s.hardware = /MediaFoundation|External|Accelerat|NVENC|QSV|AMF|VideoToolbox|VAAPI/i.test(r.encoderImplementation);
+        // o teste do H.264: depois de uns quadros, as estatísticas dizem quem montou o vídeo
+        if (H264.testando && c.codec === 'H264' && (r.framesEncoded || 0) > 60 && Date.now() - H264.desde > 5000) {
+          const hw = typeof r.powerEfficientEncoder === 'boolean' ? r.powerEfficientEncoder
+            : r.encoderImplementation ? !/OpenH264|libvpx|software/i.test(r.encoderImplementation) && /MediaFoundation|External|Accelerat|NVENC|QSV|AMF/i.test(r.encoderImplementation) : null;
+          if (hw !== null) { H264.testando = false; setTimeout(() => resultadoDoH264(hw ? 'placa' : 'processador'), 0); }
+        }
         if (c.antes && r.timestamp > c.antes.t) bpss.push(((r.bytesSent - c.antes.b) * 8) / ((r.timestamp - c.antes.t) / 1000));
         c.antes = { b: r.bytesSent, t: r.timestamp };
       });
@@ -6148,7 +6205,14 @@
     if (bpss.length) { s.somaBps += media(bpss.reduce((a, b) => a + b, 0), bpss.length); s.nBps++; }
     s.maxPessoas = Math.max(s.maxPessoas, S.out.size);
     const captura = capturas.length ? Math.round(Math.max(...capturas)) : null;
-    if (captura !== null) { s.somaCaptura += captura; s.nCaptura++; }
+    if (captura !== null) {
+      s.somaCaptura += captura; s.nCaptura++;
+      ORC.capturas.push(captura);
+      if (ORC.capturas.length > 5) ORC.capturas.shift();
+      // os quadros da captura mudaram bastante: refaz a conta da resolução
+      const f = fpsDaCaptura();
+      if (f && (!ORC.fpsUsado || Math.abs(f - ORC.fpsUsado) / ORC.fpsUsado > 0.25)) { ORC.fpsUsado = f; aplicarOrcamento(); }
+    }
     s.ultimo = { altura, fps, motivo, captura };
     const meta = QUALIDADES[S.quality]?.fps || 0;
     for (const c of S.out.values()) {
@@ -6206,7 +6270,7 @@
       mbpsMedio: Math.round(media(s.somaBps, s.nBps) / 1e5) / 10, codec: s.codec, hardware: s.hardware, programa: !!PROGRAMA,
       fpsMeta: QUALIDADES[S.quality]?.fps || 0,
       fpsCaptura: s.nCaptura ? Math.round(media(s.somaCaptura, s.nCaptura)) : 0, encoder: s.encoder, trocouCodec: s.trocouCodec,
-      placa: Object.entries(CODEC.testes).map(([k, v]) => `${k} ${v}`).join(', '),
+      placa: Object.entries(CODEC.testes).map(([k, v]) => `${k} ${v}`).join(', ') + (H264.memoria ? ` · H.264 testado: ${H264.memoria === 'placa' ? 'pela placa' : 'pelo processador'}` : ''),
       gpu: QTX.gpu || '',
     };
   }
