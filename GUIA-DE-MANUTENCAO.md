@@ -32,6 +32,7 @@ do jeito que está.
 | `public/premios/` | arte dos kits de prêmio dos eventos (`tga-*`, `fut-*`, `cinema-*`, `medieval-*`, `samurai-*`, `halloween-*`, `musica-*`, `cyber-*`) e enfeites soltos (`kit-petala*`, `kit-faisca*`, `kit-chama2`). Veja a seção 11 |
 | `kits-premio.js` | a lista de kits que o servidor aceita (id, nome e, no Futebol, as cores que o campeão pode trocar). O id nunca muda |
 | `ferramentas/kits/` | scripts em Python que recortaram a arte dos kits (não rodam no site; veja a seção 11) |
+| `ferramentas/testes/` | testes do repetidor da transmissão, com uma Cloudflare de mentira (veja a seção 12) |
 | `public/festas/cn/` | desenhos dourados do Ano Novo Chinês (.svg; dá para editar direto) |
 | `public/fontes/`, `public/molduras/`, `public/logo/`, `public/sons/`, `public/stickers/` | fontes dos nomes, molduras do avatar, logo, soundboard, figurinhas |
 | `termo-palavras.js` | palavras do Termo: `RESPOSTAS` (as do dia, 5 letras) e `ACEITAS` |
@@ -429,6 +430,8 @@ e com a janela fora de foco. Nada pisca mais de 3 vezes por segundo.
 - **Tela cheia (programa 1.4.13):** quando a janela compartilhada cobre o monitor, o programa avisa
   a página (`tela-cheia`), e a retomada entrega o monitor com o mesmo som (`CHEIA`, no
   `desktop/main.js`).
-- **Testes (fora do git):** `e2e_sfu.py`, `e2e_sfu_falha.py` e `e2e_direto.py`. Eles usam uma
+- **Testes:** em `ferramentas/testes/`, `e2e_sfu.py`, `e2e_sfu_falha.py` e `e2e_direto.py`
+  (Python + Playwright + Google Chrome; rode `python3 e2e_sfu.py` dentro da pasta). Eles usam uma
   Cloudflare de mentira (`mock_sfu.js`), em que uma página no navegador faz o papel do repetidor.
+  Nada sai da máquina.
 
