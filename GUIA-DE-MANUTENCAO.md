@@ -410,3 +410,25 @@ e com a janela fora de foco. Nada pisca mais de 3 vezes por segundo.
 6. Teste: crie um evento com o kit, vote, feche, premie e abra o cartão do campeão. Confira no
    computador e no celular, e no modo leve.
 
+## 12. Transmissão: direto, repetidor e tela cheia (para quem mexe no código)
+
+- **Direto (o padrão):** quem transmite tem uma conexão por pessoa (`S.out`, no `public/app.js`) e
+  divide o upload entre elas (`fatiaPorPessoa`). A resolução sai de `planoDeEnvio`, com os quadros
+  reais da captura.
+- **H.264 pela placa:** no Windows, o H.264 é testado numa transmissão de verdade (`H264`, no
+  `app.js`). O resultado fica no aparelho e aparece no painel → Problemas.
+- **Repetidor (SFU da Cloudflare):**
+  - Só existe com `CLOUDFLARE_SFU_ID` e `CLOUDFLARE_SFU_TOKEN` no Render, e começa desligado (o
+    admin liga em Servidor → Repetidor).
+  - Com 2 ou mais pessoas, quem transmite publica uma vez: a conexão vai em `S.out` com o id
+    `__sfu__`. Quem assiste recebe o sinal `sfu` e puxa pelo servidor (rota `sfu`: `publicar`,
+    `puxar`, `renegociar`). A chave nunca vai para o navegador.
+  - Se falhar, todo mundo volta para o direto por 2 min. Quem assiste e não conecta pelo repetidor
+    pede o direto por 5 min.
+  - A trava soma TURN e repetidor (`usoTotal31`, dataset `callsUsageAdaptiveGroups`).
+- **Tela cheia (programa 1.4.13):** quando a janela compartilhada cobre o monitor, o programa avisa
+  a página (`tela-cheia`), e a retomada entrega o monitor com o mesmo som (`CHEIA`, no
+  `desktop/main.js`).
+- **Testes (fora do git):** `e2e_sfu.py`, `e2e_sfu_falha.py` e `e2e_direto.py`. Eles usam uma
+  Cloudflare de mentira (`mock_sfu.js`), em que uma página no navegador faz o papel do repetidor.
+

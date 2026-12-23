@@ -478,6 +478,10 @@ CONFIGURAÇÕES (variáveis de ambiente)
   CLOUDFLARE_TURN_ID, CLOUDFLARE_TURN_TOKEN, CLOUDFLARE_CONTA_ID,
   CLOUDFLARE_TOKEN_USO
                     TURN da Cloudflare com trava de uso (veja abaixo).
+  CLOUDFLARE_SFU_ID, CLOUDFLARE_SFU_TOKEN
+                    Repetidor da transmissão (veja "REPETIDOR DA
+                    TRANSMISSÃO"). Usa também CLOUDFLARE_CONTA_ID e
+                    CLOUDFLARE_TOKEN_USO.
   LINK_PROGRAMA     Para onde o /baixar leva (o padrão é o instalador
                     mais novo no GitHub).
 
@@ -536,6 +540,44 @@ Crie a conta, copie as credenciais e adicione no Render (Environment):
 Use as URLs exatas que o painel da Metered mostrar, separadas por
 vírgula. Para ter uma ideia do consumo: 1 hora de 1080p para 1 pessoa
 gasta uns 2 GB.
+
+
+=====================================================================
+REPETIDOR DA TRANSMISSÃO (Cloudflare, opcional)
+=====================================================================
+
+Sem o repetidor, quem transmite manda uma cópia do vídeo para cada
+pessoa que assiste (o upload e o processador são divididos). Com ele
+ligado, quando 2 ou mais pessoas assistem, o vídeo vai uma vez só
+para a Cloudflare, que repassa para cada um. Com 1 pessoa assistindo,
+continua direto, sem gastar nada.
+
+O repetidor usa a MESMA cota grátis do TURN da Cloudflare (1.000 GB
+por mês para os dois somados; só conta o que a Cloudflare manda para
+quem assiste). A trava também é a mesma: se o TURN e o repetidor
+somados passarem de 700 GB nos últimos 31 dias, os dois param e as
+transmissões voltam para o direto sozinhas. Se o site não conseguir
+conferir o uso, o repetidor também para. Ele começa desligado: um
+admin liga no painel.
+
+Para uma ideia do consumo: 1080p a uns 8 Mbps gasta uns 3,6 GB por
+hora para cada pessoa assistindo.
+
+Para ligar (precisa do TURN da Cloudflare já configurado, por causa
+do ID da conta e do token de uso):
+  1) No painel da Cloudflare (dash.cloudflare.com), abra Realtime →
+     Serverless SFU e crie uma aplicação (Create). Ela mostra um
+     "App ID" e um "App Secret". Copie os dois (o App Secret só
+     aparece nessa hora).
+  2) No Render, em Telas e Bocas → Environment, adicione:
+         CLOUDFLARE_SFU_ID=o App ID
+         CLOUDFLARE_SFU_TOKEN=o App Secret
+     e clique em "Save and deploy".
+  3) Em Painel de admin → Servidor → Repetidor da transmissão, clique
+     em "Ligar o repetidor". Tem que aparecer "Ligado". Se algo estiver
+     errado, ali aparece o motivo.
+  4) Para desligar, o mesmo lugar: "Desligar o repetidor". As
+     transmissões que estavam usando voltam para o direto.
 
 
 =====================================================================

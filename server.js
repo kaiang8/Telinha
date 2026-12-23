@@ -57,6 +57,10 @@ const CF = {
   tokenUso: (process.env.CLOUDFLARE_TOKEN_USO || '').trim(),
   apiTurn: (process.env.CLOUDFLARE_TURN_API || 'https://rtc.live.cloudflare.com/v1').replace(/\/+$/, ''),
   api: (process.env.CLOUDFLARE_API || 'https://api.cloudflare.com/client/v4').replace(/\/+$/, ''),
+  // repetidor (SFU): o App ID e o App Secret da aplicação "Serverless SFU" (Realtime) da Cloudflare
+  sfuId: (process.env.CLOUDFLARE_SFU_ID || '').trim(),
+  sfuToken: (process.env.CLOUDFLARE_SFU_TOKEN || '').trim(),
+  apiSfu: (process.env.CLOUDFLARE_SFU_API || 'https://rtc.live.cloudflare.com/v1').replace(/\/+$/, ''),
 };
 const TURN_LIMITE_GB = Math.min(950, Math.max(1, Number(process.env.TURN_LIMITE_GB) || 700));
 const TURN_TTL_S = Math.max(5, Number(process.env.TURN_TTL_S) || 40 * 60); // (TURN_TTL_S e TURN_CONFERIR_MS: só para testes)
@@ -84,6 +88,14 @@ function usoTurn31() {
   }
   return { total, porPessoa };
 }
+// o repetidor gasta da mesma cota grátis do TURN: a trava olha os dois somados
+function usoSfu31() {
+  const desde = diaUTC(30);
+  let total = 0;
+  for (const [d, b] of Object.entries(USO_TURN.dados.sfu || {})) if (d >= desde) total += Number(b) || 0;
+  return total;
+}
+const usoTotal31 = () => usoTurn31().total + usoSfu31();
 function motivoTurnParado() {
   if (!turnUsado()) return 'não configurado';
   if (turnFaltando().length) return `faltam no Render: ${turnFaltando().join(', ')}`;
@@ -91,7 +103,7 @@ function motivoTurnParado() {
   if (USO_TURN.dados.desligado) return 'desligado por um admin';
   if (!USO_TURN.ok) return 'não consegui ler o histórico de uso guardado';
   if (Date.now() - TURN.conferido > 15 * 60e3) return TURN.erro || 'conferindo o uso na Cloudflare…';
-  if (usoTurn31().total >= TURN_LIMITE_GB * 1e9) return `chegou no limite de ${TURN_LIMITE_GB} GB nos últimos 31 dias`;
+  if (usoTotal31() >= TURN_LIMITE_GB * 1e9) return `chegou no limite de ${TURN_LIMITE_GB} GB nos últimos 31 dias (TURN e repetidor somados)`;
   if (TURN.chave === null) return 'testando a chave do TURN…';
   if (TURN.chave) return `a chave do TURN não funcionou (${TURN.chave}); confira CLOUDFLARE_TURN_ID e CLOUDFLARE_TURN_TOKEN`;
   return '';
@@ -163,6 +175,95 @@ async function distribuirTurn(pids) {
     }
   }
 }
+// ---------- Repetidor (SFU da Cloudflare), com a mesma trava ----------
+// Quem transmite para 2 ou mais pessoas manda o vídeo uma vez só para a Cloudflare, que repassa.
+// Fica desligado até um admin ligar no painel. Para quando: falta variável, a chave não funciona,
+// o uso não foi conferido nos últimos 15 min, ou TURN + repetidor passam da trava (31 dias).
+// Os navegadores nunca veem a chave: o servidor faz as chamadas e só repassa as descrições.
+const SFU = { conferido: 0, erro: '', chave: null, pubs: new Map(), sessoes: new Map() };
+const VARS_SFU = { CLOUDFLARE_SFU_ID: CF.sfuId, CLOUDFLARE_SFU_TOKEN: CF.sfuToken, CLOUDFLARE_CONTA_ID: CF.conta, CLOUDFLARE_TOKEN_USO: CF.tokenUso };
+const sfuUsado = () => !!(CF.sfuId || CF.sfuToken);
+const sfuFaltando = () => Object.entries(VARS_SFU).filter(([, v]) => !v).map(([k]) => k);
+function motivoSfuParado() {
+  if (!sfuUsado()) return 'não configurado';
+  if (sfuFaltando().length) return `faltam no Render: ${sfuFaltando().join(', ')}`;
+  if (!/^[0-9a-f]{32}$/i.test(CF.conta)) return 'CLOUDFLARE_CONTA_ID não parece um ID de conta (32 letras e números)';
+  if (USO_TURN.dados.sfuLigado !== true) return 'desligado (um admin liga no painel)';
+  if (!USO_TURN.ok) return 'não consegui ler o histórico de uso guardado';
+  if (Date.now() - SFU.conferido > 15 * 60e3) return SFU.erro || 'conferindo o uso na Cloudflare…';
+  if (usoTotal31() >= TURN_LIMITE_GB * 1e9) return `chegou no limite de ${TURN_LIMITE_GB} GB nos últimos 31 dias (TURN e repetidor somados)`;
+  if (SFU.chave === null) return 'testando a chave do repetidor…';
+  if (SFU.chave) return `a chave do repetidor não funcionou (${SFU.chave}); confira CLOUDFLARE_SFU_ID e CLOUDFLARE_SFU_TOKEN`;
+  return '';
+}
+const sfuLiberado = () => !motivoSfuParado();
+async function chamarSfu(metodo, caminho, corpo) {
+  const r = await fetch(`${CF.apiSfu}/apps/${encodeURIComponent(CF.sfuId)}${caminho}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${CF.sfuToken}`, 'Content-Type': 'application/json' },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    signal: AbortSignal.timeout(15000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`HTTP ${r.status}${j?.errorDescription ? `: ${j.errorDescription}` : ''}`);
+  if (j?.errorCode) throw new Error(j.errorDescription || j.errorCode);
+  return j;
+}
+async function usoSfuDoDia(dia) {
+  const q = `query { viewer { accounts(filter: { accountTag: "${CF.conta}" }) { callsUsageAdaptiveGroups(filter: { date_geq: "${dia}", date_leq: "${dia}" }, limit: 100) { sum { egressBytes } } } } }`;
+  const j = await chamarCloudflare(`${CF.api}/graphql`, CF.tokenUso, { query: q });
+  if (j.errors?.length) throw new Error(j.errors[0].message || 'erro na consulta');
+  const grupos = j.data?.viewer?.accounts?.[0]?.callsUsageAdaptiveGroups;
+  if (!Array.isArray(grupos)) throw new Error('a Cloudflare não devolveu o uso do repetidor');
+  return grupos.reduce((t, g) => t + (Number(g?.sum?.egressBytes) || 0), 0);
+}
+async function conferirSfu() {
+  if (!sfuUsado() || sfuFaltando().length || !/^[0-9a-f]{32}$/i.test(CF.conta)) return;
+  const dias = [diaUTC(0), diaUTC(1)];
+  USO_TURN.dados.sfu ||= {};
+  for (let i = 2; i < 31; i++) if (USO_TURN.dados.sfu[diaUTC(i)] === undefined) dias.push(diaUTC(i));
+  try {
+    for (const d of dias) USO_TURN.dados.sfu[d] = await usoSfuDoDia(d);
+    for (const d of Object.keys(USO_TURN.dados.sfu)) if (d < diaUTC(40)) delete USO_TURN.dados.sfu[d];
+    USO_TURN.salvar(1000);
+    SFU.conferido = Date.now();
+    SFU.erro = '';
+  } catch (e) {
+    SFU.erro = `não consegui consultar o uso do repetidor na Cloudflare (${e.message})`;
+    console.warn('  Repetidor:', SFU.erro);
+  }
+  // uma vez por início (ou até dar certo): testa a chave criando uma sessão vazia (não gasta nada)
+  if (SFU.chave === null || SFU.chave) {
+    try {
+      const j = await chamarSfu('POST', '/sessions/new');
+      if (!j.sessionId) throw new Error('a resposta não trouxe a sessão');
+      SFU.chave = '';
+    } catch (e) {
+      SFU.chave = e.message;
+      console.warn('  Repetidor: a chave não funcionou:', e.message);
+    }
+  }
+}
+// avisa as páginas quando o repetidor liga ou para (quem transmite volta para o direto)
+let sfuAntes = null;
+function avisarMudancaDoSfu() {
+  const agora = sfuLiberado();
+  if (sfuAntes !== null && agora !== sfuAntes) {
+    console.log(`  Repetidor ${agora ? 'ligado' : `parado: ${motivoSfuParado()}`}`);
+    if (!agora) { SFU.pubs.clear(); SFU.sessoes.clear(); }
+    broadcastConfig();
+  }
+  sfuAntes = agora;
+}
+function visaoSfu() {
+  if (!sfuUsado()) return null;
+  return {
+    ligado: sfuLiberado(), motivo: motivoSfuParado(), ligadoPeloAdmin: USO_TURN.dados.sfuLigado === true,
+    conferido: SFU.conferido, usadoGB: usoSfu31() / 1e9, totalGB: usoTotal31() / 1e9, limiteGB: TURN_LIMITE_GB,
+    transmitindo: SFU.pubs.size,
+  };
+}
+
 async function usoTurnDoDia(dia) {
   const q = `query { viewer { accounts(filter: { accountTag: "${CF.conta}" }) { callsTurnUsageAdaptiveGroups(filter: { date_geq: "${dia}", date_leq: "${dia}" }, limit: 1000) { dimensions { customIdentifier } sum { egressBytes } } } } }`;
   const j = await chamarCloudflare(`${CF.api}/graphql`, CF.tokenUso, { query: q });
@@ -218,7 +319,9 @@ async function conferirTurn() {
   }
 }
 function iniciarTurn() {
-  const rodada = () => conferirTurn().catch((e) => console.warn('  TURN:', e.message)).finally(() => setTimeout(rodada, TURN_CONFERIR_MS).unref());
+  const rodada = () => conferirSfu().catch((e) => console.warn('  Repetidor:', e.message))
+    .then(() => conferirTurn()).catch((e) => console.warn('  TURN:', e.message))
+    .finally(() => { avisarMudancaDoSfu(); setTimeout(rodada, TURN_CONFERIR_MS).unref(); });
   rodada();
 }
 function visaoTurn() {
@@ -1627,6 +1730,7 @@ function configPublica() {
     ...(COMMIT ? { build: COMMIT } : {}),
     // só se o TURN da Cloudflare está funcionando (nada de senha): ajuda a conferir de fora
     ...(turnUsado() ? { turn: turnLiberado() ? 'ligado' : `parado: ${motivoTurnParado()}` } : {}),
+    sfu: sfuLiberado(), // o repetidor da Cloudflare está valendo (quem transmite para 2+ pessoas usa)
   };
 }
 function enviarInit(u) {
@@ -2432,6 +2536,7 @@ function visaoAdmin() {
       ligadoDesde: LIGADO_DESDE,
       acordado: ESTADO_ACORDADO,
       turn: visaoTurn(),
+      sfu: visaoSfu(),
     },
   };
 }
@@ -3746,6 +3851,15 @@ async function acaoAdmin(u, body, res, req) {
       cortarTurn();
       console.log(`! ${u.name} desligou o TURN da Cloudflare`);
       return json(res, 200, { ok: true });
+    case 'sfu-ligar':
+    case 'sfu-desligar':
+      if (!sfuUsado()) return json(res, 400, { error: 'O repetidor não está configurado no Render.' });
+      USO_TURN.dados.sfuLigado = body.action === 'sfu-ligar';
+      USO_TURN.salvar(500);
+      if (body.action === 'sfu-ligar') await conferirSfu().catch(() => {});
+      console.log(`! ${u.name} ${body.action === 'sfu-ligar' ? 'ligou' : 'desligou'} o repetidor`);
+      avisarMudancaDoSfu();
+      return json(res, 200, { ok: true, ligado: sfuLiberado(), motivo: motivoSfuParado() });
     case 'turn-ligar':
       USO_TURN.dados.desligado = false;
       USO_TURN.salvar(500);
@@ -5241,7 +5355,7 @@ async function api(req, res, url) {
       if (body.sala != null && (!sala || sala.type !== 'sala')) return json(res, 400, { error: 'sala inválida' });
       u.sala = sala ? sala.id : null;
       u.live = !!(u.sala && body.live);
-      if (!u.live) u.caneta = null; // parou de transmitir: a caneta volta para "ninguém"
+      if (!u.live) { u.caneta = null; SFU.pubs.delete(u.id); } // parou de transmitir: a caneta volta para "ninguém"
       if (typeof body.mudo === 'boolean') u.mudo = body.mudo; // microfone desligado
       if (typeof body.surdo === 'boolean') u.surdo = body.surdo; // som da sala desligado
       if (body.efeitos === true) u.efeitos = true; // a página sabe mandar e ouvir os sons pela chamada
@@ -5360,6 +5474,57 @@ async function api(req, res, url) {
       const traco = { type: 'tinta', from: u.id, nome: u.name, sid: alvo.id, tr, c, p, fim: body.fim === true };
       for (const x of users.values()) if (x !== u && x.sala === u.sala && !x.kicked) enviar(x, traco);
       return json(res, 200, { ok: true });
+    }
+
+    // Repetidor: quem transmite publica (o servidor cria a sessão na Cloudflare); quem assiste puxa
+    // as faixas de quem transmite na mesma sala. A chave fica só aqui.
+    case 'sfu': {
+      if (!sfuLiberado()) return json(res, 409, { error: `repetidor parado: ${motivoSfuParado()}` });
+      if (limiteDe(u, 'limSfu', 40, 60e3)) return json(res, 429, { error: 'Muitas conexões seguidas. Espere um instante.' });
+      const desc = (x) => (x && (x.type === 'offer' || x.type === 'answer') && typeof x.sdp === 'string' && x.sdp.length < 60000 ? { type: x.type, sdp: x.sdp } : null);
+      try {
+        if (body.acao === 'publicar') {
+          if (!u.live || !u.sala) return json(res, 409, { error: 'você não está transmitindo' });
+          const oferta = desc(body.sdp);
+          const faixas = Array.isArray(body.tracks) ? body.tracks.slice(0, 4)
+            .filter((t) => t && /^[\w-]{1,32}$/.test(String(t.mid)) && /^[\w-]{1,64}$/.test(String(t.trackName)))
+            .map((t) => ({ location: 'local', mid: String(t.mid), trackName: String(t.trackName) })) : [];
+          if (!oferta || oferta.type !== 'offer' || !faixas.length) return json(res, 400, { error: 'pedido inválido' });
+          const { sessionId } = await chamarSfu('POST', '/sessions/new');
+          const j = await chamarSfu('POST', `/sessions/${encodeURIComponent(sessionId)}/tracks/new`, { sessionDescription: oferta, tracks: faixas });
+          const ruim = (j.tracks || []).find((t) => t.errorCode);
+          if (ruim) throw new Error(ruim.errorDescription || ruim.errorCode);
+          SFU.pubs.set(u.id, { sessionId, faixas: faixas.map((t) => t.trackName), sala: u.sala, desde: Date.now() });
+          SFU.sessoes.set(sessionId, u.id);
+          return json(res, 200, { sessionId, sdp: j.sessionDescription });
+        }
+        if (body.acao === 'puxar') {
+          const de = users.get(String(body.de));
+          const pub = de && SFU.pubs.get(de.id);
+          if (!de || !de.live || !pub || !u.sala || de.sala !== u.sala || pub.sala !== u.sala) return json(res, 404, { error: 'essa transmissão não está no repetidor' });
+          const { sessionId } = await chamarSfu('POST', '/sessions/new');
+          const j = await chamarSfu('POST', `/sessions/${encodeURIComponent(sessionId)}/tracks/new`, {
+            tracks: pub.faixas.map((trackName) => ({ location: 'remote', sessionId: pub.sessionId, trackName })),
+          });
+          const ruim = (j.tracks || []).find((t) => t.errorCode);
+          if (ruim) throw new Error(ruim.errorDescription || ruim.errorCode);
+          if (!j.sessionDescription) throw new Error('a Cloudflare não mandou a oferta');
+          SFU.sessoes.set(sessionId, u.id);
+          if (SFU.sessoes.size > 500) SFU.sessoes.delete(SFU.sessoes.keys().next().value);
+          return json(res, 200, { sessionId, sdp: j.sessionDescription, renegociar: !!j.requiresImmediateRenegotiation });
+        }
+        if (body.acao === 'renegociar') {
+          const sid = String(body.sessionId || '');
+          const resposta = desc(body.sdp);
+          if (SFU.sessoes.get(sid) !== u.id || !resposta) return json(res, 400, { error: 'pedido inválido' });
+          await chamarSfu('PUT', `/sessions/${encodeURIComponent(sid)}/renegotiate`, { sessionDescription: resposta });
+          return json(res, 200, { ok: true });
+        }
+        return json(res, 400, { error: 'ação desconhecida' });
+      } catch (e) {
+        console.warn('  Repetidor:', e.message);
+        return json(res, 502, { error: 'o repetidor não respondeu' });
+      }
     }
 
     case 'signal': {

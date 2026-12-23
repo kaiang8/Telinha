@@ -147,6 +147,9 @@
   }
 
   // ================= Estado =================
+  // o repetidor (SFU) entra em S.out com este id; SFUX guarda o resto do estado dele
+  const SFU_ID = '__sfu__';
+  const SFUX = { publicando: null, sess: '', pausa: 0, diretos: new Set(), semSfu: new Map() }; // semSfu: quem transmite -> até quando pedir o direto
   const S = {
     token: null, myId: null, myName: '', myColor: CORES[0], password: '',
     serverName: MARCA, channels: [], messages: {}, users: [], iceServers: [],
@@ -158,6 +161,8 @@
     upload: ['auto', '5', '10', '20', '50', '100'].includes(String(salvo.upload)) ? String(salvo.upload) : 'auto',
     evitarEco: false, // pausa o som das outras transmissões enquanto mando o som do PC inteiro
     out: new Map(), // quem está me assistindo: viewerId -> conexão
+    sfuVer: new Set(), // quem está me assistindo pelo repetidor (a conexão é S.out[SFU_ID])
+    sfu: false, // o repetidor da Cloudflare está ligado no servidor
     inc: new Map(), // quem eu estou assistindo: sharerId -> conexão
     // parar de assistir: quem eu parei de ver (com "assistir sozinho") ou quem eu escolhi ver (sem)
     naoVer: new Set(), querVer: new Set(),
@@ -732,6 +737,7 @@
     S.serverName = m.serverName;
     S.termo = m.termo || null;
     S.premios = m.premios || null;
+    S.sfu = m.sfu === true;
     prepararCoresDoFut();
     aplicarFesta(m.festa);
     S.channels = m.channels;
@@ -4726,12 +4732,13 @@
     let estado = '';
     let falhou = false;
     if (self) {
-      const n = [...S.out.values()].filter((x) => x.pc.connectionState === 'connected').length;
+      const viaSfu = S.out.get(SFU_ID)?.pc.connectionState === 'connected';
+      const n = [...S.out].filter(([id, x]) => id !== SFU_ID && x.pc.connectionState === 'connected').length + (viaSfu ? S.sfuVer.size : 0);
       const q = QUALIDADES[S.quality];
       const fatia = ORC.porPessoa || fatiaPorPessoa();
       const ql = QTX.sessao?.ultimo;
       estado = S.retomando ? 'A janela capturada sumiu: tentando pegar de novo…' : n
-        ? `${plural(n, 'pessoa assistindo', 'pessoas assistindo')}, ${mbps(fatia)} Mbps para cada${fatia < q.br * 0.85 ? ' (qualidade ajustada ao seu upload)' : ''}`
+        ? `${plural(n, 'pessoa assistindo', 'pessoas assistindo')}, ${mbps(fatia)} Mbps ${viaSfu && S.out.size === 1 ? 'pelo repetidor (vai uma vez só)' : 'para cada'}${fatia < q.br * 0.85 ? ' (qualidade ajustada ao seu upload)' : ''}`
           + (ql ? ` · saindo em ${ql.altura}p ${ql.fps} fps${ql.captura !== null && ql.captura !== undefined ? ` (captura: ${ql.captura} fps)` : ''}${ql.motivo === 'cpu' ? ' · computador pesado' : ql.motivo === 'bandwidth' ? ' · internet apertada' : ''}` : '')
         : 'Ninguém assistindo ainda';
     } else if (parado) {
@@ -5197,8 +5204,7 @@
           if (tr.currentDirection !== 'stopped' && tr.receiver.track.kind === 'video') await tr.sender.replaceTrack(nv);
         }
       } catch {
-        fecharOut(vid);
-        sinal(vid, { k: 'restart' });
+        reiniciarSaida(vid);
       }
     }
     S.localStream = novo;
@@ -5349,10 +5355,7 @@
     }
     S.localStream = novo;
     velho.getTracks().forEach((t) => t.stop());
-    for (const vid of reconectar) {
-      fecharOut(vid);
-      sinal(vid, { k: 'restart' });
-    }
+    for (const vid of reconectar) reiniciarSaida(vid);
     avaliarSom(novo, true);
     aplicarOrcamento();
     renderTudo();
@@ -5371,6 +5374,8 @@
     S.audioCaptado = false;
     encerrarEnvio();
     for (const vid of [...S.out.keys()]) fecharOut(vid);
+    S.sfuVer.clear();
+    SFUX.diretos.clear();
     if (S.focus === S.myId) S.focus = null;
     S.evitarEco = false;
     aplicarMudoEco();
@@ -5589,21 +5594,22 @@
 
     if (S.live) {
       const espectadores = vizinhosDeSala();
-      for (const vid of [...S.out.keys()]) if (!espectadores.has(vid)) fecharOut(vid);
+      for (const vid of [...S.out.keys()]) if (vid !== SFU_ID && !espectadores.has(vid)) fecharOut(vid);
+      for (const vid of [...S.sfuVer]) if (!espectadores.has(vid)) S.sfuVer.delete(vid);
     }
     sincronizarVoz();
   }
 
-  function novaInc(sid) {
+  function novaInc(sid, peloSfu = false) {
     const antiga = S.inc.get(sid);
     if (antiga) {
       antiga.pc.close();
       clearTimeout(antiga.discTimer);
     }
     const pc = new RTCPeerConnection({ iceServers: S.iceServers });
-    const c = { pc, pending: antiga ? antiga.pending : [], stream: null, state: 'connecting', sess: null, gaveUp: false };
+    const c = { pc, pending: antiga ? antiga.pending : [], stream: null, state: 'connecting', sess: null, gaveUp: false, sfu: peloSfu };
     S.inc.set(sid, c);
-    try {
+    if (!peloSfu) try {
       const info = pc.createDataChannel('info', { negotiated: true, id: 7, ordered: false, maxRetransmits: 0 });
       info.onmessage = (e) => { try { const d = JSON.parse(e.data); if (d && typeof d === 'object') c.deQuem = { ...d, t: Date.now() }; } catch { /* ignora */ } };
     } catch { /* navegador sem canal de dados: fica sem o motivo de quem transmite */ }
@@ -5618,7 +5624,7 @@
       atualizarTile(sid);
     };
     pc.onicecandidate = (e) => {
-      if (e.candidate && c.sess) sinal(sid, { k: 'ice', to: 'sharer', sess: c.sess, c: e.candidate.toJSON() });
+      if (e.candidate && c.sess && !c.sfu) sinal(sid, { k: 'ice', to: 'sharer', sess: c.sess, c: e.candidate.toJSON() });
     };
     pc.onconnectionstatechange = () => {
       if (S.inc.get(sid) !== c) return;
@@ -5633,13 +5639,17 @@
   }
 
   function assistir(sid) {
+    const antes = S.inc.get(sid);
+    // pelo repetidor não conectou (e não foi quem transmite que mandou refazer): pede o direto por 5 min
+    if (antes?.sfu && antes.state === 'failed' && !antes.refazer) SFUX.semSfu.set(sid, Date.now() + 5 * 60e3);
+    const semSfu = (SFUX.semSfu.get(sid) || 0) > Date.now();
     const c = novaInc(sid);
     c.pending = [];
     // junto com o pedido vai o que a placa de vídeo daqui toca (para quem transmite escolher o formato)
     decodificacao().then((dec) => {
       const d = { ...dec };
       for (const r of DECOD.ruins) d[r] = 'nao';
-      if (S.inc.get(sid) === c) sinal(sid, { k: 'watch', dec: d });
+      if (S.inc.get(sid) === c) sinal(sid, { k: 'watch', dec: d, ...(semSfu ? { direto: true } : {}) });
     });
     atualizarTile(sid);
   }
@@ -5705,12 +5715,17 @@
   async function onSignal(from, d) {
     if (!d || typeof d !== 'object') return;
     try {
-      if (d.k === 'watch') await pedidoParaAssistir(from, d.dec);
-      else if (d.k === 'unwatch') fecharOut(from);
+      if (d.k === 'watch') await pedidoParaAssistir(from, d.dec, d.direto === true);
+      else if (d.k === 'unwatch') { fecharOut(from); S.sfuVer.delete(from); atualizarTile(S.myId); }
+      else if (d.k === 'sfu') await receberPeloSfu(from, d);
       else if (d.k === 'offer') await recebeuOferta(from, d);
       else if (d.k === 'answer') await recebeuResposta(from, d);
       else if (d.k === 'sem-som') avisaramSemSom(from);
-      else if (d.k === 'restart') { if (quemQueroAssistir().has(from)) { S.tries.set(from, 0); assistir(from); } }
+      else if (d.k === 'restart') {
+        const c = S.inc.get(from);
+        if (c) c.refazer = true; // quem transmite mandou refazer: não é falha do repetidor
+        if (quemQueroAssistir().has(from)) { S.tries.set(from, 0); assistir(from); }
+      }
       else if (d.k === 'ice' && d.to === 'viewer') iceComoEspectador(from, d);
       else if (d.k === 'ice' && d.to === 'sharer') iceComoTransmissor(from, d);
       else if (d.k === 'voz-offer') await vozOferta(from, d);
@@ -5723,8 +5738,12 @@
   }
 
   // --- lado de quem transmite ---
-  async function pedidoParaAssistir(vid, dec) {
+  async function pedidoParaAssistir(vid, dec, direto = false) {
     if (!S.live || !S.localStream) return;
+    if (direto) SFUX.diretos.add(vid);
+    else SFUX.diretos.delete(vid);
+    if (!direto && deveUsarSfu(vid) && await entrarNoSfu(vid)) return;
+    S.sfuVer.delete(vid);
     fecharOut(vid);
     const pc = new RTCPeerConnection({ iceServers: S.iceServers });
     const c = { pc, pending: [], sess: Math.random().toString(36).slice(2, 10), desde: Date.now() };
@@ -5748,6 +5767,116 @@
     const oferta = await pc.createOffer();
     await pc.setLocalDescription(oferta);
     sinal(vid, { k: 'offer', sess: c.sess, sdp: pc.localDescription.toJSON() });
+  }
+
+  // ----- Repetidor (SFU da Cloudflare) -----
+  // Com o repetidor ligado (pelo admin) e 2 ou mais pessoas assistindo, quem transmite manda o vídeo
+  // uma vez só para a Cloudflare, que repassa para cada um. A conexão com o repetidor fica em
+  // S.out como mais uma "pessoa" (SFU_ID): o orçamento, a qualidade e as medições valem para ela.
+  // Se o repetidor falhar, todo mundo volta para o direto por 2 min.
+  function deveUsarSfu(vid) {
+    if (!S.sfu || Date.now() < SFUX.pausa) return false;
+    if (S.out.has(SFU_ID)) return true;
+    const pessoas = new Set([...S.out.keys()].filter((id) => id !== SFU_ID && !SFUX.diretos.has(id)));
+    for (const v of S.sfuVer) pessoas.add(v);
+    pessoas.add(vid);
+    return pessoas.size >= 2;
+  }
+  async function entrarNoSfu(vid) {
+    const ok = await garantirPublicacao();
+    if (!ok || !S.live) return false;
+    const mandar = (v) => {
+      if (S.out.has(v)) fecharOut(v);
+      S.sfuVer.add(v);
+      sinal(v, { k: 'sfu', sess: SFUX.sess });
+    };
+    mandar(vid);
+    // quem ainda está no direto (e não pediu o direto) passa para o repetidor também
+    for (const v of [...S.out.keys()]) if (v !== SFU_ID && !SFUX.diretos.has(v)) mandar(v);
+    atualizarTile(S.myId);
+    return true;
+  }
+  function garantirPublicacao() {
+    const atual = S.out.get(SFU_ID);
+    if (atual && atual.pronto) return Promise.resolve(true);
+    if (SFUX.publicando) return SFUX.publicando;
+    SFUX.publicando = (async () => {
+      const pc = new RTCPeerConnection({ iceServers: S.iceServers, bundlePolicy: 'max-bundle' });
+      const c = { pc, pending: [], sess: Math.random().toString(36).slice(2, 10), desde: Date.now(), sfu: true, info: null, pronto: false };
+      S.out.set(SFU_ID, c);
+      const fonte = S.sendStream || S.localStream;
+      for (const t of fonte.getTracks()) pc.addTransceiver(t, { direction: 'sendonly', streams: [fonte] });
+      const mime = await codecPara({ 'H.264': 'processador', VP9: 'processador' }); // quem assiste pelo repetidor toca qualquer um
+      c.codecPedido = mime ? nomeCodec(mime) : '';
+      aplicarCodec(pc, mime);
+      pc.onconnectionstatechange = () => {
+        if (S.out.get(SFU_ID) !== c) return;
+        if (pc.connectionState === 'failed' || pc.connectionState === 'closed') caiuSfu();
+        else atualizarTile(S.myId);
+      };
+      await pc.setLocalDescription(await pc.createOffer());
+      const tracks = pc.getTransceivers().map((tr, i) => ({ mid: tr.mid, trackName: `${tr.sender.track.kind}-${c.sess}-${i}` }));
+      const r = await api('sfu', { acao: 'publicar', sdp: pc.localDescription.toJSON(), tracks });
+      if (S.out.get(SFU_ID) !== c) return false;
+      const kbps = Math.round(Math.min(orcamentoTotal(), 8e6) / 1000);
+      try {
+        await pc.setRemoteDescription({ type: 'answer', sdp: partidaForte(r.sdp.sdp, kbps) });
+      } catch {
+        await pc.setRemoteDescription(r.sdp);
+      }
+      // espera conectar (até 12 s) antes de mandar quem assiste puxar
+      for (let i = 0; i < 60 && pc.connectionState !== 'connected'; i++) {
+        if (S.out.get(SFU_ID) !== c || pc.connectionState === 'failed') return false;
+        await esperar(200);
+      }
+      if (pc.connectionState !== 'connected') throw new Error('não conectou');
+      c.pronto = true;
+      SFUX.sess = c.sess;
+      aplicarOrcamento();
+      return true;
+    })().catch((e) => {
+      console.warn('Repetidor: não deu para publicar', e);
+      if (S.out.has(SFU_ID)) fecharOut(SFU_ID);
+      SFUX.pausa = Date.now() + 120e3;
+      return false;
+    }).finally(() => { SFUX.publicando = null; });
+    return SFUX.publicando;
+  }
+  function caiuSfu() {
+    SFUX.pausa = Date.now() + 120e3;
+    reiniciarSaida(SFU_ID);
+  }
+  // refaz a conexão de uma pessoa (ou de todo mundo do repetidor): quem assiste pede de novo
+  function reiniciarSaida(vid) {
+    if (vid !== SFU_ID) {
+      fecharOut(vid);
+      sinal(vid, { k: 'restart' });
+      return;
+    }
+    fecharOut(SFU_ID);
+    const quem = [...S.sfuVer];
+    S.sfuVer.clear();
+    for (const v of quem) sinal(v, { k: 'restart' });
+    atualizarTile(S.myId);
+  }
+  // lado de quem assiste: puxa as faixas de quem transmite pelo repetidor
+  async function receberPeloSfu(sid, d) {
+    if (!quemQueroAssistir().has(sid)) return;
+    const c = novaInc(sid, true);
+    c.sess = String(d.sess || '');
+    c.gaveUp = false;
+    try {
+      const r = await api('sfu', { acao: 'puxar', de: sid });
+      if (S.inc.get(sid) !== c) return;
+      await c.pc.setRemoteDescription(r.sdp);
+      await c.pc.setLocalDescription(await c.pc.createAnswer());
+      await api('sfu', { acao: 'renegociar', sessionId: r.sessionId, sdp: c.pc.localDescription.toJSON() });
+    } catch (e) {
+      console.warn('Repetidor: não deu para assistir por ele', e);
+      if (S.inc.get(sid) !== c) return;
+      c.state = 'failed';
+      tentarDeNovo(sid);
+    }
   }
 
   // Partida forte: o navegador começa mandando quase nada (uns 300 kbps) e sobe devagar, então
@@ -6195,8 +6324,7 @@
     // foi pelo processador: quem está recebendo em H.264 volta para o padrão (pisca uma vez)
     for (const [vid, c] of [...S.out]) {
       if (c.codec !== 'H264') continue;
-      fecharOut(vid);
-      sinal(vid, { k: 'restart' });
+      reiniciarSaida(vid);
     }
   }
   function aplicarCodec(pc, mime) {
@@ -6361,10 +6489,7 @@
     CODEC.escolha = null;
     salvar({ codecSemPlaca: true });
     if (QTX.sessao) QTX.sessao.trocouCodec = true;
-    for (const vid of [...S.out.keys()]) {
-      fecharOut(vid);
-      sinal(vid, { k: 'restart' });
-    }
+    for (const vid of [...S.out.keys()]) reiniciarSaida(vid);
     toast('A placa de vídeo não estava dando conta de montar a transmissão, então ela passou para o processador. Quem assiste pisca por um instante.', 10000);
   }
   function resumoEnvio() {
@@ -10796,6 +10921,8 @@
     S.serverName = m.serverName;
     S.termo = m.termo || null;
     S.premios = m.premios || null;
+    S.sfu = m.sfu === true;
+    if (!S.sfu && S.out?.has(SFU_ID)) reiniciarSaida(SFU_ID); // o repetidor parou: quem assiste volta para o direto
     prepararCoresDoFut();
     S.locked = !!m.locked;
     renderBolao();
@@ -11684,6 +11811,7 @@
           : `<p>Mínimo de 6 caracteres. Você vai precisar dela para entrar como admin de novo.</p>
         <div class="ap-row"><input id="apAdminSenha" data-keep type="password" maxlength="100" placeholder="Nova senha de admin" autocomplete="new-password"><button class="btn sm primary" data-act="admin-senha">Trocar</button></div>`}</div>
       ${secaoTurn(st.turn)}
+      ${secaoSfu(st.sfu)}
       <div class="ap-section"><h4>Backup</h4>
         <p>Baixa um arquivo com canais, perfis, configurações, todas as mensagens e os sons de entrada. Guarde só com você: ele tem os resumos das senhas.</p>
         <div class="ap-row"><button class="btn sm primary" data-act="backup-baixar">Baixar backup</button>
@@ -11744,6 +11872,20 @@
   }
 
   // Registro de conexões: quem entrou, de qual IP e aparelho, e as tentativas recusadas
+  // Repetidor (SFU da Cloudflare): aparece só com as variáveis no Render
+  function secaoSfu(x) {
+    if (!x) return '';
+    const gb = (v) => (v < 10 ? v.toFixed(2) : Math.round(v)).toString().replace('.', ',');
+    const pct = Math.min(100, (x.totalGB / x.limiteGB) * 100);
+    return `<div class="ap-section"><h4>Repetidor da transmissão</h4>
+      <p>${x.ligado ? `<b>Ligado.</b> Quem transmite para 2 ou mais pessoas manda o vídeo uma vez só, e a Cloudflare repassa.${x.transmitindo ? ` Agora: ${plural(x.transmitindo, 'transmissão', 'transmissões')}.` : ''}` : `<b>Parado:</b> ${esc(x.motivo)}.`}</p>
+      <div class="trafego-barra${pct >= 90 ? ' perigo' : pct >= 70 ? ' alerta' : ''}"><div style="width:${pct}%"></div></div>
+      <p class="muted small">Últimos 31 dias: repetidor ${gb(x.usadoGB)} GB; com o TURN, ${gb(x.totalGB)} GB de ${x.limiteGB} GB (a trava vale para os dois somados; o grátis da Cloudflare é 1.000 GB por mês).${x.conferido ? ` Conferido ${esc(quandoCurto(x.conferido))}.` : ''}</p>
+      <div class="ap-row">${x.ligadoPeloAdmin
+        ? '<button class="btn sm danger" data-act="sfu-desligar">Desligar o repetidor</button>'
+        : '<button class="btn sm primary" data-act="sfu-ligar">Ligar o repetidor</button>'}</div></div>`;
+  }
+
   function secaoTurn(t) {
     const cf = t?.cloudflare;
     let corpo;
@@ -12147,6 +12289,11 @@
         }
         case 'backup-restaurar': return escolherBackup();
         case 'turn-desligar': await adm('turn-desligar'); return feito('TURN desligado: as senhas foram canceladas.');
+        case 'sfu-ligar': {
+          const r = await adm('sfu-ligar');
+          return feito(r.ligado ? 'Repetidor ligado: a próxima transmissão para 2 ou mais pessoas já usa.' : `Repetidor liberado, mas ainda parado: ${r.motivo}.`);
+        }
+        case 'sfu-desligar': await adm('sfu-desligar'); return feito('Repetidor desligado: as transmissões voltam para o direto.');
         case 'turn-ligar': {
           const r = await adm('turn-ligar');
           return feito(r.ligado ? 'TURN ligado.' : `TURN liberado pelo admin, mas ainda parado: ${r.motivo}.`);
